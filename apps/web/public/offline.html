@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — Eashan Radio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #030305;
+      --bg-secondary: #0a0a10;
+      --bg-surface: #0e0e16;
+      --border: rgba(255,255,255,0.06);
+      --text-primary: rgba(255,255,255,0.95);
+      --text-secondary: rgba(255,255,255,0.5);
+      --text-tertiary: rgba(255,255,255,0.25);
+      --accent: #a855f7;
+      --accent-indigo: #6366f1;
+      --accent-cyan: #06b6d4;
+    }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      background: var(--accent);
+      top: -100px;
+      left: -100px;
+      animation: float 18s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 280px;
+      height: 280px;
+      background: var(--accent-indigo);
+      bottom: -80px;
+      right: -80px;
+      animation: float 22s ease-in-out infinite reverse;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -40px) scale(1.05); }
+      66% { transform: translate(-20px, 30px) scale(0.95); }
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      padding: 40px 32px;
+      background: rgba(14, 14, 22, 0.6);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+    }
+    .icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-indigo), var(--accent-cyan));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 48px rgba(168, 85, 247, 0.4);
+      position: relative;
+    }
+    .icon svg { color: #fff; }
+    h1 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 12px;
+    }
+    p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    .button-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 24px;
+      border-radius: 9999px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s, opacity 0.2s;
+      border: none;
+      width: 100%;
+      max-width: 240px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.04); }
+    .stations {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+    }
+    .stations-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-tertiary);
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .station {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+    .station-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .status-dot { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1" aria-hidden="true"></div>
+  <div class="orb orb-2" aria-hidden="true"></div>
+
+  <main class="wrap" role="main">
+    <div class="icon" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="1" y1="1" x2="23" y2="23"/>
+        <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/>
+        <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/>
+        <path d="M10.71 5.05A16 16 0 0 1 22.58 9"/>
+        <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/>
+        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+        <line x1="12" y1="20" x2="12.01" y2="20"/>
+      </svg>
+    </div>
+
+    <h1>You're offline</h1>
+    <p>Streams need a network connection. Your favorites, history, and saved songs are still here — pick up where you left off as soon as you're back online.</p>
+
+    <div class="button-row">
+      <a class="btn btn-primary" href="/" id="retry">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9"/>
+          <polyline points="3 5 3 12 10 12"/>
+        </svg>
+        Retry connection
+      </a>
+      <button type="button" class="btn btn-ghost" id="reload">Reload app</button>
+    </div>
+
+    <div class="status-row" id="status" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true" id="status-dot"></span>
+      <span id="status-label">No internet connection</span>
+    </div>
+
+    <div class="stations" id="cached-stations" hidden>
+      <p class="stations-title">Recently played</p>
+      <div id="stations-list"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var dot = document.getElementById('status-dot');
+      var label = document.getElementById('status-label');
+      var retry = document.getElementById('retry');
+      var reload = document.getElementById('reload');
+      var list = document.getElementById('stations-list');
+      var cached = document.getElementById('cached-stations');
+
+      function setStatus(online) {
+        if (online) {
+          dot.style.background = '#34d399';
+          dot.style.animation = 'none';
+          label.textContent = "Back online — tap retry to continue";
+        } else {
+          dot.style.background = '#ef4444';
+          dot.style.animation = '';
+          label.textContent = 'No internet connection';
+        }
+      }
+
+      setStatus(navigator.onLine);
+      window.addEventListener('online', function () { setStatus(true); });
+      window.addEventListener('offline', function () { setStatus(false); });
+
+      reload.addEventListener('click', function () { window.location.reload(); });
+
+      retry.addEventListener('click', function (e) {
+        if (!navigator.onLine) {
+          e.preventDefault();
+          dot.style.background = '#fbbf24';
+          label.textContent = 'Still offline — check your connection';
+          setTimeout(function () { setStatus(navigator.onLine); }, 1800);
+        }
+      });
+
+      // Surface cached station history from localStorage so users see context.
+      try {
+        var raw = localStorage.getItem('eashan-radio-library');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          var history = (parsed && parsed.state && parsed.state.recentlyPlayed) || [];
+          if (Array.isArray(history) && history.length > 0) {
+            cached.hidden = false;
+            history.slice(0, 5).forEach(function (entry) {
+              var row = document.createElement('div');
+              row.className = 'station';
+              var dot = document.createElement('span');
+              dot.className = 'station-dot';
+              dot.style.background = entry.color || '#a855f7';
+              row.appendChild(dot);
+              var name = document.createElement('span');
+              name.textContent = entry.stationName || 'Unknown station';
+              row.appendChild(name);
+              list.appendChild(row);
+            });
+          }
+        }
+      } catch (err) {
+        // ignore — no cached stations available
+      }
+    })();
+  </script>
+</body>
+</html>

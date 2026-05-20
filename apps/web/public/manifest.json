@@ -1,0 +1,44 @@
+{
+  "name": "Eashan Radio",
+  "short_name": "Eashan Radio",
+  "description": "A premium music streaming experience for late-night journeys.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030305",
+  "theme_color": "#a855f7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["music", "entertainment"],
+  "lang": "en-US",
+  "shortcuts": [
+    {
+      "name": "Play random station",
+      "short_name": "Random",
+      "description": "Surprise me with a station",
+      "url": "/?action=random",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Discover",
+      "short_name": "Discover",
+      "description": "Browse genres and moods",
+      "url": "/?section=discover",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Library",
+      "short_name": "Library",
+      "description": "Your favorites and history",
+      "url": "/?section=library",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    }
+  ]
+}

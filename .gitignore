@@ -1,0 +1,46 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build outputs
+dist
+.next
+out
+build
+.turbo
+
+# Environment variables — NEVER commit
+.env
+.env.*
+.secrets/
+*.local
+
+# Vercel
+# .vercel is intentionally NOT ignored — we need project.json for deployment linking
+# But we do ignore the .vercel build cache:
+.vercel/output
+
+# Rust / Tauri
+target
+src-tauri/target
+*.dmg
+*.msi
+*.deb
+*.AppImage
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+.idea
+*.swp
+*.swo
+
+# Test
+coverage
+
+# Misc
+*.tsbuildinfo

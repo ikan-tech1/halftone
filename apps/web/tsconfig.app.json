@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Path aliases for workspace packages */
+    "paths": {
+      "@halftone/util": ["../../packages/util/src/index.ts"],
+      "@halftone/state": ["../../packages/state/src/index.ts"],
+      "@halftone/audio": ["../../packages/audio/src/index.ts"],
+      "@halftone/visualizer": ["../../packages/visualizer/src/index.ts"],
+      "@halftone/ai": ["../../packages/ai/src/index.ts"],
+      "@halftone/catalog": ["../../packages/catalog/src/index.ts"],
+      "@halftone/data": ["../../packages/data/src/index.ts"],
+      "@halftone/ui": ["../../packages/ui/src/index.ts"]
+    },
+
+    /* Linting — relaxed since this is a migration; Team 4 will tighten */
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "strict": true
+  },
+  "include": ["src", "../../packages/util/src", "../../packages/state/src", "../../packages/audio/src"]
+}

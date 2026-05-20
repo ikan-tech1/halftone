@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Typecheck / Lint / Test / Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm turbo typecheck
+
+      - name: Lint
+        run: pnpm turbo lint
+
+      - name: Test
+        run: pnpm turbo test
+
+      - name: Build
+        run: pnpm turbo build
+
+      - name: License scan
+        run: node tools/license-scan/check.mjs
+
+      - name: Bundle size check (warn)
+        run: |
+          if [ -f apps/web/dist/assets/index-*.js ]; then
+            SIZE=$(du -sk apps/web/dist/assets/index-*.js | cut -f1 | head -1)
+            echo "Initial JS approx ${SIZE}KB"
+            if [ "$SIZE" -gt 800 ]; then
+              echo "::warning::Initial JS bundle is ${SIZE}KB (budget: 800KB)"
+            fi
+          else
+            echo "No index bundle found — skipping size check"
+          fi

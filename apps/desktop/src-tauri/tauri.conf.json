@@ -1,0 +1,76 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Halftone",
+  "version": "0.0.1",
+  "identifier": "fm.halftone.app",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @halftone/web dev",
+    "beforeBuildCommand": "pnpm --filter @halftone/web build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../../apps/web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Halftone",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1200,
+        "minHeight": 800,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": false,
+        "center": true,
+        "shadow": true,
+        "titleBarStyle": "Overlay"
+      }
+    ],
+    "security": {
+      "csp": null
+    },
+    "trayIcon": {
+      "iconPath": "icons/icon.png",
+      "iconAsTemplate": true,
+      "tooltip": "Halftone",
+      "menuOnLeftClick": false
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Music",
+    "shortDescription": "Music, structured around you",
+    "longDescription": "Halftone is a music app for people who treat listening as a hobby. Lossless audio, a reactive visualizer, synced lyrics, and a conversational AI DJ — all in one."
+  },
+  "plugins": {
+    "globalShortcut": {
+      "shortcuts": [
+        {
+          "shortcut": "MediaPlayPause",
+          "label": "Play/Pause"
+        },
+        {
+          "shortcut": "MediaNextTrack",
+          "label": "Next track"
+        },
+        {
+          "shortcut": "MediaPreviousTrack",
+          "label": "Previous track"
+        }
+      ]
+    },
+    "autostart": {
+      "allow": ["enabled"]
+    }
+  }
+}

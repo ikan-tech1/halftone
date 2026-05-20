@@ -1,0 +1,25 @@
+[package]
+name = "halftone"
+version = "0.0.1"
+description = "Halftone — music, structured around you"
+authors = ["Eashan Gupta"]
+edition = "2021"
+
+[lib]
+name = "halftone_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-shell = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@halftone/util": ["./packages/util/src/index.ts"],
+      "@halftone/state": ["./packages/state/src/index.ts"],
+      "@halftone/audio": ["./packages/audio/src/index.ts"],
+      "@halftone/visualizer": ["./packages/visualizer/src/index.ts"],
+      "@halftone/ai": ["./packages/ai/src/index.ts"],
+      "@halftone/catalog": ["./packages/catalog/src/index.ts"],
+      "@halftone/data": ["./packages/data/src/index.ts"],
+      "@halftone/ui": ["./packages/ui/src/index.ts"]
+    }
+  }
+}
