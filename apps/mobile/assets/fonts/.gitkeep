@@ -1,0 +1,12 @@
+Font files are NOT committed to version control.
+Purchase licenses and drop the .otf files here:
+  - PPEditorialNew-Regular.otf       (Pangram Pangram — pangrampangram.com)
+  - PPEditorialNew-Italic.otf        (Pangram Pangram)
+  - PPNeueMachina-Regular.otf        (Pangram Pangram)
+  - PPNeueMachina-Ultrabold.otf      (Pangram Pangram)
+  - Soehne-Buch.otf                  (Klim Type Foundry — klim.co.nz)
+  - Soehne-Halbfett.otf              (Klim Type Foundry)
+  - Soehne-BreitHalbfett.otf         (Klim Type Foundry)
+  - PPFraktionMono-Regular.otf       (Pangram Pangram)
+
+The app degrades gracefully to system fonts until these are present.
