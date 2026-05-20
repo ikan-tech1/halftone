@@ -1,7 +1,7 @@
 {
-  "name": "Eashan Radio",
-  "short_name": "Eashan Radio",
-  "description": "A premium music streaming experience for late-night journeys.",
+  "name": "Halftone",
+  "short_name": "Halftone",
+  "description": "A premium music experience — streams, albums, and beyond.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
