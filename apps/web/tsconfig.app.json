@@ -34,5 +34,5 @@
     "noFallthroughCasesInSwitch": true,
     "strict": true
   },
-  "include": ["src", "../../packages/util/src", "../../packages/state/src", "../../packages/audio/src"]
+  "include": ["src", "../../packages/util/src", "../../packages/state/src", "../../packages/audio/src", "../../packages/visualizer/src"]
 }

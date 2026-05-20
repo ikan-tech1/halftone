@@ -13,13 +13,18 @@
   },
   "dependencies": {
     "@halftone/audio": "workspace:*",
+    "@halftone/visualizer": "workspace:*",
     "@halftone/catalog": "workspace:*",
+    "@halftone/data": "workspace:*",
     "@halftone/state": "workspace:*",
     "@halftone/util": "workspace:*",
+    "@types/howler": "^2.2.13",
     "framer-motion": "^11.15.0",
+    "howler": "^2.2.4",
     "lucide-react": "^0.468.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "react-router-dom": "^7.15.1",
     "three": "^0.170.0",
     "zustand": "^5.0.2"
   },
