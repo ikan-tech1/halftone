@@ -1,26 +1,67 @@
 /**
  * @halftone/visualizer — butterchurn + Three.js dual-engine visualizer.
  *
- * OWNED BY TEAM 3 — DO NOT EDIT.
- * See BUILD_PLAN.md Team 3 for the full deliverables and acceptance gate.
+ * Team 3 deliverable per ARCHITECTURE.md §3 and 03-visualizers.md §6.
  *
- * HALFTONE-TEAM-3: Implement VisualizerEngine interface per
- * ARCHITECTURE.md §3 and 03-visualizers.md §6.
+ * Two concrete engines:
+ * - ButterchurnEngine: MilkDrop-style presets via butterchurn
+ * - ShaderSceneEngine: 8 branded Three.js / Canvas2D scenes
+ *
+ * Both implement VisualizerEngine. Both consume AudioFeatures from the shared
+ * AudioGraph singleton (never copy bytes; mutate in place).
  */
 
-export class VisualizerEngine {
-  /** HALFTONE-TEAM-3: Implement dual-engine (butterchurn + Three.js) */
-  start(_canvas: HTMLCanvasElement): void {
-    // Stub — Team 3 implements
-  }
+// Types.
+export type {
+  AudioFeatures,
+  VibrantPalette,
+  CanvasSize,
+  FrameTime,
+  VisualizerContext,
+  Scene,
+  VisualizerEngine,
+} from './types.ts';
+export { FALLBACK_PALETTE } from './types.ts';
 
-  stop(): void {
-    // Stub — Team 3 implements
-  }
+// Engines.
+export { ButterchurnEngine } from './engine/ButterchurnEngine.ts';
+export { ShaderSceneEngine } from './engine/ShaderSceneEngine.ts';
 
-  setScene(_sceneName: string): void {
-    // Stub — Team 3 implements
-  }
-}
+// Scenes (for scene picker UI).
+export { BarsScene } from './scenes/bars.ts';
+export { KaleidoscopeScene } from './scenes/kaleidoscope.ts';
+export { ParticlesScene } from './scenes/particles.ts';
+export { WaveformTunnelScene } from './scenes/waveform-tunnel.ts';
+export { RaymarchedBlobScene } from './scenes/raymarched-blob.ts';
+export { GenerativeFluidScene } from './scenes/generative-fluid.ts';
+export { KineticLyricTypeScene } from './scenes/kinetic-lyric-type.ts';
+export { LiveVjScene } from './scenes/live-vj.ts';
 
-export const VISUALIZER_PLACEHOLDER = 'halftone-visualizer-stub-v0';
+// Palette.
+export { extractPalette } from './palette/vibrant.ts';
+
+/** All scene IDs in order, matching the scene picker index. */
+export const SCENE_IDS = [
+  'bars',
+  'kaleidoscope',
+  'particles',
+  'waveform-tunnel',
+  'raymarched-blob',
+  'generative-fluid',
+  'kinetic-lyric-type',
+  'live-vj',
+] as const;
+
+export type SceneId = (typeof SCENE_IDS)[number];
+
+/** Scene display names for the scene picker UI. */
+export const SCENE_NAMES: Record<SceneId, string> = {
+  bars: 'Spectrum Bars',
+  kaleidoscope: 'Kaleidoscope',
+  particles: 'Particles',
+  'waveform-tunnel': 'Waveform Tunnel',
+  'raymarched-blob': 'Blob',
+  'generative-fluid': 'Fluid',
+  'kinetic-lyric-type': 'Kinetic Type',
+  'live-vj': 'Live VJ',
+};

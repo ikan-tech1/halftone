@@ -12,11 +12,22 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "biome check --reporter=github ./src",
-    "test": "echo 'No tests yet'",
-    "build": "echo 'Stub package — no build needed'"
+    "test": "vitest run",
+    "build": "echo 'Source package — no build step required'"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "typescript": "~6.0.2"
+    "@types/three": "^0.170.0",
+    "@vitest/coverage-v8": "^3.2.4",
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.7"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "butterchurn": "^2.6.7",
+    "butterchurn-presets": "^2.4.7",
+    "node-vibrant": "^4.0.4",
+    "three": "^0.170.0"
   }
 }
