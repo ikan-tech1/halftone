@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiFetchError, apiFetch } from './api-base';
 import { explainApiBase } from './explain-api-base';
 
 export interface CausalChain {
@@ -70,18 +71,14 @@ export function useExplain(
       setError(null);
 
       try {
-        const resp = await fetch(`${explainApiBase()}/explain`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(seedId ? { trackId, seedId } : { trackId }),
-        });
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
-        }
-        const data = (await resp.json()) as {
-          chain: CausalChain;
-          cached: boolean;
-        };
+        const data = await apiFetch<{ chain: CausalChain; cached: boolean }>(
+          `${explainApiBase()}/explain`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(seedId ? { trackId, seedId } : { trackId }),
+          },
+        );
         if (myReqId !== reqIdRef.current) return; // stale
         memCache.set(key, data.chain);
         setChain(data.chain);
@@ -90,7 +87,14 @@ export function useExplain(
         if (myReqId !== reqIdRef.current) return;
         // Soft-fail: keep any previously-shown chain; render a friendly
         // fallback so the panel never goes blank.
-        setError(err instanceof Error ? err.message : 'Could not load explanation');
+        const isDegraded = err instanceof ApiFetchError && err.degraded;
+        setError(
+          isDegraded
+            ? 'AI is warming up — explanation will be ready soon'
+            : err instanceof Error
+              ? err.message
+              : 'Could not load explanation',
+        );
         if (!chain) {
           setChain({
             seed: null,
@@ -98,7 +102,9 @@ export function useExplain(
             cluster: 'Your library',
             novelty: 0,
             noveltyReason: 'Pulled from what you usually play',
-            plain: "Couldn't reach the explainer right now — try again in a moment.",
+            plain: isDegraded
+              ? 'AI is warming up — try again in a moment.'
+              : "Couldn't reach the explainer right now — try again in a moment.",
           });
         }
       } finally {

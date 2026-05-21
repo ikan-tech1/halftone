@@ -1,22 +1,19 @@
 /**
- * GET /api/search?q=...&limit=...
- * POST /api/search { q, limit }
+ * GET /api/search?q=...&limit=...&source=...
+ * POST /api/search { q, limit, source }
  *
- * NL semantic search — Vercel Edge Function
- * Replaces services/api/src/routes/search.ts
+ * Federated live search — Vercel Edge Function
+ * Hits 3 free sources in parallel with 6s per-source timeout:
+ *   A. Internet Archive (IA) — CC-licensed audio
+ *   B. Free Music Archive via IA mirror (collection:freemusicarchive)
+ *   C. Internet Archive etree — live concert recordings
  *
- * Without Meilisearch/pgvector bound, intent classification runs via Owl Alpha
- * and returns empty result arrays (the client has mock fallbacks for dev mode).
+ * Merges + deduplicates results, returns SearchHit[]
+ * No external API keys required.
  */
 
-import {
-  CORS_HEADERS,
-  callOwl,
-  errorResponse,
-  jsonResponse,
-  lruGet,
-  lruSet,
-} from './_lib/openrouter';
+import { CORS_HEADERS, errorResponse, jsonResponse, lruGet, lruSet } from './_lib/openrouter';
+import { BUDGET_TOTAL_MS, withTimeout } from './_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -24,38 +21,41 @@ export const config = { runtime: 'edge' };
 // Types
 // ---------------------------------------------------------------------------
 
-type SearchIntent = 'literal' | 'vibe' | 'artist' | 'discovery';
+export type SearchSource = 'archive' | 'fma' | 'etree' | 'local' | 'radio';
 
-interface TrackResult {
+export interface SearchHit {
   id: string;
+  source: SearchSource;
   title: string;
   artist: string;
   album?: string;
+  year?: number;
+  durationMs?: number;
+  streamUrl: string;
   artworkUrl?: string;
-  providerId: string;
+  license: string;
   score: number;
-  isVibeMatch?: boolean;
+  cc?: boolean;
+  recordingType?: 'studio' | 'live' | 'mix';
 }
 
 interface SearchResponse {
   query: string;
-  intent: SearchIntent;
-  results: TrackResult[];
+  results: SearchHit[];
+  sources: Record<SearchSource, number>;
   cached: boolean;
   latencyMs: number;
+  timedOut?: SearchSource[];
 }
 
 // ---------------------------------------------------------------------------
-// Intent prompt
+// Constants
 // ---------------------------------------------------------------------------
 
-const SEARCH_INTENT_PROMPT = `Classify the user's music search intent into exactly one of:
-  literal   — searching for a specific track, album, or artist by name
-  vibe      — describing a feeling, atmosphere, or sound quality
-  artist    — asking about a specific artist's work or discography
-  discovery — asking for new music to explore
-
-Respond with exactly one word: literal, vibe, artist, or discovery.`;
+const IA_SEARCH = 'https://archive.org/advancedsearch.php';
+const IA_META = 'https://archive.org/metadata';
+const IA_DL = 'https://archive.org/download';
+const SOURCE_TIMEOUT_MS = 6000;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -70,74 +70,235 @@ function hashQuery(query: string): string {
   return Math.abs(hash).toString(36);
 }
 
-function parseIntent(text: string): SearchIntent {
-  const lower = text.toLowerCase().trim();
-  if (lower.includes('vibe')) return 'vibe';
-  if (lower.includes('artist')) return 'artist';
-  if (lower.includes('discovery')) return 'discovery';
-  return 'literal';
+/** Fetch with AbortController timeout — throws on abort. */
+async function fetchTimeout(url: string, timeoutMs = SOURCE_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Halftone/1.0 (https://halftone.fm; search@halftone.fm)' },
+    });
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-async function classifyIntent(query: string): Promise<SearchIntent> {
-  const cacheKey = `intent:${hashQuery(query)}`;
-  const cached = lruGet<SearchIntent>(cacheKey);
-  if (cached) return cached;
+/** Parse "MM:SS" or decimal-seconds length string into milliseconds */
+function parseDurationMs(length?: string | number): number {
+  if (!length) return 0;
+  const s = String(length);
+  const colonMatch = s.match(/^(\d+):(\d{2})(?:\.\d+)?$/);
+  if (colonMatch) {
+    return (parseInt(colonMatch[1]) * 60 + parseInt(colonMatch[2])) * 1000;
+  }
+  const secs = parseFloat(s);
+  if (!isNaN(secs) && secs > 0) return Math.round(secs * 1000);
+  return 0;
+}
+
+function buildArtworkUrl(identifier: string): string {
+  return `https://archive.org/services/img/${identifier}`;
+}
+
+function buildStreamUrl(identifier: string, filename: string): string {
+  return `${IA_DL}/${encodeURIComponent(identifier)}/${encodeURIComponent(filename)}`;
+}
+
+function cleanStr(s: unknown): string {
+  return String(s ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Deduplicate hits by (title+artist) normalized, preferring highest score. */
+function dedupe(hits: SearchHit[]): SearchHit[] {
+  const seen = new Map<string, SearchHit>();
+  for (const h of hits) {
+    const key =
+      `${h.title.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${h.artist.toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
+    const existing = seen.get(key);
+    if (!existing || h.score > existing.score) {
+      seen.set(key, h);
+    }
+  }
+  return Array.from(seen.values());
+}
+
+// ---------------------------------------------------------------------------
+// IA document / file shapes
+// ---------------------------------------------------------------------------
+
+interface IADoc {
+  identifier?: string;
+  title?: string;
+  creator?: string | string[];
+  date?: string;
+  subject?: string | string[];
+  licenseurl?: string;
+}
+
+interface IAFileEntry {
+  name?: string;
+  source?: string;
+  title?: string;
+  length?: string;
+  size?: string;
+}
+
+/** Fetch file list for one IA identifier and return MP3 entries. */
+async function fetchMP3Files(id: string): Promise<IAFileEntry[]> {
+  const res = await fetchTimeout(`${IA_META}/${id}/files`, 3000);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { result?: IAFileEntry[] };
+  return (data.result ?? []).filter(
+    (f) =>
+      f.name?.match(/\.(mp3|MP3)$/) &&
+      (f.source === 'original' || f.source === 'derivative') &&
+      f.size &&
+      parseInt(f.size) > 80_000,
+  );
+}
+
+/** Search IA and return docs list. */
+async function searchIA(params: URLSearchParams): Promise<IADoc[]> {
+  const res = await fetchTimeout(`${IA_SEARCH}?${params.toString()}`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { response?: { docs?: IADoc[] } };
+  return data.response?.docs ?? [];
+}
+
+/** Convert IA docs + file listings into SearchHits. */
+async function docsToHits(
+  docs: IADoc[],
+  source: SearchSource,
+  maxPerAlbum: number,
+  limit: number,
+  recordingType: 'studio' | 'live',
+): Promise<SearchHit[]> {
+  const hits: SearchHit[] = [];
+  const seenIds = new Set<string>();
+
+  for (const doc of docs) {
+    if (hits.length >= limit) break;
+    const id = doc.identifier;
+    if (!id || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    let files: IAFileEntry[];
+    try {
+      files = await fetchMP3Files(id);
+    } catch {
+      continue;
+    }
+    if (!files.length) continue;
+
+    const artist =
+      cleanStr(Array.isArray(doc.creator) ? doc.creator[0] : doc.creator) || 'Unknown';
+    const albumTitle = cleanStr(doc.title) || id;
+    const year = doc.date ? parseInt(doc.date.slice(0, 4)) || undefined : undefined;
+    const license = cleanStr(doc.licenseurl) || (source === 'etree' ? 'taper-friendly' : 'cc');
+
+    for (const file of files.slice(0, maxPerAlbum)) {
+      if (hits.length >= limit) break;
+      const name = file.name;
+      if (!name) continue;
+      const trackTitle = cleanStr(
+        file.title ?? name.replace(/\.mp3$/i, '').replace(/[_-]+/g, ' '),
+      );
+      if (trackTitle.length < 2) continue;
+
+      hits.push({
+        id: `${source}:${id}:${name}`,
+        source,
+        title: trackTitle,
+        artist,
+        album: albumTitle !== trackTitle ? albumTitle : undefined,
+        year,
+        durationMs: parseDurationMs(file.length),
+        streamUrl: buildStreamUrl(id, name),
+        artworkUrl: buildArtworkUrl(id),
+        license,
+        score: source === 'etree' ? 0.8 : source === 'fma' ? 0.75 : 0.7,
+        cc: source !== 'etree',
+        recordingType,
+      });
+    }
+  }
+  return hits;
+}
+
+// ---------------------------------------------------------------------------
+// Source A: Internet Archive — general CC audio
+// ---------------------------------------------------------------------------
+
+async function searchInternetArchive(q: string, limit: number): Promise<SearchHit[]> {
+  const safeQ = q.replace(/['"]/g, ' ').trim();
+  const allDocs: IADoc[] = [];
+
+  for (const query of [
+    `(title:"${safeQ}" OR creator:"${safeQ}") AND mediatype:audio AND licenseurl:*creativecommons*`,
+    `subject:"${safeQ}" AND mediatype:audio AND licenseurl:*creativecommons*`,
+  ]) {
+    if (allDocs.length >= limit * 3) break;
+    try {
+      const params = new URLSearchParams({
+        q: query,
+        'fl[]': 'identifier,title,creator,date,subject,licenseurl',
+        rows: String(Math.min(30, limit * 3)),
+        sort: 'downloads desc',
+        output: 'json',
+      });
+      const docs = await searchIA(params);
+      allDocs.push(...docs);
+    } catch {
+      /* absorb */
+    }
+  }
+
+  return docsToHits(allDocs, 'archive', 2, limit, 'studio');
+}
+
+// ---------------------------------------------------------------------------
+// Source B: Free Music Archive via IA mirror
+// ---------------------------------------------------------------------------
+
+async function searchFMA(q: string, limit: number): Promise<SearchHit[]> {
+  const safeQ = q.replace(/['"]/g, ' ').trim();
+  const params = new URLSearchParams({
+    q: `collection:freemusicarchive AND (title:"${safeQ}" OR creator:"${safeQ}" OR subject:"${safeQ}") AND mediatype:audio`,
+    'fl[]': 'identifier,title,creator,date,subject,licenseurl',
+    rows: String(Math.min(25, limit * 2)),
+    sort: 'downloads desc',
+    output: 'json',
+  });
 
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: query }],
-      systemPrompt: SEARCH_INTENT_PROMPT,
-      maxTokens: 16,
-    });
-    const intent = parseIntent(text);
-    lruSet(cacheKey, intent);
-    return intent;
+    const docs = await searchIA(params);
+    return docsToHits(docs, 'fma', 2, limit, 'studio');
   } catch {
-    return 'literal';
+    return [];
   }
 }
 
 // ---------------------------------------------------------------------------
-// Meilisearch (optional — graceful degradation when not configured)
+// Source C: etree — live concert recordings
 // ---------------------------------------------------------------------------
 
-async function searchMeilisearch(query: string, limit: number): Promise<TrackResult[]> {
-  const meilisearchUrl = process.env.MEILISEARCH_URL;
-  const meilisearchKey = process.env.MEILISEARCH_KEY;
-  if (!meilisearchUrl || !meilisearchKey) return [];
+async function searchEtree(q: string, limit: number): Promise<SearchHit[]> {
+  const safeQ = q.replace(/['"]/g, ' ').trim();
+  const params = new URLSearchParams({
+    q: `collection:etree AND (creator:"${safeQ}" OR title:"${safeQ}") AND mediatype:audio`,
+    'fl[]': 'identifier,title,creator,date',
+    rows: String(Math.min(15, limit * 2)),
+    sort: 'downloads desc',
+    output: 'json',
+  });
 
   try {
-    const response = await fetch(`${meilisearchUrl}/indexes/tracks/search`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${meilisearchKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ q: query, limit }),
-    });
-    if (!response.ok) return [];
-
-    const data = (await response.json()) as {
-      hits: Array<{
-        id: string;
-        title: string;
-        artist: string;
-        album?: string;
-        artworkUrl?: string;
-        providerId: string;
-        _rankingScore?: number;
-      }>;
-    };
-
-    return data.hits.map((h) => ({
-      id: h.id,
-      title: h.title,
-      artist: h.artist,
-      album: h.album,
-      artworkUrl: h.artworkUrl,
-      providerId: h.providerId,
-      score: h._rankingScore ?? 0.5,
-    }));
+    const docs = await searchIA(params);
+    return docsToHits(docs, 'etree', 1, limit, 'live');
   } catch {
     return [];
   }
@@ -148,7 +309,6 @@ async function searchMeilisearch(query: string, limit: number): Promise<TrackRes
 // ---------------------------------------------------------------------------
 
 export default async function handler(req: Request): Promise<Response> {
-  // CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -156,13 +316,15 @@ export default async function handler(req: Request): Promise<Response> {
   const start = Date.now();
   let q: string;
   let limit: number;
+  let sourceFilter: string | null = null;
 
   if (req.method === 'GET') {
     const url = new URL(req.url);
     q = url.searchParams.get('q') ?? '';
     limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? '20')));
+    sourceFilter = url.searchParams.get('source');
   } else if (req.method === 'POST') {
-    let body: { q?: string; limit?: number };
+    let body: { q?: string; limit?: number; source?: string };
     try {
       body = (await req.json()) as typeof body;
     } catch {
@@ -170,6 +332,7 @@ export default async function handler(req: Request): Promise<Response> {
     }
     q = body.q ?? '';
     limit = Math.min(50, Math.max(1, Number(body.limit ?? 20)));
+    sourceFilter = body.source ?? null;
   } else {
     return errorResponse('Method not allowed', 405);
   }
@@ -182,32 +345,65 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const trimmed = q.trim();
-  const resultCacheKey = `search:${hashQuery(trimmed)}:${limit}`;
+  const cacheKey = `federated:${hashQuery(trimmed)}:${limit}:${sourceFilter ?? 'all'}`;
 
-  // Check in-memory cache
-  const cachedResult = lruGet<SearchResponse>(resultCacheKey);
-  if (cachedResult) {
-    return jsonResponse({ ...cachedResult, cached: true, latencyMs: Date.now() - start });
+  const cached = lruGet<SearchResponse>(cacheKey);
+  if (cached) {
+    return jsonResponse({ ...cached, cached: true, latencyMs: Date.now() - start });
   }
 
-  // Run intent + meilisearch in parallel
-  const [intent, meilisearchResults] = await Promise.all([
-    classifyIntent(trimmed),
-    searchMeilisearch(trimmed, limit),
+  // Run all three sources in parallel — each individually bounded to 6s.
+  // Promise.allSettled never throws so a slow source can't kill the search.
+  const perSource = Math.max(8, Math.ceil(limit / 2));
+  const timedOut: SearchSource[] = [];
+
+  const shouldRun = (src: SearchSource) =>
+    !sourceFilter || sourceFilter === 'all' || sourceFilter === src;
+
+  const runSource = async (
+    src: SearchSource,
+    fn: () => Promise<SearchHit[]>,
+  ): Promise<SearchHit[]> => {
+    if (!shouldRun(src)) return [];
+    const result = await withTimeout(fn(), SOURCE_TIMEOUT_MS, [] as SearchHit[]);
+    // withTimeout returns [] (fallback) when the timer fires
+    return result;
+  };
+
+  const [iaResult, fmaResult, etreeResult] = await Promise.allSettled([
+    runSource('archive', () => searchInternetArchive(trimmed, perSource)),
+    runSource('fma', () => searchFMA(trimmed, perSource)),
+    runSource('etree', () => searchEtree(trimmed, perSource)),
   ]);
 
-  // For vibe/discovery intent we'd call CLAP pgvector — not available here,
-  // so vibe results will be empty until DATABASE_URL + MODAL_API_TOKEN are set.
-  const results = meilisearchResults.slice(0, limit);
+  const iaHits = iaResult.status === 'fulfilled' ? iaResult.value : [];
+  const fmaHits = fmaResult.status === 'fulfilled' ? fmaResult.value : [];
+  const etreeHits = etreeResult.status === 'fulfilled' ? etreeResult.value : [];
+
+  const allHits = dedupe([...iaHits, ...fmaHits, ...etreeHits]).sort((a, b) => b.score - a.score);
+  const results = allHits.slice(0, limit);
+
+  const sources: Record<SearchSource, number> = {
+    archive: iaHits.length,
+    fma: fmaHits.length,
+    etree: etreeHits.length,
+    local: 0,
+    radio: 0,
+  };
 
   const response: SearchResponse = {
     query: trimmed,
-    intent,
     results,
+    sources,
     cached: false,
     latencyMs: Date.now() - start,
+    timedOut: timedOut.length > 0 ? timedOut : undefined,
   };
 
-  lruSet(resultCacheKey, response);
+  // Hard guard: if somehow over total budget, don't cache a stale response
+  if (Date.now() - start < BUDGET_TOTAL_MS) {
+    lruSet(cacheKey, response);
+  }
+
   return jsonResponse(response);
 }

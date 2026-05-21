@@ -9,6 +9,7 @@
  */
 
 import { CORS_HEADERS, callOwl, errorResponse, jsonResponse } from './_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from './_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -67,6 +68,9 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
   let body: {
     startTrackId?: string;
     destinationTrackId?: string;
@@ -98,11 +102,14 @@ Return ONLY a JSON array of exactly ${clampedSteps} waypoint objects, no prose.`
 
   let rawWaypoints: Waypoint[];
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: planPrompt }],
-      systemPrompt: ADVENTURE_SYSTEM,
-      maxTokens: 2048,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: planPrompt }],
+        systemPrompt: ADVENTURE_SYSTEM,
+        maxTokens: 2048,
+      }),
+      BUDGET_LLM_MS,
+    );
 
     // Extract JSON array from text
     const match = text.match(/\[[\s\S]*\]/);
@@ -125,7 +132,7 @@ Return ONLY a JSON array of exactly ${clampedSteps} waypoint objects, no prose.`
     artist: undefined,
   }));
 
-  // Generate narration
+  // Generate narration — with a shorter budget since we already spent time on planning
   let narration: string | null = null;
   if (narrate) {
     const energyArc = waypoints
@@ -135,16 +142,25 @@ Return ONLY a JSON array of exactly ${clampedSteps} waypoint objects, no prose.`
     const narrationPrompt = `Write the blurb for an adventure from track ${startTrackId} to track ${destinationTrackId}.
 Stops: ${waypoints.length}. Energy arc: ${energyArc}.`;
 
+    const remainingBudget = Math.max(4000, BUDGET_TOTAL_MS - (Date.now() - start) - 1000);
     try {
-      const text = await callOwl({
-        messages: [{ role: 'user', content: narrationPrompt }],
-        systemPrompt: NARRATION_SYSTEM,
-        maxTokens: 240,
-      });
+      const text = await withTimeout(
+        callOwl({
+          messages: [{ role: 'user', content: narrationPrompt }],
+          systemPrompt: NARRATION_SYSTEM,
+          maxTokens: 240,
+        }),
+        Math.min(BUDGET_LLM_MS, remainingBudget),
+      );
       narration = text.trim().replace(/^["']|["']$/g, '');
     } catch {
       narration = `A ${waypoints.length}-step path through the catalog — the middle stretches into new territory, then funnels back toward the destination.`;
     }
+  }
+
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
   }
 
   return jsonResponse({
@@ -154,4 +170,9 @@ Stops: ${waypoints.length}. Energy arc: ${energyArc}.`;
     waypoints,
     narration,
   });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/adventure failed: ${message}`, 500);
+  }
 }

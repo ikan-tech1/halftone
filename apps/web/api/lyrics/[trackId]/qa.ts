@@ -26,6 +26,7 @@ import {
   lruGet,
   lruSet,
 } from '../../_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from '../../_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -52,6 +53,10 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
     return errorResponse('Method not allowed', 405);
   }
+
+  const start = Date.now();
+
+  try {
 
   // Extract trackId from URL path: /api/lyrics/<trackId>/qa
   const pathParts = new URL(req.url).pathname.split('/').filter(Boolean);
@@ -97,17 +102,30 @@ Keep answers to 2-4 sentences unless complexity demands more.`;
 
   let answer: string;
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: userContent }],
-      systemPrompt,
-      maxTokens: 512,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: userContent }],
+        systemPrompt,
+        maxTokens: 512,
+      }),
+      BUDGET_LLM_MS,
+    );
     answer = text.trim();
     if (!answer) throw new Error('empty completion');
   } catch {
     answer = "I couldn't retrieve an answer for this track right now — try again in a moment.";
   }
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   lruSet(cacheKey, answer);
   return jsonResponse({ answer, cached: false });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/lyrics/qa failed: ${message}`, 500);
+  }
 }

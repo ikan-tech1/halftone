@@ -11,6 +11,8 @@
  * single warm isolate keep latency low; cold starts re-call the model.
  */
 
+import { BUDGET_LLM_MS, withTimeout } from './timeout';
+
 // ---------------------------------------------------------------------------
 // Model constants
 // ---------------------------------------------------------------------------
@@ -188,11 +190,14 @@ export async function callOwl(opts: CallOwlOptions): Promise<string> {
   };
   if (tools && tools.length > 0) body.tools = tools;
 
-  const response = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
+  const fetchResponse = fetch(`${OPENROUTER_BASE}/chat/completions`, {
     method: 'POST',
     headers: buildHeaders(),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(BUDGET_LLM_MS),
   });
+
+  const response = await withTimeout(fetchResponse, BUDGET_LLM_MS);
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '(body unreadable)');
@@ -246,11 +251,15 @@ export async function* streamOwl(opts: {
   };
   if (tools && tools.length > 0) body.tools = tools;
 
-  const response = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
-    method: 'POST',
-    headers: buildHeaders(),
-    body: JSON.stringify(body),
-  });
+  const response = await withTimeout(
+    fetch(`${OPENROUTER_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: buildHeaders(),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(BUDGET_LLM_MS),
+    }),
+    BUDGET_LLM_MS,
+  );
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '(body unreadable)');

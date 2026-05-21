@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiFetchError, apiFetch } from './api-base';
 import { explainApiBase } from './explain-api-base';
 
 export interface PlaylistTrackHint {
@@ -99,13 +100,13 @@ export function useAIPlaylist(tracks: PlaylistTrackHint[]): {
 
       try {
         // Title + cover requested in parallel — they have independent KV keys
-        const [titleResp, coverResp] = await Promise.all([
-          fetch(`${base}/playlist/title`, {
+        const [titleResult, coverResult] = await Promise.allSettled([
+          apiFetch<{ proposals: PlaylistTitleProposal[] }>(`${base}/playlist/title`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tracks }),
           }),
-          fetch(`${base}/playlist/cover`, {
+          apiFetch<{ proposals: CoverProposal[] }>(`${base}/playlist/cover`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: placeholderTitle, tracks }),
@@ -114,23 +115,19 @@ export function useAIPlaylist(tracks: PlaylistTrackHint[]): {
 
         if (myReqId !== reqIdRef.current) return;
 
-        const titleOk = titleResp.ok;
-        const coverOk = coverResp.ok;
-
-        let titles: PlaylistTitleProposal[] = [];
-        let covers: CoverProposal[] = [];
-
-        if (titleOk) {
-          const data = (await titleResp.json()) as { proposals: PlaylistTitleProposal[] };
-          titles = data.proposals ?? [];
-        }
-        if (coverOk) {
-          const data = (await coverResp.json()) as { proposals: CoverProposal[] };
-          covers = data.proposals ?? [];
-        }
+        const titles =
+          titleResult.status === 'fulfilled' ? (titleResult.value.proposals ?? []) : [];
+        const covers =
+          coverResult.status === 'fulfilled' ? (coverResult.value.proposals ?? []) : [];
 
         if (titles.length === 0 && covers.length === 0) {
-          throw new Error('No proposals returned');
+          const firstError = titleResult.status === 'rejected' ? titleResult.reason : null;
+          const isDegraded =
+            firstError instanceof ApiFetchError &&
+            (firstError.degraded || firstError.code === 'TIMEOUT');
+          throw isDegraded
+            ? new ApiFetchError('AI is warming up', 503, 'DEGRADED', true)
+            : new Error('No proposals returned');
         }
 
         const next: AIPlaylistProposals = { titles, covers };
@@ -138,7 +135,14 @@ export function useAIPlaylist(tracks: PlaylistTrackHint[]): {
         setProposals(next);
       } catch (err) {
         if (myReqId !== reqIdRef.current) return;
-        setError(err instanceof Error ? err.message : 'Could not load proposals');
+        const isDegraded = err instanceof ApiFetchError && err.degraded;
+        setError(
+          isDegraded
+            ? 'AI is warming up — titles and covers will appear in a moment'
+            : err instanceof Error
+              ? err.message
+              : 'Could not load proposals',
+        );
         // Soft fallback so the picker always has something to show
         if (!proposals) {
           setProposals({

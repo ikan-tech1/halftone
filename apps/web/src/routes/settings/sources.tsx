@@ -6,7 +6,7 @@
 
 import { motion } from 'framer-motion';
 import { Check, ChevronRight, ExternalLink, Music, Server, Wifi } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUIStore } from '../../stores/uiStore';
 
 interface Source {
@@ -155,6 +155,24 @@ function SourceRow({
 export default function SourcesSettingsRoute() {
   const pushToast = useUIStore((s) => s.pushToast);
 
+  // YouTube fallback toggle — persisted to localStorage so it survives page reloads.
+  const [ytEnabled, setYtEnabled] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem('halftone-yt-fallback');
+      return stored === null ? true : stored === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('halftone-yt-fallback', ytEnabled ? 'true' : 'false');
+    } catch {
+      // ignore
+    }
+  }, [ytEnabled]);
+
   function handleConnect(source: Source) {
     if (source.connected) {
       pushToast({
@@ -235,6 +253,73 @@ export default function SourcesSettingsRoute() {
             <ExternalLink size={11} aria-hidden="true" />
             Browse stations
           </button>
+        </div>
+
+        {/* YouTube fallback toggle */}
+        <div
+          className="mt-4 p-4"
+          style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <p
+                  className="font-medium text-[var(--text-primary)]"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                >
+                  YouTube Fallback
+                </p>
+                <span
+                  className="px-1.5 py-0.5"
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '9px',
+                    background: ytEnabled ? '#FF000015' : 'var(--border)',
+                    color: ytEnabled ? '#FF4444' : 'var(--text-secondary)',
+                    border: `1px solid ${ytEnabled ? '#FF444440' : 'transparent'}`,
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  {ytEnabled ? 'ON' : 'OFF'}
+                </span>
+              </div>
+              <p
+                className="text-[var(--text-secondary)]"
+                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
+              >
+                When enabled, search results include YouTube videos so you can play any song. Audio
+                plays via the official YouTube embedded player — no audio is extracted. The
+                visualizer uses simulated motion for YouTube tracks.
+              </p>
+            </div>
+            {/* Toggle */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={ytEnabled}
+              onClick={() => setYtEnabled((v) => !v)}
+              className="flex-shrink-0 mt-0.5 relative"
+              style={{ width: 36, height: 20 }}
+              aria-label="Enable YouTube fallback"
+            >
+              <span
+                className="absolute inset-0 transition-colors"
+                style={{
+                  background: ytEnabled ? '#FF4444' : 'var(--border-strong)',
+                }}
+              />
+              <span
+                className="absolute top-[3px] transition-transform"
+                style={{
+                  width: 14,
+                  height: 14,
+                  background: 'var(--paper)',
+                  left: ytEnabled ? 19 : 3,
+                  transition: 'left 0.15s ease',
+                }}
+              />
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

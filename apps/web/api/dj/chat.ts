@@ -32,6 +32,7 @@ import {
   errorResponse,
   streamOwl,
 } from '../_lib/openrouter';
+import { BUDGET_LLM_MS, withTimeout } from '../_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -239,11 +240,81 @@ function encodeSSE(event: SSEEvent): string {
 // Tool execution (stateless stub — no persistent queue access)
 // ---------------------------------------------------------------------------
 
-function executeToolStub(tool: ToolUseBlock): unknown {
+// In-Edge-isolate cache of the seed catalog. Loaded lazily on first
+// search_catalog call. Survives across requests in the same isolate.
+type SeedTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  genre?: string;
+  durationMs?: number;
+  bpm?: number;
+};
+let CATALOG_CACHE: SeedTrack[] | null = null;
+let CATALOG_FETCH_PROMISE: Promise<SeedTrack[]> | null = null;
+
+async function loadCatalog(origin: string): Promise<SeedTrack[]> {
+  if (CATALOG_CACHE) return CATALOG_CACHE;
+  if (CATALOG_FETCH_PROMISE) return CATALOG_FETCH_PROMISE;
+  CATALOG_FETCH_PROMISE = (async () => {
+    try {
+      const res = await fetch(`${origin}/seed/catalog.json`, {
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as
+        | { tracks: SeedTrack[] | Record<string, SeedTrack> }
+        | SeedTrack[];
+      const raw = Array.isArray(data) ? data : data.tracks;
+      const list: SeedTrack[] = Array.isArray(raw) ? raw : Object.values(raw);
+      CATALOG_CACHE = list;
+      return list;
+    } catch {
+      return [];
+    }
+  })();
+  return CATALOG_FETCH_PROMISE;
+}
+
+function searchCatalog(catalog: SeedTrack[], query: string, limit = 12): SeedTrack[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return catalog.slice(0, limit);
+  const tokens = q.split(/\s+/).filter(Boolean);
+  type Scored = { t: SeedTrack; s: number };
+  const scored: Scored[] = [];
+  for (const t of catalog) {
+    const hay = `${t.title} ${t.artist} ${t.album ?? ''} ${t.genre ?? ''}`.toLowerCase();
+    let score = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) score += tok.length;
+      if (t.title.toLowerCase().includes(tok)) score += 3;
+      if (t.artist.toLowerCase().includes(tok)) score += 2;
+    }
+    if (score > 0) scored.push({ t, s: score });
+  }
+  scored.sort((a, b) => b.s - a.s);
+  return scored.slice(0, limit).map((x) => x.t);
+}
+
+async function executeToolStub(tool: ToolUseBlock, origin: string): Promise<unknown> {
   switch (tool.name) {
-    case 'search_catalog':
-      // In production: forward to /api/search
-      return { tracks: [], query: (tool.input as { query?: string }).query ?? '' };
+    case 'search_catalog': {
+      const query = (tool.input as { query?: string }).query ?? '';
+      const catalog = await loadCatalog(origin);
+      const hits = searchCatalog(catalog, query, 12);
+      return {
+        query,
+        tracks: hits.map((t) => ({
+          id: t.id,
+          title: t.title,
+          artist: t.artist,
+          album: t.album,
+          durationMs: t.durationMs,
+          bpm: t.bpm,
+        })),
+      };
+    }
 
     case 'rewrite_queue':
     case 'add_to_queue':
@@ -254,8 +325,19 @@ function executeToolStub(tool: ToolUseBlock): unknown {
     case 'get_user_taste':
       return 'No taste data in this session — pass userProfileSummary in context.';
 
-    case 'vector_search':
-      return { tracks: [] };
+    case 'vector_search': {
+      // Reuse the same in-memory catalog with a text fallback until real
+      // embeddings are wired (Wave 6 — needs Neon + MERT).
+      const query = (tool.input as { query?: string }).query ?? '';
+      const catalog = await loadCatalog(origin);
+      const hits = searchCatalog(catalog, query, 8);
+      return {
+        query,
+        tracks: hits.map((t) => ({ id: t.id, title: t.title, artist: t.artist })),
+        degraded: true,
+        note: 'Vector search not yet wired; returning text-search results.',
+      };
+    }
 
     default:
       return { error: `Unknown tool: ${tool.name}` };
@@ -310,12 +392,15 @@ async function capHistory(history: OpenRouterMessage[]): Promise<OpenRouterMessa
 
   let summary = '[Summary: earlier conversation context truncated]';
   try {
-    summary = await callOwl({
-      messages: [{ role: 'user', content: histText }],
-      systemPrompt:
-        'Summarize this DJ-user conversation in 150 tokens. Cover: music discussed, user preferences, DJ decisions. Plain text only.',
-      maxTokens: 200,
-    });
+    summary = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: histText }],
+        systemPrompt:
+          'Summarize this DJ-user conversation in 150 tokens. Cover: music discussed, user preferences, DJ decisions. Plain text only.',
+        maxTokens: 200,
+      }),
+      BUDGET_LLM_MS,
+    );
   } catch {
     // Non-fatal: use fallback summary
   }
@@ -337,12 +422,18 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  // Origin for catalog lookups inside tool stubs (qa/live-functional fail #3).
+  const origin = new URL(req.url).origin;
+
+  // Outer try/catch: parse + setup phase; stream phase catches internally
   let body: ChatRequest;
   try {
     body = (await req.json()) as ChatRequest;
   } catch {
     return errorResponse('Invalid JSON body', 400);
   }
+
+  try {
 
   const { utterance, context = {} } = body;
 
@@ -402,7 +493,7 @@ export default async function handler(req: Request): Promise<Response> {
           if (event.type === 'text') {
             enqueue({ type: 'text_delta', delta: event.delta });
           } else if (event.type === 'tool_use') {
-            const result = executeToolStub(event.block);
+            const result = await executeToolStub(event.block, origin);
             enqueue({ type: 'tool_call', name: event.block.name, result });
           }
         }
@@ -429,4 +520,10 @@ export default async function handler(req: Request): Promise<Response> {
       ...CORS_HEADERS,
     },
   });
+
+  } catch (err) {
+    // Setup phase failed before we could stream — return JSON error
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/dj/chat failed: ${message}`, 500);
+  }
 }

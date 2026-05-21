@@ -16,6 +16,7 @@ export const config = { runtime: 'edge' };
 
 import { hasDatabase } from './_lib/env';
 import { CORS_HEADERS, errorResponse, jsonResponse, lruGet, lruSet } from './_lib/openrouter';
+import { BUDGET_TOTAL_MS } from './_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,6 +53,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   const url = new URL(req.url);
   const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? '25')));
   const userId = url.searchParams.get('userId') ?? 'anonymous';
@@ -77,6 +82,16 @@ export default async function handler(req: Request): Promise<Response> {
   // HALFTONE-TEAM-6: replace this stub with a Neon serverless query.
   const placeholder: Recommendation[] = [];
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   lruSet(cacheKey, placeholder);
   return jsonResponse<RecommendationsResponse>({ recommendations: placeholder });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/recommendations failed: ${message}`, 500);
+  }
 }

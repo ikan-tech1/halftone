@@ -8,14 +8,30 @@
  */
 
 import { motion } from 'framer-motion';
-import { Clock, Disc3, Heart, Library, ListMusic, Mic2, Music, Plus, User } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import {
+  Clock,
+  Disc3,
+  HardDrive,
+  Heart,
+  Library,
+  ListMusic,
+  Mic2,
+  Music,
+  Plus,
+  Trash2,
+  User,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { getBlobUrl } from '../lib/upload-ingest';
 import { useLibraryStore } from '../stores/libraryStore';
+import { useLocalFilesStore } from '../stores/localFilesStore';
+import { usePlayerStore } from '../stores/playerStore';
 import { useUIStore } from '../stores/uiStore';
 import { cn } from '../utils/cn';
+import { formatDuration } from '../utils/formatTime';
 
-type LibTab = 'playlists' | 'albums' | 'artists' | 'liked' | 'recent';
+type LibTab = 'playlists' | 'albums' | 'artists' | 'liked' | 'recent' | 'local';
 
 const TABS: Array<{ id: LibTab; label: string; icon: typeof Music }> = [
   { id: 'playlists', label: 'Playlists', icon: ListMusic },
@@ -23,6 +39,7 @@ const TABS: Array<{ id: LibTab; label: string; icon: typeof Music }> = [
   { id: 'artists', label: 'Artists', icon: User },
   { id: 'liked', label: 'Liked', icon: Heart },
   { id: 'recent', label: 'Recent', icon: Clock },
+  { id: 'local', label: 'Local Files', icon: HardDrive },
 ];
 
 // Placeholder colors for procedural playlist art
@@ -171,9 +188,50 @@ function NewPlaylistModal({ onClose }: NewPlaylistModalProps) {
 
 // ── Main Route ──────────────────────────────────────────────────────────────
 
+const VALID_TABS: ReadonlyArray<LibTab> = [
+  'playlists',
+  'albums',
+  'artists',
+  'liked',
+  'recent',
+  'local',
+];
+
+// Aliases: /library/history → recent, /library/uploads → local
+const TAB_ALIASES: Record<string, LibTab> = {
+  history: 'recent',
+  uploads: 'local',
+  files: 'local',
+  likes: 'liked',
+  saved: 'liked',
+};
+
 export default function LibraryRoute() {
-  const [activeTab, setActiveTab] = useState<LibTab>('playlists');
+  const params = useParams<{ tab?: string }>();
+  const navigate = useNavigate();
+  // URL-driven tab: /library/recent, /library/liked, /library/local, etc.
+  // Defaults to 'playlists' at /library.
+  const urlTab = params.tab
+    ? (TAB_ALIASES[params.tab] ??
+      (VALID_TABS.includes(params.tab as LibTab) ? (params.tab as LibTab) : 'playlists'))
+    : 'playlists';
+  const [activeTab, setActiveTab] = useState<LibTab>(urlTab);
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
+
+  // Sync tab when URL changes (back/forward navigation)
+  useEffect(() => {
+    setActiveTab(urlTab);
+  }, [urlTab]);
+
+  // Updates URL when user clicks a tab (so /library/recent is shareable)
+  function handleTabChange(tab: LibTab) {
+    setActiveTab(tab);
+    if (tab === 'playlists') {
+      navigate('/library', { replace: false });
+    } else {
+      navigate(`/library/${tab}`, { replace: false });
+    }
+  }
 
   // Real store data
   const htPlaylists = useLibraryStore((s) => s.htPlaylists);
@@ -199,6 +257,27 @@ export default function LibraryRoute() {
   const likedTracks = Array.from(likedIds)
     .map((id) => tracksCache.get(id))
     .filter(Boolean);
+
+  // Local file store
+  const userTracks = useLocalFilesStore((s) => s.userTracks);
+  const deleteLocalTrack = useLocalFilesStore((s) => s.deleteUserTrack);
+  const clearAllLocalFiles = useLocalFilesStore((s) => s.clearAllLocalFiles);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [localSort, setLocalSort] = useState<'importedAt' | 'artist' | 'title'>('importedAt');
+  const pushToast = useUIStore((s) => s.pushToast);
+
+  const sortedUserTracks = [...userTracks].sort((a, b) => {
+    if (localSort === 'artist') return a.artist.localeCompare(b.artist);
+    if (localSort === 'title') return a.title.localeCompare(b.title);
+    return b.importedAt - a.importedAt;
+  });
+
+  const LOCAL_SORT_OPTIONS: Array<{ key: 'importedAt' | 'artist' | 'title'; label: string }> = [
+    { key: 'importedAt', label: 'Recent' },
+    { key: 'artist', label: 'Artist' },
+    { key: 'title', label: 'Title' },
+  ];
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -239,7 +318,7 @@ export default function LibraryRoute() {
               type="button"
               role="tab"
               aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={cn(
                 'flex items-center gap-1.5 px-4 py-2.5 border-b-2 transition-colors flex-shrink-0',
                 activeTab === tab.id
@@ -449,6 +528,261 @@ export default function LibraryRoute() {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* LOCAL FILES */}
+        {activeTab === 'local' && (
+          <div role="tabpanel" aria-label="Local files">
+            {userTracks.length === 0 ? (
+              <div className="flex flex-col items-center justify-center pt-16 text-center">
+                <HardDrive
+                  size={40}
+                  className="text-[var(--text-tertiary)] mb-5"
+                  aria-hidden="true"
+                />
+                <p
+                  className="ht-display font-bold text-[var(--text-secondary)]"
+                  style={{ fontSize: '20px' }}
+                >
+                  Drag your music here.
+                </p>
+                <p
+                  className="text-[var(--text-tertiary)] mt-2 max-w-xs"
+                  style={{ fontSize: '13px', fontFamily: 'var(--font-body)', lineHeight: '1.6' }}
+                >
+                  MP3, FLAC, M4A, WAV, OGG.
+                  <br />
+                  Stays on your device.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Toolbar */}
+                <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
+                  {/* Sort buttons */}
+                  <div className="flex gap-1">
+                    {(['importedAt', 'artist', 'title'] as const).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setLocalSort(s)}
+                        className="px-2.5 py-1 transition-colors"
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '10px',
+                          letterSpacing: '0.06em',
+                          textTransform: 'uppercase',
+                          border: `1px solid ${localSort === s ? 'var(--ink)' : 'var(--border)'}`,
+                          background: localSort === s ? 'var(--ink)' : 'transparent',
+                          color: localSort === s ? 'var(--paper)' : 'var(--text-tertiary)',
+                        }}
+                      >
+                        {s === 'importedAt' ? 'Recent' : s === 'artist' ? 'Artist' : 'Title'}
+                      </button>
+                    ))}
+                  </div>
+                  {/* Bulk actions */}
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="ht-mono text-[var(--text-tertiary)]"
+                      style={{ fontSize: '11px' }}
+                    >
+                      {userTracks.length} {userTracks.length === 1 ? 'file' : 'files'}
+                    </span>
+                    {showClearConfirm ? (
+                      <div className="flex gap-2 items-center">
+                        <button
+                          type="button"
+                          onClick={() => setShowClearConfirm(false)}
+                          className="px-2.5 py-1 text-[var(--text-secondary)]"
+                          style={{
+                            fontFamily: 'var(--font-body)',
+                            fontSize: '12px',
+                            border: '1px solid var(--border)',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await clearAllLocalFiles();
+                            setShowClearConfirm(false);
+                            pushToast({ message: 'All local files removed', tone: 'info' });
+                          }}
+                          className="px-2.5 py-1 font-semibold text-white"
+                          style={{
+                            fontFamily: 'var(--font-body)',
+                            fontSize: '12px',
+                            background: '#dc2626',
+                          }}
+                        >
+                          Delete all
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowClearConfirm(true)}
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-[#dc2626]"
+                        style={{
+                          fontFamily: 'var(--font-body)',
+                          fontSize: '12px',
+                          border: '1px solid #dc2626',
+                        }}
+                        aria-label="Delete all local files"
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                        Delete all
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Track list */}
+                <ul className="divide-y divide-[var(--border)]" data-testid="local-files-list">
+                  {sortedUserTracks.map((track, i) => (
+                    <motion.li
+                      key={track.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03, duration: 0.3 }}
+                    >
+                      <div className="flex items-center gap-3 py-2.5 -mx-2 px-2 hover:bg-[var(--bg-inset)] group transition-colors">
+                        {/* Cover / play area */}
+                        <button
+                          type="button"
+                          aria-label={`Play ${track.title}`}
+                          className="w-10 h-10 flex-shrink-0 relative overflow-hidden focus:outline-none"
+                          onClick={async () => {
+                            const url = await getBlobUrl(track.id);
+                            if (!url) {
+                              pushToast({
+                                message: 'File not available. Re-import to play.',
+                                tone: 'error',
+                              });
+                              return;
+                            }
+                            playTrack({
+                              id: track.id,
+                              iaIdentifier: track.id,
+                              title: track.title,
+                              artist: track.artist,
+                              album: track.album,
+                              genre: '',
+                              durationMs: track.durationMs,
+                              streamUrl: url,
+                              artworkUrl: track.coverThumbnail,
+                              year: track.year,
+                            });
+                          }}
+                        >
+                          {track.coverThumbnail ? (
+                            <img
+                              src={track.coverThumbnail}
+                              alt={`${track.album} cover`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div
+                              className="w-full h-full flex items-center justify-center"
+                              style={{ background: 'var(--bg-inset)' }}
+                            >
+                              <Music
+                                size={14}
+                                className="text-[var(--text-tertiary)]"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          )}
+                          {/* Play icon on hover */}
+                          <div className="absolute inset-0 bg-[var(--ink)] opacity-0 group-hover:opacity-60 transition-opacity flex items-center justify-center">
+                            <Music size={14} className="text-[var(--paper)]" aria-hidden="true" />
+                          </div>
+                        </button>
+
+                        {/* Metadata */}
+                        <div className="flex-1 min-w-0">
+                          <p
+                            className="font-medium text-[var(--text-primary)] truncate"
+                            style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                          >
+                            {track.title}
+                          </p>
+                          <p
+                            className="ht-mono text-[var(--text-tertiary)] mt-0.5 truncate"
+                            style={{ fontSize: '10px' }}
+                          >
+                            {track.artist}
+                            {track.album && track.album !== 'Unknown Album'
+                              ? ` · ${track.album}`
+                              : ''}
+                          </p>
+                        </div>
+
+                        {/* Duration */}
+                        {track.durationMs > 0 && (
+                          <span
+                            className="ht-mono text-[var(--text-tertiary)] flex-shrink-0"
+                            style={{ fontSize: '11px' }}
+                          >
+                            {formatDuration(track.durationMs / 1000)}
+                          </span>
+                        )}
+
+                        {/* Source badge */}
+                        <span
+                          className="ht-mono flex-shrink-0 px-1.5 py-0.5"
+                          style={{
+                            fontSize: '9px',
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                            background: 'var(--bg-inset)',
+                            border: '1px solid var(--border)',
+                            color: 'var(--text-tertiary)',
+                          }}
+                          aria-label="Source: local file"
+                        >
+                          Local
+                        </span>
+
+                        {/* Delete button */}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${track.title} from local files`}
+                          className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-[var(--text-tertiary)] hover:text-[#dc2626]"
+                          onClick={async () => {
+                            await deleteLocalTrack(track.id);
+                            pushToast({ message: `"${track.title}" removed`, tone: 'info' });
+                          }}
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </motion.li>
+                  ))}
+                </ul>
+
+                {/* Drop affordance at bottom */}
+                <div
+                  className="mt-8 py-6 text-center"
+                  style={{ border: '2px dashed var(--border-strong)' }}
+                >
+                  <HardDrive
+                    size={20}
+                    className="mx-auto text-[var(--text-tertiary)] mb-2"
+                    aria-hidden="true"
+                  />
+                  <p
+                    className="text-[var(--text-tertiary)]"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '12px' }}
+                  >
+                    Drop more files anywhere to import
+                  </p>
+                </div>
+              </>
             )}
           </div>
         )}

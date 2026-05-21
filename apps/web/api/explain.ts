@@ -13,6 +13,7 @@ import {
   lruGet,
   lruSet,
 } from './_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from './_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -75,6 +76,9 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
   let body: { trackId?: string; seedId?: string };
   try {
     body = (await req.json()) as typeof body;
@@ -115,11 +119,14 @@ Novelty: 0.40 — Pulled from the cluster you visit most`;
 
   let plain: string;
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: prompt }],
-      systemPrompt: EXPLAIN_SYSTEM_PROMPT,
-      maxTokens: 128,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: prompt }],
+        systemPrompt: EXPLAIN_SYSTEM_PROMPT,
+        maxTokens: 128,
+      }),
+      BUDGET_LLM_MS,
+    );
     plain = text.trim().replace(/^["']|["']$/g, '');
     if (!plain) throw new Error('empty completion');
   } catch {
@@ -141,6 +148,16 @@ Novelty: 0.40 — Pulled from the cluster you visit most`;
 
   lruSet(cacheKey, chain);
 
+  // Hard guard: return 504 if we somehow exceeded total route budget
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   const resp: ExplainResponse = { trackId, seedId: resolvedSeedId, chain, cached: false };
   return jsonResponse(resp);
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/explain failed: ${message}`, 500);
+  }
 }

@@ -18,6 +18,7 @@ export const config = { runtime: 'edge' };
 
 import { hasDatabase } from '../_lib/env';
 import { CORS_HEADERS, callOwl, errorResponse, jsonResponse } from '../_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from '../_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -64,6 +65,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   let body: { count?: unknown };
   try {
     body = (await req.json()) as typeof body;
@@ -84,16 +89,19 @@ export default async function handler(req: Request): Promise<Response> {
 
   let digs: DigResult[];
   try {
-    const text = await callOwl({
-      messages: [
-        {
-          role: 'user',
-          content: `Find ${count} hidden gem tracks. Focus on obscure tracks with under 10k plays that match a late-night ambient/indie taste fingerprint.`,
-        },
-      ],
-      systemPrompt: CRATEDIGGER_SYSTEM,
-      maxTokens: 2048,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [
+          {
+            role: 'user',
+            content: `Find ${count} hidden gem tracks. Focus on obscure tracks with under 10k plays that match a late-night ambient/indie taste fingerprint.`,
+          },
+        ],
+        systemPrompt: CRATEDIGGER_SYSTEM,
+        maxTokens: 2048,
+      }),
+      BUDGET_LLM_MS,
+    );
 
     const match = text.match(/\[[\s\S]*\]/);
     if (!match) throw new Error('No JSON array in response');
@@ -103,5 +111,15 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Agent failed to produce valid output', 500);
   }
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   return jsonResponse<CratediggerResponse>({ digs });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/agents/cratedigger failed: ${message}`, 500);
+  }
 }

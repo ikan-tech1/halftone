@@ -16,6 +16,7 @@ import {
   lruGet,
   lruSet,
 } from '../_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from '../_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -122,16 +123,19 @@ async function generateImageCover(title: string, moodHint: string): Promise<Imag
 
   let prompt: string;
   try {
-    const text = await callOwl({
-      messages: [
-        {
-          role: 'user',
-          content: `Cover for a playlist called "${title}". Mood: ${moodHint}. Return the image-gen prompt now.`,
-        },
-      ],
-      systemPrompt: COVER_PROMPT_SYSTEM,
-      maxTokens: 120,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [
+          {
+            role: 'user',
+            content: `Cover for a playlist called "${title}". Mood: ${moodHint}. Return the image-gen prompt now.`,
+          },
+        ],
+        systemPrompt: COVER_PROMPT_SYSTEM,
+        maxTokens: 120,
+      }),
+      BUDGET_LLM_MS,
+    );
     prompt = text.trim().replace(/^["']|["']$/g, '');
     if (!prompt) return null;
   } catch {
@@ -139,17 +143,22 @@ async function generateImageCover(title: string, moodHint: string): Promise<Imag
   }
 
   try {
-    const resp = await fetch('https://openrouter.ai/api/v1/images/generations', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://halftone.fm',
-        'X-Title': 'Halftone',
-      },
-      body: JSON.stringify({ model: imageModel, prompt, size: '1024x1024', n: 1 }),
-    });
-    if (!resp.ok) return null;
+    const resp = await withTimeout(
+      fetch('https://openrouter.ai/api/v1/images/generations', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://halftone.fm',
+          'X-Title': 'Halftone',
+        },
+        body: JSON.stringify({ model: imageModel, prompt, size: '1024x1024', n: 1 }),
+        signal: AbortSignal.timeout(BUDGET_LLM_MS),
+      }),
+      BUDGET_LLM_MS,
+      null as Response | null,
+    );
+    if (!resp?.ok) return null;
     const data = (await resp.json()) as { data?: Array<{ url?: string }> };
     const url = data.data?.[0]?.url;
     if (!url) return null;
@@ -171,6 +180,10 @@ export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
     return errorResponse('Method not allowed', 405);
   }
+
+  const start = Date.now();
+
+  try {
 
   let body: { title?: unknown; tracks?: unknown };
   try {
@@ -210,6 +223,16 @@ export default async function handler(req: Request): Promise<Response> {
     ? [imageCover, ...proceduralProposals.slice(0, 2)]
     : proceduralProposals;
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   lruSet(key, proposals);
   return jsonResponse<CoverResponse>({ proposals, cached: false });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/playlist/cover failed: ${message}`, 500);
+  }
 }

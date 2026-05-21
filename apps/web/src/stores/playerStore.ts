@@ -38,6 +38,38 @@ export interface CatalogTrack {
   shelf?: string;
   /** Accent color derived from artwork via Vibrant — populated after first play. */
   accentColor?: string;
+  /**
+   * source — distinguishes playback providers.
+   * 'ia' (Internet Archive) is the default for CC catalog tracks.
+   * 'youtube' means the track is played via the YouTube IFrame Player API.
+   */
+  source?: 'ia' | 'youtube';
+  /** For YouTube tracks: the bare video ID (e.g. "dQw4w9WgXcQ"). */
+  youtubeVideoId?: string;
+}
+
+// ── YouTube provider bridge ──────────────────────────────────────────────────
+// The YouTubeEmbed component registers these callbacks so the store can
+// drive it without a circular dependency. These are set/cleared when the
+// component mounts/unmounts. null when no YT player is mounted.
+export interface YouTubePlayerBridge {
+  playVideo(videoId: string): void;
+  pauseVideo(): void;
+  stopVideo(): void;
+  seekTo(seconds: number): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  setVolume(fraction: number): void;
+}
+
+let _ytBridge: YouTubePlayerBridge | null = null;
+
+export function registerYTBridge(bridge: YouTubePlayerBridge | null): void {
+  _ytBridge = bridge;
+}
+
+export function getYTBridge(): YouTubePlayerBridge | null {
+  return _ytBridge;
 }
 
 // ── 30-second play tracking ───────────────────────────────────────────────────
@@ -83,6 +115,8 @@ interface PlayerStore extends PlayerState {
   trackQueue: CatalogTrack[];
   /** Position in milliseconds within the current track (updated by the seek/tick). */
   trackPositionMs: number;
+  /** Whether the user has dismissed the first-YT-play toast this session. */
+  ytToastShown: boolean;
   setStation: (station: Station, options?: { skipCrossfade?: boolean }) => void;
   /**
    * playTrack — the primary "play" action for IA catalog tracks.
@@ -119,6 +153,9 @@ interface PlayerStore extends PlayerState {
   setLastError: (error: string | null) => void;
   setFallbackNotice: (notice: string | null) => void;
   initAudioContext: () => void;
+  setYtToastShown: (shown: boolean) => void;
+  /** Tick function for YouTube track position (called from YouTubeEmbed rAF loop). */
+  tickYTPosition: (currentSec: number, durationSec: number) => void;
   setNowPlaying: (meta: NowPlayingMetadata | null) => void;
   setPreampDb: (db: number) => void;
   setParticleQuality: (q: ParticleQuality) => void;
@@ -252,6 +289,7 @@ export const usePlayerStore = create<PlayerStore>()(
       currentTrack: null,
       trackQueue: [],
       trackPositionMs: 0,
+      ytToastShown: false,
       isPlaying: false,
       volume: 0.75,
       isMuted: false,
@@ -479,6 +517,18 @@ export const usePlayerStore = create<PlayerStore>()(
           }
         }
 
+        // Stop any running YT playback and restore audio-element provider.
+        try {
+          getYTBridge()?.stopVideo();
+        } catch {
+          // ignore
+        }
+        try {
+          AudioGraph.get().setProvider('audio-element');
+        } catch {
+          // ignore
+        }
+
         set({
           currentStation: station,
           isPlaying: true,
@@ -504,7 +554,7 @@ export const usePlayerStore = create<PlayerStore>()(
         const state = get();
         const previousSound = state.sound;
 
-        // Stop previous playback immediately.
+        // Stop previous Howl playback immediately.
         if (previousSound) {
           try {
             previousSound.unload();
@@ -513,7 +563,85 @@ export const usePlayerStore = create<PlayerStore>()(
           }
         }
 
+        // ── YouTube track path ────────────────────────────────────────────────
+        if (track.source === 'youtube') {
+          const videoId = track.youtubeVideoId ?? track.id.replace(/^yt-/, '');
+
+          const historyEntry: HistoryEntry = {
+            stationId: track.id,
+            stationName: `${track.title} · ${track.artist}`,
+            timestamp: Date.now(),
+            icon: '▶',
+            color: track.accentColor ?? '#FF0000',
+          };
+
+          set({
+            sound: null,
+            currentStation: null,
+            currentTrack: track,
+            trackQueue: options?.queue ?? state.trackQueue,
+            trackPositionMs: 0,
+            isPlaying: true,
+            isBuffering: true,
+            lastError: null,
+            fallbackNotice: null,
+            nowPlaying: { title: track.title, artist: track.artist, fetchedAt: Date.now() },
+            history: [historyEntry, ...state.history].slice(0, 50),
+            // YT provides no Web Audio access — clear graph nodes.
+            sourceNode: null,
+            analyser: null,
+            gainNode: null,
+            eqNodes: null,
+          });
+
+          // Tell the mounted YouTubeEmbed to load+play.
+          const bridge = getYTBridge();
+          if (bridge) {
+            bridge.playVideo(videoId);
+            bridge.setVolume(state.isMuted ? 0 : state.volume);
+          }
+
+          // Show first-play toast (once per session).
+          if (!state.ytToastShown) {
+            try {
+              useUIStore.getState().pushToast({
+                message: 'Playing via YouTube',
+                description:
+                  'Audio-only embed. Visualizer uses simulated motion — no audio extracted.',
+                tone: 'info',
+              });
+              set({ ytToastShown: true });
+            } catch {
+              // ignore in non-UI envs
+            }
+          }
+
+          try {
+            useLibraryStore.getState().addRecentlyPlayed(historyEntry);
+          } catch {
+            // ignore
+          }
+
+          return;
+        }
+
+        // ── Internet Archive / default Howl path ─────────────────────────────
         const targetVolume = state.isMuted ? 0 : state.volume;
+
+        // Stop any currently running YouTube playback and restore audio-element provider.
+        const bridge = getYTBridge();
+        if (bridge) {
+          try {
+            bridge.stopVideo();
+          } catch {
+            // ignore
+          }
+        }
+        try {
+          AudioGraph.get().setProvider('audio-element');
+        } catch {
+          // ignore — AudioGraph may not be initialized yet in some test envs
+        }
 
         // Ensure AudioContext is running (call from user gesture context).
         void AudioGraph.get().resume();
@@ -618,7 +746,17 @@ export const usePlayerStore = create<PlayerStore>()(
 
       seekTo: (positionMs: number) => {
         const { sound, currentTrack } = get();
-        if (!sound || !currentTrack) return;
+        if (!currentTrack) return;
+        // YouTube track seek
+        if (currentTrack.source === 'youtube') {
+          const bridge = getYTBridge();
+          if (bridge) {
+            bridge.seekTo(positionMs / 1000);
+            set({ trackPositionMs: positionMs });
+          }
+          return;
+        }
+        if (!sound) return;
         try {
           sound.seek(positionMs / 1000);
           set({ trackPositionMs: positionMs });
@@ -629,7 +767,10 @@ export const usePlayerStore = create<PlayerStore>()(
 
       tickTrackPosition: () => {
         const { sound, currentTrack, isPlaying } = get();
-        if (!sound || !currentTrack || !isPlaying) return;
+        if (!currentTrack || !isPlaying) return;
+        // YT position is ticked by YouTubeEmbed via tickYTPosition
+        if (currentTrack.source === 'youtube') return;
+        if (!sound) return;
         try {
           const secs = sound.seek();
           if (typeof secs === 'number' && !Number.isNaN(secs)) {
@@ -640,15 +781,39 @@ export const usePlayerStore = create<PlayerStore>()(
         }
       },
 
+      tickYTPosition: (currentSec: number, durationSec: number) => {
+        const { currentTrack } = get();
+        if (!currentTrack || currentTrack.source !== 'youtube') return;
+        set({ trackPositionMs: Math.round(currentSec * 1000) });
+        // If duration changed (YT sometimes reports 0 initially), update the track
+        if (durationSec > 0 && currentTrack.durationMs === 0) {
+          set({ currentTrack: { ...currentTrack, durationMs: Math.round(durationSec * 1000) } });
+        }
+      },
+
       play: () => {
-        const { sound } = get();
+        const { sound, currentTrack } = get();
+        if (currentTrack?.source === 'youtube') {
+          // YouTube: resume via bridge
+          const bridge = getYTBridge();
+          if (bridge) {
+            const videoId = currentTrack.youtubeVideoId ?? currentTrack.id.replace(/^yt-/, '');
+            bridge.playVideo(videoId);
+          }
+          return;
+        }
         // A-2: always resume through the shared AudioGraph singleton.
         void AudioGraph.get().resume();
         if (sound) sound.play();
       },
 
       pause: () => {
-        const { sound } = get();
+        const { sound, currentTrack } = get();
+        if (currentTrack?.source === 'youtube') {
+          const bridge = getYTBridge();
+          if (bridge) bridge.pauseVideo();
+          return;
+        }
         if (sound) sound.pause();
       },
 
@@ -722,9 +887,14 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       setVolume: (volume: number) => {
-        const { sound, currentStation } = get();
+        const { sound, currentStation, currentTrack } = get();
         const clamped = Math.max(0, Math.min(1, volume));
         if (sound) sound.volume(clamped);
+        // Also propagate to YT bridge if playing a YouTube track
+        if (currentTrack?.source === 'youtube') {
+          const bridge = getYTBridge();
+          if (bridge) bridge.setVolume(clamped);
+        }
         set((state) => ({
           volume: clamped,
           isMuted: clamped === 0,
@@ -735,8 +905,13 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       toggleMute: () => {
-        const { isMuted, volume, sound } = get();
+        const { isMuted, volume, sound, currentTrack } = get();
         if (sound) sound.volume(isMuted ? volume : 0);
+        // Also propagate mute to YT bridge
+        if (currentTrack?.source === 'youtube') {
+          const bridge = getYTBridge();
+          if (bridge) bridge.setVolume(isMuted ? volume : 0);
+        }
         set({ isMuted: !isMuted });
       },
 
@@ -854,6 +1029,8 @@ export const usePlayerStore = create<PlayerStore>()(
       setLastError: (error) => set({ lastError: error }),
 
       setFallbackNotice: (notice) => set({ fallbackNotice: notice }),
+
+      setYtToastShown: (shown) => set({ ytToastShown: shown }),
 
       setNowPlaying: (meta) => set({ nowPlaying: meta }),
 

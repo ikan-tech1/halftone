@@ -40,6 +40,7 @@ const SettingsNotificationsRoute = lazy(() => import('./routes/settings/notifica
 const SettingsAccountRoute = lazy(() => import('./routes/settings/account'));
 const SettingsPrivacyRoute = lazy(() => import('./routes/settings/privacy'));
 const SettingsAboutRoute = lazy(() => import('./routes/settings/about'));
+const SettingsStorageRoute = lazy(() => import('./routes/settings/storage'));
 
 // Shared suspense fallback — blank paper canvas while route loads
 function RouteFallback() {
@@ -166,6 +167,19 @@ export const router = createBrowserRouter([
               </RouteWithSuspense>
             ),
           },
+          // Tab-as-route shortcuts: /library/history, /library/liked,
+          // /library/local, /library/albums, /library/artists, /library/playlists
+          // all open the Library route with the correct tab pre-selected.
+          // Library route reads `useParams().tab` and uses it as the initial
+          // activeTab. Per qa/live-functional/REPORT.md fail #2.
+          {
+            path: ':tab',
+            element: (
+              <RouteWithSuspense>
+                <LibraryRoute />
+              </RouteWithSuspense>
+            ),
+          },
         ],
       },
       {
@@ -277,6 +291,14 @@ export const router = createBrowserRouter([
             element: (
               <RouteWithSuspense>
                 <SettingsAboutRoute />
+              </RouteWithSuspense>
+            ),
+          },
+          {
+            path: 'storage',
+            element: (
+              <RouteWithSuspense>
+                <SettingsStorageRoute />
               </RouteWithSuspense>
             ),
           },

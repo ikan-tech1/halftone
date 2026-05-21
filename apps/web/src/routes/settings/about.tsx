@@ -220,6 +220,54 @@ export default function AboutSettingsRoute() {
           </div>
         </section>
 
+        {/* YouTube playback note */}
+        <section aria-label="YouTube playback" className="mt-8">
+          <h3
+            className="font-semibold text-[var(--text-secondary)] mb-3"
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            YouTube Playback
+          </h3>
+          <div
+            className="p-4"
+            style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
+          >
+            <p
+              className="text-[var(--text-secondary)] mb-2"
+              style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
+            >
+              When you search for a song not in the CC catalog, Halftone can fall back to YouTube.
+              Playback uses the official{' '}
+              <strong className="text-[var(--text-primary)]">YouTube IFrame Player API</strong> —
+              the same embedded player you see on any website. Audio is streamed directly from
+              YouTube; Halftone never downloads or extracts audio data.
+            </p>
+            <p
+              className="text-[var(--text-secondary)] mb-3"
+              style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
+            >
+              Because the player runs in a sandboxed iframe, the visualizer cannot access the audio
+              stream and uses simulated motion instead. Tracks are labelled "via YouTube" throughout
+              the UI.
+            </p>
+            <a
+              href="https://www.youtube.com/t/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
+            >
+              <ExternalLink size={11} aria-hidden="true" />
+              YouTube Terms of Service
+            </a>
+          </div>
+        </section>
+
         <p
           className="mt-8 text-center text-[var(--text-tertiary)]"
           style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em' }}

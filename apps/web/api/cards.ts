@@ -27,6 +27,7 @@ import {
   lruGet,
   lruSet,
 } from './_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from './_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -116,6 +117,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   const url = new URL(req.url);
   // Support both /api/cards?trackId=X and path-based /api/cards/X (via query param forwarding)
   const trackId = url.searchParams.get('trackId') ?? url.pathname.split('/').pop() ?? '';
@@ -132,12 +137,15 @@ export default async function handler(req: Request): Promise<Response> {
 
   let content: TrackCardContent;
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: buildTrackCardPrompt(trackId) }],
-      systemPrompt: TRACK_CARD_SYSTEM,
-      maxTokens: 1024,
-      cacheKey,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: buildTrackCardPrompt(trackId) }],
+        systemPrompt: TRACK_CARD_SYSTEM,
+        maxTokens: 1024,
+        cacheKey,
+      }),
+      BUDGET_LLM_MS,
+    );
 
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error('No JSON object in response');
@@ -146,6 +154,16 @@ export default async function handler(req: Request): Promise<Response> {
     content = fallbackCard(trackId);
   }
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   lruSet(cacheKey, content);
   return jsonResponse<CardResponse>({ trackId, content, cached: false });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/cards failed: ${message}`, 500);
+  }
 }

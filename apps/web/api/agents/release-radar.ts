@@ -17,6 +17,7 @@ export const config = { runtime: 'edge' };
 
 import { hasDatabase } from '../_lib/env';
 import { CORS_HEADERS, callOwl, errorResponse, jsonResponse } from '../_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from '../_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -63,6 +64,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   let body: { since?: unknown };
   try {
     body = (await req.json()) as typeof body;
@@ -87,16 +92,19 @@ export default async function handler(req: Request): Promise<Response> {
 
   let releases: ReleaseResult[];
   try {
-    const text = await callOwl({
-      messages: [
-        {
-          role: 'user',
-          content: `Build a release radar covering new music released since ${sinceDate}. Include both artist-follow releases and micro-cluster discoveries for a late-night ambient/indie listener.`,
-        },
-      ],
-      systemPrompt: RELEASE_RADAR_SYSTEM,
-      maxTokens: 2048,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [
+          {
+            role: 'user',
+            content: `Build a release radar covering new music released since ${sinceDate}. Include both artist-follow releases and micro-cluster discoveries for a late-night ambient/indie listener.`,
+          },
+        ],
+        systemPrompt: RELEASE_RADAR_SYSTEM,
+        maxTokens: 2048,
+      }),
+      BUDGET_LLM_MS,
+    );
 
     const match = text.match(/\[[\s\S]*\]/);
     if (!match) throw new Error('No JSON array in response');
@@ -106,5 +114,15 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Agent failed', 500);
   }
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   return jsonResponse<ReleaseRadarResponse>({ since: sinceDate, releases });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/agents/release-radar failed: ${message}`, 500);
+  }
 }

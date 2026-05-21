@@ -28,6 +28,7 @@ import { AlarmClock } from '../components/player/AlarmClock';
 import { AmbientMixer } from '../components/player/AmbientMixer';
 import { MiniPlayer } from '../components/player/MiniPlayer';
 import { PlayerBar } from '../components/player/PlayerBar';
+import { YouTubeEmbedProvider } from '../components/player/YouTubeEmbed';
 import { QueuePanel } from '../components/queue/QueuePanel';
 import { AppLoader } from '../components/shared/AppLoader';
 import { CommandPalette } from '../components/shared/CommandPalette';
@@ -37,9 +38,11 @@ import { NotificationCenter } from '../components/shared/NotificationCenter';
 import { OfflineBanner } from '../components/shared/OfflineBanner';
 import { SrAnnouncer } from '../components/shared/SrAnnouncer';
 import { Sidebar } from '../components/sidebar/Sidebar';
+import { UploadZone } from '../components/upload/UploadZone';
 import { NowPlayingView } from '../components/views/NowPlayingView';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useLibraryStore } from '../stores/libraryStore';
+import { useLocalFilesStore } from '../stores/localFilesStore';
 import { useUIStore } from '../stores/uiStore';
 
 const SettingsPanel = lazy(() =>
@@ -55,14 +58,16 @@ export default function RootLayout() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const [commandOpen, setCommandOpen] = useState(false);
   const initLibrary = useLibraryStore((s) => s.initLibrary);
+  const initLocalFiles = useLocalFilesStore((s) => s.initLocalFiles);
 
   // Mount global keyboard shortcuts (Space, /, Q, L, M, T, etc.)
   useKeyboardShortcuts();
 
-  // Hydrate library from IDB once on mount.
+  // Hydrate library and local files from IDB once on mount.
   useEffect(() => {
     void initLibrary();
-  }, [initLibrary]);
+    void initLocalFiles();
+  }, [initLibrary, initLocalFiles]);
 
   // Listen for the global toggle event from the keyboard hook.
   useEffect(() => {
@@ -109,47 +114,53 @@ export default function RootLayout() {
   }, [sidebarOpen, setSidebarOpen]);
 
   return (
-    <AppShell
-      className="ht-grain"
-      topBar={<MagazineTopNav onOpenStations={() => setSidebarOpen(true)} />}
-      miniPlayer={<PlayerBar />}
-    >
-      <div id="main-content" className="flex flex-col min-h-[calc(100vh-64px-88px)]">
-        <Outlet />
-      </div>
+    <>
+      {/* YouTube IFrame Player — hidden singleton, drives YT-source tracks */}
+      <YouTubeEmbedProvider />
+      <AppShell
+        className="ht-grain"
+        topBar={<MagazineTopNav onOpenStations={() => setSidebarOpen(true)} />}
+        miniPlayer={<PlayerBar />}
+      >
+        <div id="main-content" className="flex flex-col min-h-[calc(100vh-64px-88px)]">
+          <Outlet />
+        </div>
 
-      {/* Stations overlay — the legacy Sidebar still ships, but only as
+        {/* Stations overlay — the legacy Sidebar still ships, but only as
           an on-demand sheet, not as the primary nav surface. The Sidebar
           owns its own open/close state via `useUIStore.sidebarOpen`. */}
-      <Sidebar />
+        <Sidebar />
 
-      {/* Persistent panels and overlays — portaled by the components */}
-      <QueuePanel />
-      <SavedSongsPanel />
-      <HistoryPanel />
-      <Suspense fallback={null}>
-        <SettingsPanel />
-      </Suspense>
-      <Suspense fallback={null}>
-        <StatsPanel />
-      </Suspense>
-      <AmbientMixer />
-      <AlarmClock />
-      <ListeningTimelinePanel />
+        {/* Persistent panels and overlays — portaled by the components */}
+        <QueuePanel />
+        <SavedSongsPanel />
+        <HistoryPanel />
+        <Suspense fallback={null}>
+          <SettingsPanel />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StatsPanel />
+        </Suspense>
+        <AmbientMixer />
+        <AlarmClock />
+        <ListeningTimelinePanel />
 
-      <NowPlayingView />
+        <NowPlayingView />
 
-      <MiniPlayer />
-      <NotificationCenter />
-      <BottomNav />
-      <OfflineIndicator />
-      <OfflineBanner />
-      <ErrorToast />
-      <HelpOverlay />
-      <SrAnnouncer />
-      <FirstTimeDetector />
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
-      <AppLoader />
-    </AppShell>
+        <MiniPlayer />
+        <NotificationCenter />
+        <BottomNav />
+        <OfflineIndicator />
+        <OfflineBanner />
+        <ErrorToast />
+        <HelpOverlay />
+        <SrAnnouncer />
+        <FirstTimeDetector />
+        <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+        <AppLoader />
+        {/* Global drag-drop upload zone — activates when audio files are dragged in */}
+        <UploadZone />
+      </AppShell>
+    </>
   );
 }

@@ -13,6 +13,7 @@ import {
   lruGet,
   lruSet,
 } from '../_lib/openrouter';
+import { BUDGET_LLM_MS, BUDGET_TOTAL_MS, withTimeout } from '../_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -164,6 +165,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   let body: { tracks?: unknown; intent?: string };
   try {
     body = (await req.json()) as typeof body;
@@ -199,16 +204,29 @@ export default async function handler(req: Request): Promise<Response> {
 
   let proposals: PlaylistTitleProposal[];
   try {
-    const text = await callOwl({
-      messages: [{ role: 'user', content: buildPrompt(tracks, intent) }],
-      systemPrompt: TITLE_SYSTEM_PROMPT,
-      maxTokens: 320,
-    });
+    const text = await withTimeout(
+      callOwl({
+        messages: [{ role: 'user', content: buildPrompt(tracks, intent) }],
+        systemPrompt: TITLE_SYSTEM_PROMPT,
+        maxTokens: 320,
+      }),
+      BUDGET_LLM_MS,
+    );
     proposals = parseProposals(text) ?? fallbackProposals(tracks);
   } catch {
     proposals = fallbackProposals(tracks);
   }
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   lruSet(key, proposals);
   return jsonResponse<TitleResponse>({ proposals, cached: false });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/playlist/title failed: ${message}`, 500);
+  }
 }

@@ -15,6 +15,7 @@ export const config = { runtime: 'edge' };
 
 import { getEnv } from './_lib/env';
 import { CORS_HEADERS, errorResponse, jsonResponse } from './_lib/openrouter';
+import { BUDGET_TOTAL_MS } from './_lib/timeout';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -51,6 +52,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   const url = new URL(req.url);
   const lat = Number(url.searchParams.get('lat'));
   const lng = Number(url.searchParams.get('lng'));
@@ -81,10 +86,20 @@ export default async function handler(req: Request): Promise<Response> {
   // 4. Score by affinity (listen count, recency, completion rate)
   // 5. Return ranked list
 
+  // Hard guard
+  if (Date.now() - start > BUDGET_TOTAL_MS) {
+    return errorResponse('Request budget exceeded', 504);
+  }
+
   return jsonResponse<ConcertsResponse>({
     location: { lat, lng, radiusMi },
     daysAhead,
     concerts: [],
     note: 'Concert agent runs weekly — data will appear after first background run.',
   });
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/concerts failed: ${message}`, 500);
+  }
 }

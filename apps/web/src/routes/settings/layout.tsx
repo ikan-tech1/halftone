@@ -25,6 +25,7 @@ const NAV_ITEMS: SettingsNavItem[] = [
   { path: '/settings/notifications', label: 'Notifications', description: 'Alerts, desktop push' },
   { path: '/settings/account', label: 'Account', description: 'Profile, subscription' },
   { path: '/settings/privacy', label: 'Privacy', description: 'Data, analytics, history' },
+  { path: '/settings/storage', label: 'Storage', description: 'Local files, cache, disk usage' },
   { path: '/settings/about', label: 'About', description: 'Version, keyboard shortcuts' },
 ];
 

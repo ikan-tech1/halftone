@@ -116,7 +116,12 @@ export function useKeyboardShortcuts(): void {
           break;
         }
         case 't':
-        case 'T': {
+        case 'T':
+        case 'v':
+        case 'V': {
+          // V and T both cycle the visualizer. T was the original binding;
+          // V is documented in Settings/About and was previously a silent
+          // no-op (qa/live-functional/REPORT.md fail #5).
           player.cycleVisualizer();
           toast(`Visualizer: ${usePlayerStore.getState().visualizerMode}`, 'info');
           break;

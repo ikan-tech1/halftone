@@ -10,6 +10,7 @@
  */
 
 import { CORS_HEADERS, errorResponse, jsonResponse, lruGet, lruSet } from './_lib/openrouter';
+import { BUDGET_EXTERNAL_MS, BUDGET_TOTAL_MS } from './_lib/timeout';
 
 export const config = { runtime: 'edge' };
 
@@ -45,6 +46,10 @@ export default async function handler(req: Request): Promise<Response> {
     return errorResponse('Method not allowed', 405);
   }
 
+  const start = Date.now();
+
+  try {
+
   const url = new URL(req.url);
   const artist = url.searchParams.get('artist') ?? '';
   const title = url.searchParams.get('title') ?? url.searchParams.get('track_name') ?? '';
@@ -67,8 +72,7 @@ export default async function handler(req: Request): Promise<Response> {
   try {
     const resp = await fetch(lrclibUrl.toString(), {
       headers: { 'User-Agent': 'Halftone/1.0 (https://halftone.fm)' },
-      // 8s timeout budget — LRCLIB is usually <200ms
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(BUDGET_EXTERNAL_MS),
     });
 
     if (resp.status === 404) {
@@ -82,11 +86,21 @@ export default async function handler(req: Request): Promise<Response> {
     const data = (await resp.json()) as LRCLibResponse;
     lruSet(cacheKey, data);
 
+    // Hard guard
+    if (Date.now() - start > BUDGET_TOTAL_MS) {
+      return errorResponse('Request budget exceeded', 504);
+    }
+
     return jsonResponse({ ...data, cached: false });
   } catch (err) {
-    if (err instanceof Error && err.name === 'TimeoutError') {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
       return errorResponse('Lyrics service timed out', 504);
     }
     return errorResponse('Failed to fetch lyrics', 502);
+  }
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return errorResponse(`/api/lyrics failed: ${message}`, 500);
   }
 }

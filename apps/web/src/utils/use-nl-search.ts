@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiFetchError, apiFetch } from './api-base';
 import { explainApiBase } from './explain-api-base';
 
 export interface NLSearchResult {
@@ -44,6 +45,8 @@ export interface NLSearchState {
   semanticResults: NLSearchResult[];
   cached: boolean;
   latencyMs: number;
+  /** True when the API is running in degraded mode (catalog not yet indexed). */
+  degraded: boolean;
 }
 
 // Words that bias the heuristic toward "this is a vibe query, not an exact
@@ -104,6 +107,7 @@ export function useNLSearch(
     semanticResults: [],
     cached: false,
     latencyMs: 0,
+    degraded: false,
   }));
 
   const reqIdRef = useRef(0);
@@ -121,6 +125,7 @@ export function useNLSearch(
           literalResults: [],
           semanticResults: [],
           intent: 'literal',
+          degraded: false,
         }));
         return;
       }
@@ -144,20 +149,17 @@ export function useNLSearch(
 
       const start = performance.now();
       try {
-        const url = new URL(`${explainApiBase()}/search`, window.location.origin);
-        url.searchParams.set('q', trimmed);
-        url.searchParams.set('limit', String(limit));
-
-        const resp = await fetch(url.toString());
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-        const data = (await resp.json()) as {
+        const searchParams = new URLSearchParams({ q: trimmed, limit: String(limit) });
+        const data = await apiFetch<{
           query: string;
           intent: SearchIntent;
           results: NLSearchResult[];
           cached: boolean;
           latencyMs: number;
-        };
+          degraded?: boolean;
+          timedOut?: string[];
+        }>(`${explainApiBase()}/search?${searchParams.toString()}`);
+
         if (myReqId !== reqIdRef.current) return; // stale
 
         const literal: NLSearchResult[] = [];
@@ -180,15 +182,22 @@ export function useNLSearch(
           semanticResults: semantic,
           cached: data.cached,
           latencyMs: Math.round(performance.now() - start),
+          degraded: data.degraded ?? false,
         };
         sessionCache.set(key, nextState);
         setState(nextState);
       } catch (err) {
         if (myReqId !== reqIdRef.current) return;
+        const isDegraded = err instanceof ApiFetchError && err.degraded;
         setState((s) => ({
           ...s,
           loading: false,
-          error: err instanceof Error ? err.message : 'Search failed',
+          error: isDegraded
+            ? 'Catalog still indexing — results will appear soon'
+            : err instanceof Error
+              ? err.message
+              : 'Search failed',
+          degraded: isDegraded,
           latencyMs: Math.round(performance.now() - start),
         }));
       }

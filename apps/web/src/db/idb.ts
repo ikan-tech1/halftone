@@ -4,6 +4,7 @@
  * Schema version history:
  *   v1 (2026-05-21) — initial: tracks, library, playlists, history, likes,
  *                     settings, dj_conversations
+ *   v2 (2026-05-21) — local file upload: userTracks, userBlobs
  *
  * Storage estimate: ~2 MB per 1000 tracks (metadata only, no blobs).
  * Audio blobs live in recordingsDb.ts (separate store, separate quota).
@@ -68,6 +69,33 @@ export interface IDBDjConversation {
   updatedAt: number;
 }
 
+/**
+ * A locally-imported audio file's metadata.
+ * The blob is stored separately in the `userBlobs` store.
+ */
+export interface IDBUserTrack {
+  /** UUID generated at import time. */
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  year?: number;
+  durationMs: number;
+  /** SHA-256 hex digest — used for deduplication. */
+  hash: string;
+  mimeType: string;
+  sizeBytes: number;
+  importedAt: number;
+  /** Small ~200×200 base64 cover thumbnail (data URL). May be empty string. */
+  coverThumbnail: string;
+}
+
+/** Stores the raw audio blob for a user-imported track. Key = IDBUserTrack.id */
+export interface IDBUserBlob {
+  id: string;
+  blob: Blob;
+}
+
 interface HalftoneDB extends DBSchema {
   tracks: {
     key: string;
@@ -103,12 +131,21 @@ interface HalftoneDB extends DBSchema {
     value: IDBDjConversation;
     indexes: { 'by-updatedAt': number };
   };
+  userTracks: {
+    key: string; // id
+    value: IDBUserTrack;
+    indexes: { 'by-importedAt': number; 'by-artist': string; 'by-hash': string };
+  };
+  userBlobs: {
+    key: string; // id (matches userTracks.id)
+    value: IDBUserBlob;
+  };
 }
 
 // ── Open / upgrade ────────────────────────────────────────────────────────────
 
 const DB_NAME = 'halftone';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let _db: IDBPDatabase<HalftoneDB> | null = null;
 
@@ -149,6 +186,16 @@ export async function getDB(): Promise<IDBPDatabase<HalftoneDB>> {
         // dj_conversations
         const djStore = db.createObjectStore('dj_conversations', { keyPath: 'id' });
         djStore.createIndex('by-updatedAt', 'updatedAt');
+      }
+
+      // v2 — local file upload stores
+      if (oldVersion < 2) {
+        const userTracksStore = db.createObjectStore('userTracks', { keyPath: 'id' });
+        userTracksStore.createIndex('by-importedAt', 'importedAt');
+        userTracksStore.createIndex('by-artist', 'artist');
+        userTracksStore.createIndex('by-hash', 'hash');
+
+        db.createObjectStore('userBlobs', { keyPath: 'id' });
       }
     },
 
@@ -425,6 +472,72 @@ export async function getAllDjConversations(): Promise<IDBDjConversation[]> {
 export async function deleteDjConversation(id: string): Promise<void> {
   const db = await getDB();
   await db.delete('dj_conversations', id);
+}
+
+// ── User Tracks (local file imports) ──────────────────────────────────────────
+
+/** Save or upsert a user-imported track's metadata. */
+export async function saveUserTrack(track: IDBUserTrack): Promise<void> {
+  const db = await getDB();
+  await db.put('userTracks', track);
+}
+
+/** Retrieve a user track by id. */
+export async function getUserTrack(id: string): Promise<IDBUserTrack | undefined> {
+  const db = await getDB();
+  return db.get('userTracks', id);
+}
+
+/** Find a user track by SHA-256 hash (for deduplication). */
+export async function getUserTrackByHash(hash: string): Promise<IDBUserTrack | undefined> {
+  const db = await getDB();
+  return db.getFromIndex('userTracks', 'by-hash', hash);
+}
+
+/** Get all user tracks, newest-imported first. */
+export async function getAllUserTracks(): Promise<IDBUserTrack[]> {
+  const db = await getDB();
+  const all = await db.getAll('userTracks');
+  return all.sort((a, b) => b.importedAt - a.importedAt);
+}
+
+/** Delete a user track's metadata. */
+export async function deleteUserTrack(id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('userTracks', id);
+}
+
+/** Delete all user track metadata. */
+export async function clearUserTracks(): Promise<void> {
+  const db = await getDB();
+  await db.clear('userTracks');
+}
+
+// ── User Blobs ────────────────────────────────────────────────────────────────
+
+/** Store the raw audio blob for a user track. */
+export async function saveUserBlob(id: string, blob: Blob): Promise<void> {
+  const db = await getDB();
+  await db.put('userBlobs', { id, blob });
+}
+
+/** Retrieve the raw audio blob for a user track. Returns undefined if not found. */
+export async function getUserBlob(id: string): Promise<Blob | undefined> {
+  const db = await getDB();
+  const entry = await db.get('userBlobs', id);
+  return entry?.blob;
+}
+
+/** Delete a user track's blob (keeps metadata). */
+export async function deleteUserBlob(id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('userBlobs', id);
+}
+
+/** Delete all user blobs (keeps metadata). */
+export async function clearUserBlobs(): Promise<void> {
+  const db = await getDB();
+  await db.clear('userBlobs');
 }
 
 // ── Utility ───────────────────────────────────────────────────────────────────

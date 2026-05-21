@@ -277,6 +277,10 @@ export class AudioGraph {
    * Allocates zero new objects or typed arrays.
    */
   tick(): void {
+    // In YouTube mode we have no audio buffer access — keep features at zero
+    // so the visualizer stays in idle-ambient motion.
+    if (this._provider === 'youtube') return;
+
     // Read FFT bytes and time-domain bytes directly into the pre-allocated arrays.
     this.analyser.getByteFrequencyData(this._fftBytes as Uint8Array<ArrayBuffer>);
     this.analyser.getByteTimeDomainData(this._timeBytes as Uint8Array<ArrayBuffer>);
@@ -311,6 +315,32 @@ export class AudioGraph {
   setSimulatedBeat(beat: boolean, bpm: number | null): void {
     this.features.beat = beat;
     this.features.bpm = bpm;
+  }
+
+  // ── Provider mode ───────────────────────────────────────────────────────────
+  // 'audio-element' (default) — real FFT analysis from MediaElement.
+  // 'youtube'                 — YouTube IFrame; no audio buffer access (DRM sandbox).
+  //   In YouTube mode, tick() still runs but all feature values decay toward zero
+  //   so the visualizer naturally falls back to idle-ambient motion.
+
+  private _provider: 'audio-element' | 'youtube' = 'audio-element';
+
+  /** The current audio provider. */
+  get provider(): 'audio-element' | 'youtube' {
+    return this._provider;
+  }
+
+  /** Switch provider mode. In 'youtube' mode tick() zeroes audio features. */
+  setProvider(mode: 'audio-element' | 'youtube'): void {
+    this._provider = mode;
+    if (mode === 'youtube') {
+      // Zero out features immediately so the visualizer snaps to idle.
+      (this.features as { bass: number }).bass = 0;
+      (this.features as { mid: number }).mid = 0;
+      (this.features as { treb: number }).treb = 0;
+      (this.features as { loudness: number }).loudness = 0;
+      (this.features as { beat: boolean }).beat = false;
+    }
   }
 
   /**
