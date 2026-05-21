@@ -9,6 +9,25 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  // CRITICAL: dedupe React + ReactDOM + JSX runtime across the workspace.
+  // Without this, Vite's pre-bundler can resolve zustand and other deps
+  // against a different React instance than the app code, causing
+  // `useCallback is null` and other hook-resolution crashes that surface
+  // as runtime errors on every route (caught by React Router's default
+  // error boundary). See qa/visual/REPORT.md P0-1.
+  resolve: {
+    dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'zustand',
+      'zustand/middleware',
+    ],
+  },
   build: {
     rollupOptions: {
       input: {

@@ -1,3 +1,4 @@
+import { useFonts as useExpoFonts } from 'expo-font';
 /**
  * useFonts — loads all Halftone brand typefaces.
  *
@@ -17,7 +18,6 @@
  * by calling SplashScreen.preventAutoHideAsync() and hiding once this returns true.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useFonts as useExpoFonts } from 'expo-font';
 
 /** How long we wait before giving up on fonts and showing the app anyway. */
 const FONT_TIMEOUT_MS = 3000;

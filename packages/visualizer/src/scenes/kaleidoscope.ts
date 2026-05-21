@@ -70,9 +70,9 @@ const FRAG = /* glsl */ `
 `;
 
 function hexToVec3(hex: string): THREE.Vector3 {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
+  const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
+  const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
   return new THREE.Vector3(r, g, b);
 }
 
@@ -124,7 +124,7 @@ export class KaleidoscopeScene implements Scene {
         uFft: { value: this._fftTexture },
         uColor1: { value: hexToVec3(ctx.palette.vibrant) },
         uColor2: { value: hexToVec3(ctx.palette.dark) },
-        uSegments: { value: ctx.params['segments'] ?? 8 },
+        uSegments: { value: ctx.params.segments ?? 8 },
       },
       depthTest: false,
       depthWrite: false,
@@ -157,7 +157,7 @@ export class KaleidoscopeScene implements Scene {
     mat.uniforms.uTreb.value = ctx.audio.treb;
     mat.uniforms.uColor1.value = hexToVec3(ctx.palette.vibrant);
     mat.uniforms.uColor2.value = hexToVec3(ctx.palette.dark);
-    mat.uniforms.uSegments.value = ctx.params['segments'] ?? 8;
+    mat.uniforms.uSegments.value = ctx.params.segments ?? 8;
 
     r.render(s, cam);
   }

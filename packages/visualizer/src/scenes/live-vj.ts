@@ -29,11 +29,11 @@ export class LiveVjScene implements Scene {
     const h = Math.floor(height * dpr);
 
     // User params with defaults.
-    const hue = (ctx.params['hue'] ?? 0.5) * 360;
-    const intensity = ctx.params['intensity'] ?? 0.7;
-    const motion = ctx.params['motion'] ?? 0.5;
-    const segments = Math.round(3 + (ctx.params['segments'] ?? 0.5) * 9);
-    const zoom = 0.3 + (ctx.params['zoom'] ?? 0.5) * 0.7;
+    const hue = (ctx.params.hue ?? 0.5) * 360;
+    const intensity = ctx.params.intensity ?? 0.7;
+    const motion = ctx.params.motion ?? 0.5;
+    const segments = Math.round(3 + (ctx.params.segments ?? 0.5) * 9);
+    const zoom = 0.3 + (ctx.params.zoom ?? 0.5) * 0.7;
 
     this._t += ctx.time.dt * motion * 2;
 

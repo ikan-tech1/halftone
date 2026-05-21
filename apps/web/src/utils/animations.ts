@@ -1,6 +1,6 @@
 import type { Transition, Variants } from 'framer-motion';
 
-export const easeOut: [number, number, number, number] = [0.4, 0, 0.2, 1];
+export const easeOut: [number, number, number, number] = [0.16, 1.04, 0.32, 1.02];
 
 export const springSnappy: Transition = {
   type: 'spring',

@@ -13,7 +13,7 @@ const TUBE_RADIUS = 0.35;
 const TUBE_LENGTH = 6;
 
 function hexToColor(hex: string): THREE.Color {
-  return new THREE.Color(parseInt(hex.slice(1), 16));
+  return new THREE.Color(Number.parseInt(hex.slice(1), 16));
 }
 
 // Custom Curve built from waveform samples.
@@ -103,7 +103,13 @@ export class WaveformTunnelScene implements Scene {
     curve.updateFromWaveform(ctx.audio.waveform, this._scroll);
 
     // Rebuild tube geometry from updated curve (cheap for 128 segments).
-    const newGeo = new THREE.TubeGeometry(curve, TUBE_SEGMENTS, TUBE_RADIUS + ctx.audio.bass * 0.1, 8, false);
+    const newGeo = new THREE.TubeGeometry(
+      curve,
+      TUBE_SEGMENTS,
+      TUBE_RADIUS + ctx.audio.bass * 0.1,
+      8,
+      false,
+    );
     tube.geometry.dispose();
     tube.geometry = newGeo;
 

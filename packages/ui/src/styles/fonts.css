@@ -1,51 +1,101 @@
 /**
  * Halftone font loading.
  *
- * Pangram Pangram (PP Editorial New, PP Neue Machina, PP Fraktion Mono) and
- * Klim Söhne are *licensed* faces; the production app self-hosts the woff2
- * files. Until those licenses are wired into the build at apps/web, this file
- * registers them as named families so the cascade falls back gracefully to
- * the substitutes listed in `tokens.css`.
+ * The four brand families (PP Editorial New + PP Neue Machina + PP Fraktion
+ * Mono from Pangram Pangram; Söhne from Klim Type Foundry) are LICENSED
+ * faces. The OTF files live in `packages/ui/src/styles/fonts/` for Storybook
+ * and in `apps/web/public/fonts/` for the web app. Each `@font-face` block
+ * resolves via `url()` first (the bundled file), then falls through to
+ * `local()` (a user-installed copy), then to the cascade substitutes in
+ * `tokens.css`.
  *
- * Atkinson Hyperlegible is shipped as a Google font (SIL Open Font License)
- * — eligible to load freely.
+ * Atkinson Hyperlegible is shipped as a Google font (SIL Open Font License) —
+ * eligible to load freely.
+ *
+ * IMPORTANT: keep the `url()` paths root-relative (`/fonts/...`) so they
+ * resolve identically from Storybook (`/`) and apps/web (`/`). The web app
+ * serves `apps/web/public/fonts/*.otf` from `/fonts/*.otf`. Storybook serves
+ * `packages/ui/src/styles/fonts/*.otf` via the staticDirs config.
  */
 
 /* Atkinson Hyperlegible — dyslexia-friendly body alternate. */
 @import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap");
 
-/* When the brand fonts arrive from Pangram Pangram and Klim, the
-   apps/web build step copies them into `/fonts/` and the following blocks
-   pick them up. They're declared here (and not in apps/web) because every
-   downstream surface — Storybook, mobile webview, desktop Tauri — needs
-   the same registration. Loading fails open: cascade goes to Tiempos /
-   Inter / JetBrains Mono. */
+/* PP Editorial New (Pangram Pangram) — the editorial cover face.
+   Used for hero typography, lyrics, magazine-scale moments. */
+@font-face {
+  font-family: "PP Editorial New";
+  src: url("/fonts/PPEditorialNew-Regular.otf") format("opentype"), local("PP Editorial New"),
+    local("Editorial New");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 @font-face {
   font-family: "PP Editorial New";
-  src: local("PP Editorial New"), local("Editorial New");
-  font-weight: 200 800;
-  font-style: normal italic;
+  src: url("/fonts/PPEditorialNew-Italic.otf") format("opentype"), local("PP Editorial New Italic"),
+    local("Editorial New Italic");
+  font-weight: 200 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* PP Neue Machina (Pangram Pangram) — the machine face.
+   Used EXCLUSIVELY for AI/machine surfaces: DJ panel, intent classifier,
+   signal-path popups, BPM/key tags, visualizer chrome. */
+@font-face {
+  font-family: "PP Neue Machina";
+  src: url("/fonts/PPNeueMachina-Regular.otf") format("opentype"), local("PP Neue Machina"),
+    local("Neue Machina");
+  font-weight: 300 600;
+  font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: "PP Neue Machina";
-  src: local("PP Neue Machina"), local("Neue Machina");
-  font-weight: 300 900;
+  src: url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
+    local("PP Neue Machina Ultrabold"), local("Neue Machina Ultrabold");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Söhne (Klim Type Foundry) — the body face. */
+@font-face {
+  font-family: "Söhne";
+  src: url("/fonts/Soehne-Buch.otf") format("opentype"), local("Söhne Buch"), local("Soehne Buch");
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Söhne";
-  src: local("Söhne"), local("Soehne");
-  font-weight: 300 700;
+  src: url("/fonts/Soehne-Halbfett.otf") format("opentype"), local("Söhne Halbfett"),
+    local("Soehne Halbfett");
+  font-weight: 600;
+  font-style: normal;
   font-display: swap;
 }
 
 @font-face {
+  font-family: "Söhne Breit";
+  src: url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"), local("Söhne Breit Halbfett"),
+    local("Soehne Breit Halbfett");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* PP Fraktion Mono (Pangram Pangram) — the technical face.
+   Used for timestamps, BPM, key, file format, signal paths. */
+@font-face {
   font-family: "PP Fraktion Mono";
-  src: local("PP Fraktion Mono"), local("Fraktion Mono");
-  font-weight: 300 700;
+  src: url("/fonts/PPFraktionMono-Regular.otf") format("opentype"), local("PP Fraktion Mono"),
+    local("Fraktion Mono");
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }

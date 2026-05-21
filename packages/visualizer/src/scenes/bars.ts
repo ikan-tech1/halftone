@@ -45,9 +45,7 @@ export class BarsScene implements Scene {
 
     for (let i = 0; i < BAR_COUNT; i++) {
       // Log-spaced bin index: gives perceptually even frequency coverage.
-      const binIndex = Math.floor(
-        Math.pow(i / BAR_COUNT, 1.5) * (fftLen * 0.75),
-      );
+      const binIndex = Math.floor((i / BAR_COUNT) ** 1.5 * (fftLen * 0.75));
       const raw = fft[Math.min(binIndex, fftLen - 1)] ?? 0;
       const value = raw / 255;
 

@@ -100,7 +100,7 @@ export function exportM3U(stations: Station[]): string {
     lines.push(`#EXTINF:-1,${s.name}`);
     lines.push(primary);
   }
-  return lines.join('\n') + '\n';
+  return `${lines.join('\n')}\n`;
 }
 
 export function exportPLS(stations: Station[]): string {
@@ -116,5 +116,5 @@ export function exportPLS(stations: Station[]): string {
   });
   lines.push(`NumberOfEntries=${count}`);
   lines.push('Version=2');
-  return lines.join('\n') + '\n';
+  return `${lines.join('\n')}\n`;
 }

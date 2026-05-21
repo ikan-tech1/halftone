@@ -65,7 +65,7 @@ export class KineticLyricTypeScene implements Scene {
     const h = Math.floor(height * dpr);
 
     // Fade trail.
-    c.fillStyle = `rgba(0,0,0,0.12)`;
+    c.fillStyle = 'rgba(0,0,0,0.12)';
     c.fillRect(0, 0, w, h);
 
     const loudness = ctx.audio.loudness;
@@ -96,8 +96,14 @@ export class KineticLyricTypeScene implements Scene {
       // Wrap at edges.
       if (word.x < -200) word.x = w + 100;
       if (word.x > w + 200) word.x = -100;
-      if (word.y < 0) { word.y = 0; word.vy = Math.abs(word.vy); }
-      if (word.y > h) { word.y = h; word.vy = -Math.abs(word.vy); }
+      if (word.y < 0) {
+        word.y = 0;
+        word.vy = Math.abs(word.vy);
+      }
+      if (word.y > h) {
+        word.y = h;
+        word.vy = -Math.abs(word.vy);
+      }
 
       // Render.
       c.save();
