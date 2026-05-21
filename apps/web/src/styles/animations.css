@@ -1054,3 +1054,59 @@ input[type="range"].vertical {
   --shadow-lg: var(--ht-elev-sheet);
   --shadow-xl: var(--ht-elev-sheet);
 }
+
+/* ─── TopNav responsive helpers ──────────────────────────────────────────────
+   The TopNav center items and right-rail elements hide on mobile so the
+   BottomNav (BottomTabs) can own primary navigation < 768px. */
+
+/* Center nav — hidden on mobile, visible md+ */
+.ht-topnav-center {
+  display: none;
+}
+@media (min-width: 768px) {
+  .ht-topnav-center {
+    display: flex;
+  }
+}
+
+/* Canvas picker — hidden on small, visible sm+ */
+.ht-topnav-right-canvas {
+  display: none;
+}
+@media (min-width: 600px) {
+  .ht-topnav-right-canvas {
+    display: inline-flex;
+  }
+}
+
+/* ⌘K hint — hidden on small, visible sm+ */
+.ht-topnav-right-cmd {
+  display: none;
+}
+@media (min-width: 640px) {
+  .ht-topnav-right-cmd {
+    display: inline-flex;
+  }
+}
+
+/* Clock — hidden on mobile, visible sm+ */
+.ht-topnav-right-clock {
+  display: none;
+}
+@media (min-width: 480px) {
+  .ht-topnav-right-clock {
+    display: inline-flex;
+  }
+}
+
+/* ─── Mobile BottomNav — route-aware tabs ─────────────────────────────────── */
+/* The new route-aware mobile bottom tabs replace the legacy BottomNav for
+   the primary navigation. They are only visible < 768px. */
+.ht-mobile-tabs {
+  display: flex;
+}
+@media (min-width: 768px) {
+  .ht-mobile-tabs {
+    display: none;
+  }
+}
