@@ -42,6 +42,17 @@ RCT_EXTERN_METHOD(setVolume:(nonnull NSNumber *)volume
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(updateNowPlayingInfo:(NSString *)title
+                  artist:(NSString *)artist
+                  album:(NSString *)album
+                  durationSeconds:(nonnull NSNumber *)durationSeconds
+                  artworkUrl:(NSString *)artworkUrl
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(getNowPlayingTrack:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
 + (BOOL)requiresMainQueueSetup {
   return NO;
 }

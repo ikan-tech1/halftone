@@ -236,9 +236,77 @@ class HalftoneMusicKitModule: NSObject {
     resolve: @escaping RCTPromiseResolveBlock,
     reject: @escaping RCTPromiseRejectBlock
   ) {
-    ApplicationMusicPlayer.shared.state.shuffleMode = .none // just to access the player
     MPVolumeView.setVolume(Float(truncating: volume))
     resolve(nil)
+  }
+
+  // MARK: - Now Playing (lock screen + Control Centre)
+
+  /**
+   * Surface current track metadata to MPNowPlayingInfoCenter so that the
+   * lock screen, Control Centre, CarPlay, and Watch all show the right info.
+   *
+   * Call after setQueue() + play() and whenever the track changes.
+   * react-native-track-player does this for its own queue; this method
+   * is for the native MusicKit player (ApplicationMusicPlayer).
+   */
+  @objc func updateNowPlayingInfo(
+    _ title: String,
+    artist: String,
+    album: String,
+    durationSeconds: NSNumber,
+    artworkUrl: String,
+    resolve: @escaping RCTPromiseResolveBlock,
+    reject: @escaping RCTPromiseRejectBlock
+  ) {
+    var info: [String: Any] = [
+      MPMediaItemPropertyTitle: title,
+      MPMediaItemPropertyArtist: artist,
+      MPMediaItemPropertyAlbumTitle: album,
+      MPMediaItemPropertyPlaybackDuration: durationSeconds.doubleValue,
+      MPNowPlayingInfoPropertyElapsedPlaybackTime:
+        ApplicationMusicPlayer.shared.playbackTime,
+      MPNowPlayingInfoPropertyPlaybackRate:
+        ApplicationMusicPlayer.shared.state.playbackStatus == .playing ? 1.0 : 0.0,
+    ]
+
+    // Fetch artwork asynchronously — don't block the resolve
+    if let url = URL(string: artworkUrl) {
+      Task {
+        if let data = try? Data(contentsOf: url),
+           let image = UIImage(data: data) {
+          let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+          info[MPMediaItemPropertyArtwork] = artwork
+          MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        }
+      }
+    }
+
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    resolve(nil)
+  }
+
+  /**
+   * Returns the currently-queued track from ApplicationMusicPlayer, or nil
+   * if nothing is queued. Used by JS to sync the RN state layer.
+   */
+  @objc func getNowPlayingTrack(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    reject: @escaping RCTPromiseRejectBlock
+  ) {
+    guard let entry = ApplicationMusicPlayer.shared.queue.currentEntry,
+          case .song(let song) = entry.item else {
+      resolve(nil)
+      return
+    }
+    resolve([
+      "id": song.id.rawValue,
+      "title": song.title,
+      "artistName": song.artistName,
+      "albumTitle": song.albumTitle ?? "",
+      "durationMs": Int((song.duration ?? 0) * 1000),
+      "artworkUrl": song.artwork.map { $0.url(width: 500, height: 500)?.absoluteString ?? "" } ?? "",
+    ])
   }
 
   @objc static func requiresMainQueueSetup() -> Bool { false }

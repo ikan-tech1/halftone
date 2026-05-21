@@ -63,8 +63,16 @@ interface HalftoneMusicKitModule {
   seekTo(seconds: number): Promise<void>;
   setVolume(volume: number): Promise<void>;
 
-  // Metadata
+  // Now Playing metadata → lock screen / Control Centre / CarPlay / Watch
+  updateNowPlayingInfo(
+    title: string,
+    artist: string,
+    album: string,
+    durationSeconds: number,
+    artworkUrl: string,
+  ): Promise<void>;
   getNowPlayingTrack(): Promise<MusicKitTrack | null>;
+
   getDeveloperToken(): Promise<string>; // ES256 JWT from keychain
 }
 
@@ -135,6 +143,52 @@ class MusicKitNativeImpl {
   async seekTo(seconds: number): Promise<void> {
     if (!this.available || !HalftoneMusicKit) return;
     return HalftoneMusicKit.seekTo(seconds);
+  }
+
+  /**
+   * Surface current track to MPNowPlayingInfoCenter so the lock screen,
+   * Control Centre, CarPlay, and Watch all show the right metadata.
+   *
+   * Graceful degrade: no-op when the native module is unavailable
+   * (Android, simulator without MusicKit entitlement, or Apple Developer
+   * Program not enrolled). Call this after play() succeeds.
+   */
+  async updateNowPlayingInfo(
+    title: string,
+    artist: string,
+    album: string,
+    durationSeconds: number,
+    artworkUrl: string,
+  ): Promise<void> {
+    if (!this.available || !HalftoneMusicKit) return;
+    return HalftoneMusicKit.updateNowPlayingInfo(
+      title,
+      artist,
+      album,
+      durationSeconds,
+      artworkUrl,
+    );
+  }
+
+  async getNowPlayingTrack(): Promise<MusicKitTrack | null> {
+    if (!this.available || !HalftoneMusicKit) return null;
+    return HalftoneMusicKit.getNowPlayingTrack();
+  }
+
+  /**
+   * Returns a human-readable reason why MusicKit is unavailable, or null
+   * if it is available. Use this to show the "Apple Music coming soon" UI.
+   */
+  get unavailableReason(): string | null {
+    if (Platform.OS !== 'ios') return 'Apple Music is only available on iOS.';
+    if (!HalftoneMusicKit) {
+      return (
+        'Apple Music requires an Apple Developer Program enrollment ' +
+        '(fm.halftone.app bundle ID + MusicKit entitlement). ' +
+        'Contact the team to enable it.'
+      );
+    }
+    return null;
   }
 }
 
