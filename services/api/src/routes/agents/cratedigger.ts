@@ -12,9 +12,9 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import type { AuthVariables } from '../../middleware/auth';
 import { type AIEnv, callClaude } from '../../handlers/ai/router';
 import { buildAgentTools as getDJAgentTools } from '../../handlers/ai/tools/dj-tools';
+import type { AuthVariables } from '../../middleware/auth';
 
 type AgentEnv = AIEnv & { DATABASE_URL: string };
 type AppEnv = { Bindings: AgentEnv; Variables: AuthVariables };

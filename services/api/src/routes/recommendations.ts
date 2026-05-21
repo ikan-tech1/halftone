@@ -10,9 +10,9 @@ import { zValidator } from '@hono/zod-validator';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import type { AuthVariables } from '../middleware/auth';
 import { createDb } from '../db';
 import { recommendation } from '../db/schema';
+import type { AuthVariables } from '../middleware/auth';
 
 type RecEnv = { DATABASE_URL: string };
 type AppEnv = { Bindings: RecEnv; Variables: AuthVariables };

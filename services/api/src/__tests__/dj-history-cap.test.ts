@@ -9,15 +9,18 @@
  * DJSession.ts into a testable shape.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Mock the AI router (callClaude + streamClaude) so no real API calls happen
 // ---------------------------------------------------------------------------
 
-vi.mock('../../handlers/ai/router', () => ({
+vi.mock('../handlers/ai/router', () => ({
   MODEL: { HAIKU: 'claude-haiku-4-5', SONNET: 'claude-sonnet-4-6', OPUS: 'claude-opus-4-7' },
-  callClaude: vi.fn().mockResolvedValue({ text: 'Mock summary of earlier turns.', usage: { input_tokens: 100, output_tokens: 50 } }),
+  callClaude: vi.fn().mockResolvedValue({
+    text: 'Mock summary of earlier turns.',
+    usage: { input_tokens: 100, output_tokens: 50 },
+  }),
   streamClaude: vi.fn().mockImplementation(async function* () {
     yield { type: 'text', delta: 'Mock DJ response.' };
     yield { type: 'usage', usage: { input_tokens: 200, output_tokens: 80 } };
@@ -37,9 +40,9 @@ const MAX_UTTERANCE_CHARS = 8_000;
 // ---------------------------------------------------------------------------
 
 import type Anthropic from '@anthropic-ai/sdk';
-import { callClaude } from '../../handlers/ai/router';
+import { callClaude } from '../handlers/ai/router';
 
-const SUMMARIZE_SYSTEM = `You are a DJ session summarizer.`;
+const SUMMARIZE_SYSTEM = 'You are a DJ session summarizer.';
 
 /**
  * Standalone version of capAndSummarizeHistory for unit testing.
@@ -72,7 +75,12 @@ async function capAndSummarizeHistory(
   let summaryText: string;
   try {
     const result = await callClaude(
-      { ANTHROPIC_API_KEY: 'test', OPENROUTER_API_KEY: '', OPENROUTER_BASE_URL: '', OPENROUTER_MODEL_OWL_ALPHA: '' },
+      {
+        ANTHROPIC_API_KEY: 'test',
+        OPENROUTER_API_KEY: '',
+        OPENROUTER_BASE_URL: '',
+        OPENROUTER_MODEL_OWL_ALPHA: '',
+      },
       {
         tier: 'reactive',
         feature: 'dj_history_summarize',

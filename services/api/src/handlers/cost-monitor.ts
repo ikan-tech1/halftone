@@ -10,6 +10,11 @@
  *
  * Cost attribution per feature via `feature` tag on every Claude call.
  * Cache-hit-rate dashboard: track_card, recommendation, nl_search.
+ *
+ * KV key schema:
+ *   cost:tokens:YYYY-MM-DD  — raw token counter written by ai/router.ts
+ *   cost:YYYY-MM-DD         — full DailyCostSummary written by this cron
+ *   cost-history:YYYY-MM-DD — 90-day historical archive
  */
 
 export interface CostEnv {
@@ -45,9 +50,14 @@ const PANIC_THRESHOLD_USD = 200;
 export async function runDailyCostReport(env: CostEnv): Promise<void> {
   const today = new Date().toISOString().slice(0, 10);
 
-  // Read accumulated stats from KV (written by each Worker invocation)
+  // Read the feature-level summary (written by recordFeatureCost, if called)
   const statsKey = `cost:${today}`;
   const rawStats = await env.KV.get<DailyCostSummary>(statsKey, 'json');
+
+  // Also read the raw token counter written by ai/router.ts (KV-backed circuit-breaker)
+  // This is the primary cost signal since callClaude/streamClaude always write it.
+  const rawTokenCount = await env.KV.get(`cost:tokens:${today}`, { type: 'text' });
+  const routerTokens = rawTokenCount ? Number(rawTokenCount) : 0;
 
   const summary: DailyCostSummary = rawStats ?? {
     date: today,
@@ -59,31 +69,55 @@ export async function runDailyCostReport(env: CostEnv): Promise<void> {
     cacheHitRate: { trackCard: 0, nlSearch: 0, overall: 0 },
   };
 
+  // If the feature-level summary has no data but the router counter does,
+  // synthesize a coarse estimate from the raw token count. This ensures the
+  // Slack report always contains real data even when recordFeatureCost is not
+  // wired to individual routes (it fires every time callClaude/streamClaude run).
+  if (summary.totalInputTokens === 0 && routerTokens > 0) {
+    // Assume a Sonnet-weighted average (conservative — worst-case cost)
+    summary.totalInputTokens = routerTokens;
+    summary.estimatedCostUsd = routerTokens * SONNET_INPUT_COST;
+  }
+
   const alert = summary.estimatedCostUsd >= ALERT_THRESHOLD_USD;
   const panic = summary.estimatedCostUsd >= PANIC_THRESHOLD_USD;
 
-  const message = buildSlackMessage(summary, alert, panic);
+  const message = buildSlackMessage(summary, alert, panic, routerTokens);
 
   if (env.SLACK_WEBHOOK_URL) {
     try {
-      await fetch(env.SLACK_WEBHOOK_URL, {
+      const slackResp = await fetch(env.SLACK_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: message }),
       });
-    } catch {
-      // Slack notification failure is non-fatal
+      if (!slackResp.ok) {
+        console.error('[cost-monitor] Slack notification failed:', slackResp.status);
+      }
+    } catch (err) {
+      // Slack notification failure is non-fatal — log it so we can debug
+      console.error('[cost-monitor] Slack fetch error:', err);
     }
   }
 
-  // Store the summary in KV for the dashboard
+  // Store the final summary in KV for the dashboard and history
   const dashKey = `cost-history:${today}`;
   await env.KV.put(dashKey, JSON.stringify(summary), {
     expirationTtl: 60 * 60 * 24 * 90, // 90-day history
   });
+
+  // Also update the mutable daily stats key so getCostDashboard shows today's data
+  await env.KV.put(statsKey, JSON.stringify(summary), {
+    expirationTtl: 60 * 60 * 48, // 48h safety window
+  });
 }
 
-function buildSlackMessage(summary: DailyCostSummary, alert: boolean, panic: boolean): string {
+function buildSlackMessage(
+  summary: DailyCostSummary,
+  alert: boolean,
+  panic: boolean,
+  routerTokens = 0,
+): string {
   const emoji = panic ? '🔴 PANIC' : alert ? '🟡 ALERT' : '✅ OK';
   const cost = summary.estimatedCostUsd.toFixed(2);
 
@@ -111,7 +145,8 @@ function buildSlackMessage(summary: DailyCostSummary, alert: boolean, panic: boo
 
 *Top Features by Token Count:*
 ${featureLines || '  (no data)'}
-${panic ? '\n⚠️ CIRCUIT BREAKER ACTIVE: Sonnet → Haiku downgrade triggered' : ''}`;
+${panic ? '\n⚠️ CIRCUIT BREAKER ACTIVE: Sonnet → Haiku downgrade triggered' : ''}
+*Router token counter (KV):* ${routerTokens.toLocaleString()} total tokens today`;
 }
 
 // Called by each Worker request to accumulate cost data in KV

@@ -38,6 +38,8 @@ MEILISEARCH_URL = ""
 #   wrangler secret put ELEVENLABS_API_KEY
 #   wrangler secret put MODAL_API_TOKEN
 #   wrangler secret put MEILISEARCH_KEY
+#   wrangler secret put SLACK_WEBHOOK_URL
+#   wrangler secret put ADMIN_SECRET   ← required to access /admin/cost
 
 [env.staging]
 name = "halftone-api-staging"

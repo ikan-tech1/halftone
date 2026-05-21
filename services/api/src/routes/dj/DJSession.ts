@@ -23,7 +23,7 @@
  *   { type: "error", message: string }
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import { DJ_SYSTEM_PROMPT } from '../../handlers/ai/prompts/dj-system';
 import { MODEL, callClaude, streamClaude } from '../../handlers/ai/router';
 import type { AIEnv } from '../../handlers/ai/router';
@@ -382,7 +382,8 @@ export class DJSession implements DurableObject {
       // Summarization failure is non-fatal — log it and trim without summary
       // so we stay bounded even if Haiku is unavailable
       console.error('[DJSession] History summarization failed:', err);
-      summaryText = '[Earlier conversation summarization failed; context truncated for cost control]';
+      summaryText =
+        '[Earlier conversation summarization failed; context truncated for cost control]';
     }
 
     // Replace the summarized entries with a single system-role summary entry

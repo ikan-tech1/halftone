@@ -7,7 +7,7 @@
  * 3. Binary WebSocket frames are sent (not JSON tts_chunk messages).
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Import the safeBase64 static method from DJSession without running the DO
@@ -22,21 +22,21 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }));
 
-vi.mock('../../handlers/ai/router', () => ({
+vi.mock('../handlers/ai/router', () => ({
   MODEL: { HAIKU: 'claude-haiku-4-5', SONNET: 'claude-sonnet-4-6', OPUS: 'claude-opus-4-7' },
   callClaude: vi.fn(),
   streamClaude: vi.fn(),
 }));
 
-vi.mock('../../handlers/ai/prompts/dj-system', () => ({
+vi.mock('../handlers/ai/prompts/dj-system', () => ({
   DJ_SYSTEM_PROMPT: vi.fn().mockReturnValue('test system prompt'),
 }));
 
-vi.mock('../../handlers/ai/tools/dj-tools', () => ({
+vi.mock('../handlers/ai/tools/dj-tools', () => ({
   buildDJTools: vi.fn().mockReturnValue([]),
 }));
 
-import { DJSession } from '../../routes/dj/DJSession';
+import { DJSession } from '../routes/dj/DJSession';
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -57,7 +57,7 @@ describe('DJSession.safeBase64 — BUG-005 fix', () => {
     }).not.toThrow();
     expect(typeof result).toBe('string');
     // A 256KB buffer → base64 string of length ceil(256*1024/3)*4 = 349524
-    expect(result!.length).toBeGreaterThan(300_000);
+    expect(result?.length).toBeGreaterThan(300_000);
   });
 
   it('spread btoa on 256KB buffer DOES throw RangeError (documents the original bug)', () => {
@@ -102,11 +102,14 @@ describe('DJSession TTS binary frame path', () => {
       },
     });
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      body: mockStream,
-      text: vi.fn(),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        body: mockStream,
+        text: vi.fn(),
+      }),
+    );
 
     // We can't easily instantiate DJSession (it's a Durable Object),
     // but we can test the binary frame behavior by verifying the contract:

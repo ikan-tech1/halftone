@@ -13,8 +13,8 @@ import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { createDb } from '../db';
-import type { AuthVariables } from '../middleware/auth';
 import { type AIEnv, callClaude } from '../handlers/ai/router';
+import type { AuthVariables } from '../middleware/auth';
 
 type AdventureEnv = AIEnv & {
   DATABASE_URL: string;

@@ -11,13 +11,13 @@
  *    when the counter exceeds the threshold.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  type AIEnv,
+  computeCircuitState,
   readDailyTokens,
   writeDailyTokens,
-  computeCircuitState,
-  type AIEnv,
-} from '../../handlers/ai/router';
+} from '../handlers/ai/router';
 
 // ---------------------------------------------------------------------------
 // Mock KV namespace
@@ -75,11 +75,9 @@ describe('KV-backed circuit-breaker — H-4 fix', () => {
   it('writeDailyTokens stores count with TTL 36h and correct key format', async () => {
     await writeDailyTokens(env, 12345);
     const today = new Date().toISOString().slice(0, 10);
-    expect(kv.put).toHaveBeenCalledWith(
-      `cost:tokens:${today}`,
-      '12345',
-      { expirationTtl: 60 * 60 * 36 },
-    );
+    expect(kv.put).toHaveBeenCalledWith(`cost:tokens:${today}`, '12345', {
+      expirationTtl: 60 * 60 * 36,
+    });
   });
 
   it('read after write returns the written value', async () => {

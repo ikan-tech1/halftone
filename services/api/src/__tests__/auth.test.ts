@@ -8,8 +8,8 @@
  * the session lookup is mocked at the DB layer.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Hono } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Mock the DB module so no real Neon connection is attempted
@@ -99,7 +99,7 @@ describe('Auth middleware — BUG-002 fix', () => {
           headers: { 'Content-Type': 'application/json' },
         });
         expect(res.status).toBe(401);
-        const body = await res.json() as Record<string, unknown>;
+        const body = (await res.json()) as Record<string, unknown>;
         expect(body).toMatchObject({ error: 'Unauthorized' });
       });
     }
@@ -148,9 +148,11 @@ describe('Auth middleware — BUG-002 fix', () => {
     mockDb._select.mockReturnValue({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([
-            { userId: '00000000-0000-0000-0000-000000000042', expiresAt: futureDate },
-          ]),
+          limit: vi
+            .fn()
+            .mockResolvedValue([
+              { userId: '00000000-0000-0000-0000-000000000042', expiresAt: futureDate },
+            ]),
         }),
       }),
     });

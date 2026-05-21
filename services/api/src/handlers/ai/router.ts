@@ -130,7 +130,7 @@ export async function writeDailyTokens(env: AIEnv, totalTokens: number): Promise
  * Exported so cost-monitor.ts can call it to check the live circuit state.
  */
 export function computeCircuitState(totalTokens: number): CircuitState {
-  return totalTokens > CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS ? 'open' : 'closed';
+  return totalTokens >= CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS ? 'open' : 'closed';
 }
 
 /**
