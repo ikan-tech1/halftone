@@ -14,7 +14,7 @@
  * CORS: archive.org serves Access-Control-Allow-Origin: * on all download URLs.
  */
 
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,13 +22,13 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_PATH = join(__dirname, '../public/seed/catalog.json');
 
 const IA_SEARCH = 'https://archive.org/advancedsearch.php';
-const IA_META   = 'https://archive.org/metadata';
-const IA_DL     = 'https://archive.org/download';
+const IA_META = 'https://archive.org/metadata';
+const IA_DL = 'https://archive.org/download';
 
 // Shelf definitions — each shelf is a named collection shown on the Home screen
 const SHELF_QUERIES = [
   {
-    shelf: "Late-Night Instrumentals",
+    shelf: 'Late-Night Instrumentals',
     queries: [
       'collection:opensource_audio subject:ambient mediatype:audio',
       'collection:opensource_audio subject:instrumental mediatype:audio',
@@ -37,7 +37,7 @@ const SHELF_QUERIES = [
     target: 40,
   },
   {
-    shelf: "Magazine-Cover Jazz",
+    shelf: 'Magazine-Cover Jazz',
     queries: [
       'collection:opensource_audio subject:jazz mediatype:audio',
       'subject:jazz mediatype:audio licenseurl:*creativecommons* -subject:vocal',
@@ -45,7 +45,7 @@ const SHELF_QUERIES = [
     target: 35,
   },
   {
-    shelf: "Electronic Soundscapes",
+    shelf: 'Electronic Soundscapes',
     queries: [
       'collection:opensource_audio subject:electronic mediatype:audio',
       'subject:electronica mediatype:audio licenseurl:*creativecommons*',
@@ -54,7 +54,7 @@ const SHELF_QUERIES = [
     target: 40,
   },
   {
-    shelf: "Post-Rock Cathedrals",
+    shelf: 'Post-Rock Cathedrals',
     queries: [
       'subject:"post-rock" mediatype:audio licenseurl:*creativecommons*',
       'subject:"post rock" mediatype:audio licenseurl:*creativecommons*',
@@ -63,7 +63,7 @@ const SHELF_QUERIES = [
     target: 30,
   },
   {
-    shelf: "Folk Forward",
+    shelf: 'Folk Forward',
     queries: [
       'collection:opensource_audio subject:folk mediatype:audio',
       'subject:folk mediatype:audio licenseurl:*creativecommons* -subject:vocal',
@@ -113,7 +113,7 @@ async function getMP3Files(identifier) {
       f.name?.match(/\.(mp3|MP3)$/) &&
       f.source === 'original' &&
       f.size &&
-      parseInt(f.size) > 100_000 // > 100KB
+      Number.parseInt(f.size) > 100_000, // > 100KB
   );
 }
 
@@ -139,10 +139,10 @@ function parseDurationMs(length) {
   // "3:41" or "03:41" format
   const colonMatch = String(length).match(/^(\d+):(\d{2})$/);
   if (colonMatch) {
-    return (parseInt(colonMatch[1]) * 60 + parseInt(colonMatch[2])) * 1000;
+    return (Number.parseInt(colonMatch[1]) * 60 + Number.parseInt(colonMatch[2])) * 1000;
   }
   // Decimal seconds
-  const secs = parseFloat(length);
+  const secs = Number.parseFloat(length);
   if (!isNaN(secs) && secs > 0) return Math.round(secs * 1000);
   return 0;
 }
@@ -155,7 +155,8 @@ function normalizeGenre(subject, shelfName) {
   if (s.includes('ambient')) return 'Ambient · Electronic';
   if (s.includes('folk') || s.includes('acoustic')) return 'Folk · Acoustic';
   if (s.includes('electronic') || s.includes('electronica')) return 'Electronic · Downtempo';
-  if (s.includes('post-rock') || s.includes('post rock') || s.includes('experimental')) return 'Post-Rock · Instrumental';
+  if (s.includes('post-rock') || s.includes('post rock') || s.includes('experimental'))
+    return 'Post-Rock · Instrumental';
   // Fall back to shelf name
   if (shelfName.includes('Jazz')) return 'Jazz · Instrumental';
   if (shelfName.includes('Folk')) return 'Folk · Acoustic';
@@ -175,12 +176,12 @@ function makeTrackId(identifier, filename) {
   const str = `${identifier}/${filename}`;
   let hash = 5381;
   for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash) + str.charCodeAt(i);
+    hash = (hash << 5) + hash + str.charCodeAt(i);
     hash = hash & 0xffffffff;
   }
   const h = Math.abs(hash).toString(16).padStart(8, '0');
   // Format as UUID-like string
-  return `${h.slice(0,8)}-${h.slice(0,4)}-4${h.slice(1,4)}-8${h.slice(2,5)}-${h.padEnd(12,'0').slice(0,12)}`;
+  return `${h.slice(0, 8)}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h.padEnd(12, '0').slice(0, 12)}`;
 }
 
 // Track all seen identifiers to avoid duplicates
@@ -260,8 +261,9 @@ async function fetchShelf(shelfDef) {
           durationMs,
           streamUrl,
           artworkUrl: buildArtworkUrl(id),
-          year: itemMeta.date ? parseInt(String(itemMeta.date).slice(0, 4)) : undefined,
-          description: clean(itemMeta.description ?? doc.description ?? '').slice(0, 300) || undefined,
+          year: itemMeta.date ? Number.parseInt(String(itemMeta.date).slice(0, 4)) : undefined,
+          description:
+            clean(itemMeta.description ?? doc.description ?? '').slice(0, 300) || undefined,
           license: clean(itemMeta.licenseurl ?? ''),
           shelf,
         };
@@ -272,7 +274,7 @@ async function fetchShelf(shelfDef) {
         console.log(`    + [${tracks.length}/${target}] ${track.artist} — ${track.title}`);
 
         // Small delay between metadata requests
-        await new Promise(r => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 100));
       }
     }
   }
@@ -290,7 +292,7 @@ async function main() {
 
   for (const shelfDef of SHELF_QUERIES) {
     const tracks = await fetchShelf(shelfDef);
-    shelves[shelfDef.shelf] = tracks.map(t => t.id);
+    shelves[shelfDef.shelf] = tracks.map((t) => t.id);
     allTracks.push(...tracks);
   }
 
@@ -331,7 +333,7 @@ async function main() {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Fatal error:', err);
   process.exit(1);
 });

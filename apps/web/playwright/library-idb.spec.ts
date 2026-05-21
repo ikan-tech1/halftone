@@ -27,13 +27,33 @@
  * Run `pnpm --filter @halftone/web build` before running tests.
  */
 
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Navigate to /library and wait for it to be fully rendered. */
-async function gotoLibrary(page: Parameters<typeof test>[1] extends ({ page: infer P }) ? P : never) {
+/**
+ * Dismiss the onboarding flow if it's visible.
+ * The FirstTimeDetector shows on first visit; skip it via the "Skip welcome" button.
+ */
+async function dismissOnboarding(page: Page): Promise<void> {
+  try {
+    const skipBtn = page.getByRole('button', { name: /Skip welcome/i });
+    // Only click if visible — don't wait too long
+    const isVisible = await skipBtn.isVisible().catch(() => false);
+    if (isVisible) {
+      await skipBtn.click();
+      // Brief settle time
+      await page.waitForTimeout(300);
+    }
+  } catch {
+    // Onboarding not shown — continue
+  }
+}
+
+/** Navigate to /library, dismiss onboarding, wait for route to render. */
+async function gotoLibrary(page: Page) {
   await page.goto('/library', { waitUntil: 'networkidle' });
+  await dismissOnboarding(page);
   // Wait for the header to be visible — confirms the route rendered
   await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 }
@@ -42,8 +62,7 @@ async function gotoLibrary(page: Parameters<typeof test>[1] extends ({ page: inf
 
 test.describe('Gate 3 — Create Playlist', () => {
   test('creates a playlist, navigates to detail, persists after refresh', async ({ page }) => {
-    await page.goto('/library', { waitUntil: 'networkidle' });
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await gotoLibrary(page);
 
     // Click "New playlist" button
     const newBtn = page.getByTestId('new-playlist-btn');
@@ -73,6 +92,7 @@ test.describe('Gate 3 — Create Playlist', () => {
 
     // Refresh the page
     await page.reload({ waitUntil: 'networkidle' });
+    await dismissOnboarding(page);
 
     // Playlist should still be there (persisted in IDB)
     const headingAfterRefresh = page.getByTestId('playlist-detail-name');
@@ -81,10 +101,13 @@ test.describe('Gate 3 — Create Playlist', () => {
 
     // Navigate back to library and confirm it's in the list
     await page.goto('/library', { waitUntil: 'networkidle' });
+    await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
     // The playlists tab should show "Test"
-    const playlistEntry = page.locator('[data-testid^="playlist-item-"]').filter({ hasText: 'Test' });
+    const playlistEntry = page
+      .locator('[data-testid^="playlist-item-"]')
+      .filter({ hasText: 'Test' });
     await expect(playlistEntry).toBeVisible({ timeout: 5000 });
   });
 });
@@ -93,8 +116,7 @@ test.describe('Gate 3 — Create Playlist', () => {
 
 test.describe('Gate 4 — Like persistence', () => {
   test('likes 3 tracks via IDB, refreshes, all still liked', async ({ page }) => {
-    await page.goto('/library', { waitUntil: 'networkidle' });
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await gotoLibrary(page);
 
     // Seed 3 likes directly into IDB (bypasses UI — no audio needed)
     const trackIds = ['track-like-1', 'track-like-2', 'track-like-3'];
@@ -129,6 +151,7 @@ test.describe('Gate 4 — Like persistence', () => {
 
     // Reload so the store re-hydrates from IDB
     await page.reload({ waitUntil: 'networkidle' });
+    await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
     // Check all 3 track ids are now in likedIds (read from store)
@@ -144,8 +167,7 @@ test.describe('Gate 4 — Like persistence', () => {
         const tx = db.transaction('likes', 'readonly');
         const store = tx.objectStore('likes');
         const r = store.getAll();
-        r.onsuccess = () =>
-          resolve((r.result as Array<{ trackId: string }>).map((e) => e.trackId));
+        r.onsuccess = () => resolve((r.result as Array<{ trackId: string }>).map((e) => e.trackId));
         r.onerror = () => reject(r.error);
       });
       db.close();
@@ -162,8 +184,7 @@ test.describe('Gate 4 — Like persistence', () => {
 
 test.describe('Gate 5 — History recording', () => {
   test('seeded history entry appears in library after refresh', async ({ page }) => {
-    await page.goto('/library', { waitUntil: 'networkidle' });
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await gotoLibrary(page);
 
     // Seed a history entry directly into IDB (simulating 35s play)
     await page.evaluate(async () => {
@@ -193,6 +214,7 @@ test.describe('Gate 5 — History recording', () => {
 
     // Reload so recentlyPlayed gets the new entry
     await page.reload({ waitUntil: 'networkidle' });
+    await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
     // Navigate to Recent tab
@@ -211,8 +233,7 @@ test.describe('Gate 5 — History recording', () => {
 test.describe('Gate 6 — Drag-reorder', () => {
   test('creates playlist, seeds tracks, drag-reorders', async ({ page }) => {
     // Create a playlist first
-    await page.goto('/library', { waitUntil: 'networkidle' });
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await gotoLibrary(page);
 
     const newBtn = page.getByTestId('new-playlist-btn');
     await newBtn.click();
@@ -239,12 +260,21 @@ test.describe('Gate 6 — Drag-reorder', () => {
         // Update playlist trackIds
         const tx = db.transaction('playlists', 'readwrite');
         const store = tx.objectStore('playlists');
-        const existing: { id: string; name: string; description: string; coverUrl: string; trackIds: string[]; createdAt: number; updatedAt: number } | undefined =
-          await new Promise((res, rej) => {
-            const r = store.get(pid);
-            r.onsuccess = () => res(r.result as typeof existing);
-            r.onerror = () => rej(r.error);
-          });
+        const existing:
+          | {
+              id: string;
+              name: string;
+              description: string;
+              coverUrl: string;
+              trackIds: string[];
+              createdAt: number;
+              updatedAt: number;
+            }
+          | undefined = await new Promise((res, rej) => {
+          const r = store.get(pid);
+          r.onsuccess = () => res(r.result as typeof existing);
+          r.onerror = () => rej(r.error);
+        });
         if (existing) {
           await new Promise((res, rej) => {
             const r = store.put({ ...existing, trackIds: tids, updatedAt: Date.now() });
@@ -262,6 +292,7 @@ test.describe('Gate 6 — Drag-reorder', () => {
 
     // Reload to show the seeded tracks
     await page.reload({ waitUntil: 'networkidle' });
+    await dismissOnboarding(page);
 
     // Wait for track rows to appear
     const firstRow = page.getByTestId(`track-row-${trackIds[0]}`);
