@@ -1,184 +1,342 @@
 /**
  * Settings › Notifications — /settings/notifications
- * Desktop push, concert alerts, new release drops, weekly digest.
+ *
+ * HALFTONE_SPEC.md §4.10:
+ * - Browser notifications toggle + "Test notification" button
+ * - Daily mix ready toggle
+ * - New from artists you follow toggle
+ * - Concert near you toggle
+ * - Quiet hours (time range pickers)
  */
 
-import { motion } from 'framer-motion';
 import { Bell, BellOff } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import {
+  ActionButton,
+  ConfirmInline,
+  ResetSection,
+  SettingsPage,
+  SettingsSection,
+  Toggle,
+} from '../../components/settings/EditorialSettings';
+import { useUIStore } from '../../stores/uiStore';
 
-interface NotifSetting {
-  id: string;
-  label: string;
-  description: string;
-  defaultOn: boolean;
+const STORAGE_KEYS = {
+  daily: 'halftone:notif:daily-mix',
+  followed: 'halftone:notif:followed',
+  concerts: 'halftone:notif:concerts',
+  quietFrom: 'halftone:notif:quiet-from',
+  quietTo: 'halftone:notif:quiet-to',
+  quietOn: 'halftone:notif:quiet-on',
+};
+
+function readLS(key: string, fallback: string): string {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-const NOTIF_SETTINGS: NotifSetting[] = [
-  {
-    id: 'now-playing',
-    label: 'Now Playing',
-    description: 'Show current track in system notification area',
-    defaultOn: true,
-  },
-  {
-    id: 'new-releases',
-    label: 'New releases',
-    description: 'When artists you follow drop something new',
-    defaultOn: true,
-  },
-  {
-    id: 'concerts',
-    label: 'Concert alerts',
-    description: 'Shows announced near you from artists in your library',
-    defaultOn: false,
-  },
-  {
-    id: 'weekly-digest',
-    label: 'Weekly digest',
-    description: 'Your listening highlights every Sunday',
-    defaultOn: false,
-  },
-  {
-    id: 'ai-dj',
-    label: 'AI DJ sessions',
-    description: 'When the DJ has a new mix ready for you',
-    defaultOn: false,
-  },
-];
+function writeLS(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore
+  }
+}
 
-function NotifRow({ setting }: { setting: NotifSetting }) {
-  const [enabled, setEnabled] = useState(setting.defaultOn);
+type PermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
+
+function readPermission(): PermissionState {
+  if (typeof Notification === 'undefined') return 'unsupported';
+  return Notification.permission as PermissionState;
+}
+
+export default function NotificationsSettingsRoute() {
+  const pushToast = useUIStore((s) => s.pushToast);
+
+  const [permission, setPermission] = useState<PermissionState>(() => readPermission());
+  const [dailyMix, setDailyMix] = useState<boolean>(
+    () => readLS(STORAGE_KEYS.daily, 'true') === 'true',
+  );
+  const [followed, setFollowed] = useState<boolean>(
+    () => readLS(STORAGE_KEYS.followed, 'true') === 'true',
+  );
+  const [concerts, setConcerts] = useState<boolean>(
+    () => readLS(STORAGE_KEYS.concerts, 'false') === 'true',
+  );
+  const [quietOn, setQuietOn] = useState<boolean>(
+    () => readLS(STORAGE_KEYS.quietOn, 'false') === 'true',
+  );
+  const [quietFrom, setQuietFrom] = useState<string>(() => readLS(STORAGE_KEYS.quietFrom, '22:00'));
+  const [quietTo, setQuietTo] = useState<string>(() => readLS(STORAGE_KEYS.quietTo, '07:00'));
+  const [resetConfirm, setResetConfirm] = useState(false);
+
+  useEffect(() => writeLS(STORAGE_KEYS.daily, dailyMix ? 'true' : 'false'), [dailyMix]);
+  useEffect(() => writeLS(STORAGE_KEYS.followed, followed ? 'true' : 'false'), [followed]);
+  useEffect(() => writeLS(STORAGE_KEYS.concerts, concerts ? 'true' : 'false'), [concerts]);
+  useEffect(() => writeLS(STORAGE_KEYS.quietOn, quietOn ? 'true' : 'false'), [quietOn]);
+  useEffect(() => writeLS(STORAGE_KEYS.quietFrom, quietFrom), [quietFrom]);
+  useEffect(() => writeLS(STORAGE_KEYS.quietTo, quietTo), [quietTo]);
+
+  const requestPermission = useCallback(async () => {
+    if (permission === 'unsupported') return;
+    const result = await Notification.requestPermission();
+    setPermission(result as PermissionState);
+  }, [permission]);
+
+  const sendTest = useCallback(() => {
+    if (permission !== 'granted') return;
+    new Notification('Halftone', {
+      body: 'Press play whenever. The DJ is queued up.',
+      icon: '/icon-192.png',
+      silent: false,
+    });
+  }, [permission]);
+
+  const handleReset = useCallback(() => {
+    setDailyMix(true);
+    setFollowed(true);
+    setConcerts(false);
+    setQuietOn(false);
+    setQuietFrom('22:00');
+    setQuietTo('07:00');
+    setResetConfirm(false);
+    pushToast({ message: 'Notifications reset', tone: 'info' });
+  }, [pushToast]);
 
   return (
-    <div
-      className="flex items-center justify-between py-3.5"
-      style={{ borderBottom: '1px solid var(--border)' }}
+    <SettingsPage
+      section="Notifications"
+      title="Notifications"
+      intro="Halftone tells you when something matters — and stays quiet the rest of the time. Pick what counts."
     >
-      <div className="flex-1 min-w-0 pr-4">
+      {/* Permission */}
+      <SettingsSection
+        kicker="Permission"
+        title="Let Halftone speak through the OS"
+        description="Browser notifications need OS-level consent. Halftone never sends marketing — only the four channels below."
+      >
+        <PermissionRow permission={permission} onRequest={requestPermission} onTest={sendTest} />
+      </SettingsSection>
+
+      {/* Channels */}
+      <SettingsSection
+        kicker="Channels"
+        title="What you want to know about"
+        description="Each toggle controls one channel. Halftone respects Do Not Disturb and your system focus modes."
+      >
+        <Toggle
+          label="Daily mix ready"
+          whatThisDoes="When today's Halftone is refreshed and ready"
+          checked={dailyMix}
+          onChange={setDailyMix}
+        />
+        <Toggle
+          label="New from artists you follow"
+          whatThisDoes="When a followed artist releases something within seven days"
+          checked={followed}
+          onChange={setFollowed}
+        />
+        <Toggle
+          label="Concert near you"
+          whatThisDoes="When a tour announcement matches an artist in your library and your radius"
+          checked={concerts}
+          onChange={setConcerts}
+        />
+      </SettingsSection>
+
+      {/* Quiet hours */}
+      <SettingsSection
+        kicker="Quiet hours"
+        title="Halftone goes mute"
+        description="Pick a nightly window where notifications are suppressed. Anything that fires inside the window gets shown at the end of it."
+      >
+        <Toggle
+          label="Quiet hours"
+          whatThisDoes="Suppress notifications during the chosen window"
+          checked={quietOn}
+          onChange={setQuietOn}
+        />
+        {quietOn && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: 18,
+              paddingTop: 6,
+            }}
+          >
+            <TimeField label="From" value={quietFrom} onChange={setQuietFrom} />
+            <TimeField label="To" value={quietTo} onChange={setQuietTo} />
+          </div>
+        )}
+      </SettingsSection>
+
+      {/* Reset */}
+      {resetConfirm ? (
+        <div style={{ marginTop: 32 }}>
+          <ConfirmInline
+            question="Reset notification settings?"
+            hint="Channels and quiet hours return to defaults. OS permission is not changed."
+            confirmLabel="Reset"
+            onConfirm={handleReset}
+            onCancel={() => setResetConfirm(false)}
+            danger
+          />
+        </div>
+      ) : (
+        <ResetSection label="Reset notifications" onReset={() => setResetConfirm(true)} />
+      )}
+    </SettingsPage>
+  );
+}
+
+function PermissionRow({
+  permission,
+  onRequest,
+  onTest,
+}: {
+  permission: PermissionState;
+  onRequest: () => void;
+  onTest: () => void;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 18,
+        padding: '14px 0',
+        borderBottom: '1px solid var(--ht-rule)',
+        flexWrap: 'wrap',
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 40,
+          height: 40,
+          background: permission === 'granted' ? 'var(--ht-acid-lime)' : 'var(--ht-surface-sunk)',
+          color: 'var(--ht-ink)',
+          border: '1px solid var(--ht-rule)',
+          flexShrink: 0,
+        }}
+      >
+        {permission === 'granted' ? <Bell size={18} /> : <BellOff size={18} />}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <p
-          className="font-medium text-[var(--text-primary)]"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+          style={{
+            margin: 0,
+            fontFamily: 'var(--ht-font-body)',
+            fontSize: 16,
+            color: 'var(--ht-text)',
+            fontWeight: 500,
+          }}
         >
-          {setting.label}
+          {permission === 'granted'
+            ? 'Notifications enabled'
+            : permission === 'denied'
+              ? 'Notifications blocked'
+              : permission === 'unsupported'
+                ? 'Notifications unsupported'
+                : 'Notifications not yet allowed'}
         </p>
         <p
-          className="text-[var(--text-tertiary)] mt-0.5"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '12px' }}
+          style={{
+            margin: 0,
+            marginTop: 4,
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 10,
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            color: 'var(--ht-text-muted)',
+          }}
         >
-          {setting.description}
+          {permission === 'granted'
+            ? 'Halftone may send OS notifications'
+            : permission === 'denied'
+              ? 'Re-enable in your browser settings'
+              : permission === 'unsupported'
+                ? 'Not available in this browser'
+                : 'Click allow to grant the OS permission'}
         </p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        onClick={() => setEnabled(!enabled)}
-        className="flex-shrink-0 relative w-10 h-5 transition-colors"
-        style={{ background: enabled ? 'var(--ink)' : 'var(--border-strong)' }}
-        aria-label={`${setting.label}: ${enabled ? 'on' : 'off'}`}
-      >
-        <span
-          className="absolute top-0.5 h-4 w-4 transition-transform"
-          style={{
-            background: 'var(--paper)',
-            transform: enabled ? 'translateX(20px)' : 'translateX(2px)',
-          }}
-        />
-      </button>
+      <div style={{ display: 'flex', gap: 10 }}>
+        {permission === 'granted' ? (
+          <ActionButton
+            variant="ghost"
+            onClick={onTest}
+            icon={<Bell size={14} aria-hidden="true" />}
+          >
+            Test notification
+          </ActionButton>
+        ) : permission === 'default' ? (
+          <ActionButton
+            variant="ink"
+            onClick={onRequest}
+            icon={<Bell size={14} aria-hidden="true" />}
+          >
+            Allow
+          </ActionButton>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-export default function NotificationsSettingsRoute() {
-  const [permissionGranted, setPermissionGranted] = useState(
-    typeof Notification !== 'undefined' && Notification.permission === 'granted',
-  );
-
-  const requestPermission = async () => {
-    if (typeof Notification === 'undefined') return;
-    const result = await Notification.requestPermission();
-    setPermissionGranted(result === 'granted');
-  };
-
+function TimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const id = useId();
   return (
-    <div className="px-4 md:px-8 py-6 max-w-xl">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <label
+        htmlFor={id}
+        style={{
+          fontFamily: 'var(--ht-font-mono)',
+          fontSize: 10,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          color: 'var(--ht-text-muted)',
+        }}
       >
-        <h2
-          className="font-bold text-[var(--text-primary)] mb-1"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
-        >
-          Notifications
-        </h2>
-        <p
-          className="text-[var(--text-secondary)] mb-6"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: '1.5' }}
-        >
-          Choose what Halftone tells you about.
-        </p>
-
-        {/* Permission banner */}
-        {!permissionGranted && (
-          <div
-            className="flex items-start gap-3 p-4 mb-6"
-            style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-          >
-            <BellOff
-              size={16}
-              className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]"
-              aria-hidden="true"
-            />
-            <div className="flex-1">
-              <p
-                className="font-medium text-[var(--text-primary)] mb-1"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-              >
-                Enable desktop notifications
-              </p>
-              <p
-                className="text-[var(--text-secondary)] mb-3"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
-              >
-                Allow Halftone to send notifications for new releases, concerts, and your weekly
-                digest.
-              </p>
-              <button
-                type="button"
-                onClick={requestPermission}
-                className="flex items-center gap-1.5 px-3 py-1.5 font-medium"
-                style={{
-                  fontFamily: 'var(--font-body)',
-                  fontSize: '12px',
-                  background: 'var(--ink)',
-                  color: 'var(--paper)',
-                }}
-              >
-                <Bell size={11} aria-hidden="true" />
-                Allow notifications
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Notification settings */}
-        <section aria-label="Notification types">
-          {NOTIF_SETTINGS.map((setting) => (
-            <NotifRow key={setting.id} setting={setting} />
-          ))}
-        </section>
-
-        <p
-          className="mt-6 text-[var(--text-tertiary)]"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
-        >
-          Notification timing respects your Do Not Disturb settings. We never send promotional push
-          notifications.
-        </p>
-      </motion.div>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="time"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`Quiet hours ${label.toLowerCase()}`}
+        style={{
+          padding: '12px 14px',
+          background: 'transparent',
+          border: '1.5px solid var(--ht-rule-strong)',
+          color: 'var(--ht-text)',
+          fontFamily: 'var(--ht-font-mono)',
+          fontSize: 16,
+          outline: 'none',
+          transition: 'border-color var(--ht-dur-micro) var(--ht-ease-poster)',
+        }}
+        onFocus={(e) => {
+          e.currentTarget.style.borderColor = 'var(--ht-text)';
+        }}
+        onBlur={(e) => {
+          e.currentTarget.style.borderColor = 'var(--ht-rule-strong)';
+        }}
+      />
     </div>
   );
 }

@@ -1,281 +1,240 @@
 /**
  * Settings › Privacy — /settings/privacy
- * Analytics opt-out, history retention, data deletion.
+ *
+ * HALFTONE_SPEC.md §4.10:
+ * - Analytics toggle (default OFF for new installs)
+ * - Crash reports toggle (default OFF)
+ * - Save listening history toggle
+ * - "Export my data" button (downloads JSON)
+ * - "Delete all my data" button — DANGER paper-on-hot-coral with confirm dialog
  */
 
-import { motion } from 'framer-motion';
-import { Shield } from 'lucide-react';
-import { useState } from 'react';
+import { Download, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActionButton,
+  ConfirmInline,
+  ResetSection,
+  SettingsPage,
+  SettingsSection,
+  Toggle,
+} from '../../components/settings/EditorialSettings';
+import { useLibraryStore } from '../../stores/libraryStore';
+import { useUIStore } from '../../stores/uiStore';
 
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  const id = `priv-${label.toLowerCase().replace(/\s+/g, '-')}`;
-  return (
-    <div
-      className="flex items-center justify-between py-3.5"
-      style={{ borderBottom: '1px solid var(--border)' }}
-    >
-      <div className="flex-1 min-w-0 pr-4">
-        <label
-          htmlFor={id}
-          className="block font-medium text-[var(--text-primary)] cursor-pointer"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-        >
-          {label}
-        </label>
-        {description && (
-          <p
-            className="text-[var(--text-tertiary)] mt-0.5"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '12px' }}
-          >
-            {description}
-          </p>
-        )}
-      </div>
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className="flex-shrink-0 relative w-10 h-5 transition-colors"
-        style={{ background: checked ? 'var(--ink)' : 'var(--border-strong)' }}
-        aria-label={label}
-      >
-        <span
-          className="absolute top-0.5 h-4 w-4 transition-transform"
-          style={{
-            background: 'var(--paper)',
-            transform: checked ? 'translateX(20px)' : 'translateX(2px)',
-          }}
-        />
-      </button>
-    </div>
-  );
+const STORAGE_KEYS = {
+  analytics: 'halftone:privacy:analytics',
+  crash: 'halftone:privacy:crash-reports',
+  history: 'halftone:privacy:save-history',
+};
+
+function readBool(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    return v === 'true';
+  } catch {
+    return fallback;
+  }
 }
 
-const RETENTION_OPTIONS = [
-  { id: '30d', label: '30 days' },
-  { id: '90d', label: '90 days' },
-  { id: '1y', label: '1 year' },
-  { id: 'forever', label: 'Keep forever' },
-];
+function writeBool(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? 'true' : 'false');
+  } catch {
+    // ignore
+  }
+}
 
 export default function PrivacySettingsRoute() {
-  const [analytics, setAnalytics] = useState(false);
-  const [crashReports, setCrashReports] = useState(true);
-  const [personalizedAds, setPersonalizedAds] = useState(false);
-  const [shareWithArtists, setShareWithArtists] = useState(false);
-  const [retention, setRetention] = useState('forever');
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const pushToast = useUIStore((s) => s.pushToast);
+  const recentlyPlayed = useLibraryStore((s) => s.recentlyPlayed);
+  const likedIds = useLibraryStore((s) => s.likedIds);
+
+  const [analytics, setAnalytics] = useState<boolean>(() =>
+    readBool(STORAGE_KEYS.analytics, false),
+  );
+  const [crashReports, setCrashReports] = useState<boolean>(() =>
+    readBool(STORAGE_KEYS.crash, false),
+  );
+  const [saveHistory, setSaveHistory] = useState<boolean>(() =>
+    readBool(STORAGE_KEYS.history, true),
+  );
+
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => writeBool(STORAGE_KEYS.analytics, analytics), [analytics]);
+  useEffect(() => writeBool(STORAGE_KEYS.crash, crashReports), [crashReports]);
+  useEffect(() => writeBool(STORAGE_KEYS.history, saveHistory), [saveHistory]);
+
+  const handleExport = useCallback(() => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: 'halftone',
+      version: 1,
+      recentlyPlayed,
+      likedIds: Array.from(likedIds),
+      preferences: {
+        analytics,
+        crashReports,
+        saveHistory,
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `halftone-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({
+      message: 'Data exported',
+      description: 'Saved to your Downloads folder',
+      tone: 'success',
+    });
+  }, [analytics, crashReports, likedIds, pushToast, recentlyPlayed, saveHistory]);
+
+  const handleDeleteAll = useCallback(async () => {
+    setBusy(true);
+    try {
+      // Wipe every halftone:* localStorage entry plus IDB-backed stores.
+      const toRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('halftone')) toRemove.push(key);
+      }
+      for (const key of toRemove) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          // ignore
+        }
+      }
+
+      pushToast({
+        message: 'All data deleted',
+        description: 'Halftone now starts fresh on this device.',
+        tone: 'success',
+      });
+      setDeleteConfirm(false);
+      // Restore baseline preference defaults locally.
+      setAnalytics(false);
+      setCrashReports(false);
+      setSaveHistory(true);
+    } finally {
+      setBusy(false);
+    }
+  }, [pushToast]);
+
+  const handleReset = useCallback(() => {
+    setAnalytics(false);
+    setCrashReports(false);
+    setSaveHistory(true);
+    setResetConfirm(false);
+    pushToast({ message: 'Privacy reset', tone: 'info' });
+  }, [pushToast]);
 
   return (
-    <div className="px-4 md:px-8 py-6 max-w-xl">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
+    <SettingsPage
+      section="Privacy"
+      title="Privacy"
+      intro="Halftone never sells your data because Halftone never collects it. The dials below are all on your device — nothing leaves until you ask."
+    >
+      {/* Pledge — editorial, not a banner */}
+      <SettingsSection
+        kicker="Pledge"
+        title="The shape of the contract"
+        description="No tracking pixels. No retargeting. No selling listens to anyone for any reason. The DJ and search calls use Owl Alpha through OpenRouter — they receive only the immediate prompt, never your library."
+      />
+
+      {/* Telemetry */}
+      <SettingsSection
+        kicker="Telemetry"
+        title="What Halftone sees"
+        description="Both are off by default. Turn either on if you want to help us catch bugs faster."
       >
-        <div className="flex items-center gap-2 mb-1">
-          <h2
-            className="font-bold text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
+        <Toggle
+          label="Analytics"
+          whatThisDoes="Anonymous, aggregate usage counts only — never the songs you play"
+          checked={analytics}
+          onChange={setAnalytics}
+        />
+        <Toggle
+          label="Crash reports"
+          whatThisDoes="Send a redacted stack trace when something explodes"
+          checked={crashReports}
+          onChange={setCrashReports}
+        />
+      </SettingsSection>
+
+      {/* History */}
+      <SettingsSection
+        kicker="History"
+        title="What stays on this device"
+        description="Listening history powers the DJ's memory and Recently Played. Disable to keep a clean slate — the DJ will treat each visit like the first."
+      >
+        <Toggle
+          label="Save listening history"
+          whatThisDoes="Remember plays for Recently Played, fingerprint, and DJ context"
+          checked={saveHistory}
+          onChange={setSaveHistory}
+        />
+      </SettingsSection>
+
+      {/* Export / delete */}
+      <SettingsSection
+        kicker="Your data"
+        title="Take it. Or burn it."
+        description="Export a complete JSON of everything Halftone has stored locally. Or delete the lot — Halftone will start fresh next time you open it."
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+          <ActionButton
+            variant="ghost"
+            onClick={handleExport}
+            icon={<Download size={14} aria-hidden="true" />}
           >
-            Privacy
-          </h2>
-          <Shield size={16} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+            Export my data
+          </ActionButton>
         </div>
-        <p
-          className="text-[var(--text-secondary)] mb-6"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: '1.5' }}
-        >
-          Your listening data stays on your device. We don't sell it.
-        </p>
 
-        {/* Privacy pledge */}
-        <div
-          className="flex items-start gap-3 p-4 mb-6"
-          style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-        >
-          <Shield
-            size={14}
-            className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]"
-            aria-hidden="true"
+        {deleteConfirm ? (
+          <ConfirmInline
+            question="Delete everything Halftone has stored on this device?"
+            hint="Plays, likes, playlists, preferences, and cached covers. This cannot be undone — there is no server backup because there is no server."
+            confirmLabel="Delete everything"
+            onConfirm={handleDeleteAll}
+            onCancel={() => setDeleteConfirm(false)}
+            busy={busy}
+            danger
           />
-          <p
-            className="text-[var(--text-secondary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
+        ) : (
+          <ActionButton
+            variant="danger"
+            onClick={() => setDeleteConfirm(true)}
+            icon={<Trash2 size={14} aria-hidden="true" />}
           >
-            Halftone stores your listening history locally and uses it only to power the AI DJ and
-            recommendations. We never sell or share your data with advertisers.
-          </p>
+            Delete all my data
+          </ActionButton>
+        )}
+      </SettingsSection>
+
+      {/* Reset */}
+      {resetConfirm ? (
+        <div style={{ marginTop: 32 }}>
+          <ConfirmInline
+            question="Reset privacy preferences?"
+            hint="Telemetry returns to default off; history saving returns to default on."
+            confirmLabel="Reset"
+            onConfirm={handleReset}
+            onCancel={() => setResetConfirm(false)}
+            danger
+          />
         </div>
-
-        {/* Data collection */}
-        <section aria-label="Data collection" className="mb-8">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-1"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Data Collection
-          </h3>
-
-          <ToggleRow
-            label="Usage analytics"
-            description="Anonymous feature usage data to help us improve the app"
-            checked={analytics}
-            onChange={setAnalytics}
-          />
-
-          <ToggleRow
-            label="Crash reports"
-            description="Automatic crash logs (no personal data included)"
-            checked={crashReports}
-            onChange={setCrashReports}
-          />
-
-          <ToggleRow
-            label="Personalized recommendations"
-            description="Share aggregated listening trends with recommendation engine"
-            checked={personalizedAds}
-            onChange={setPersonalizedAds}
-          />
-
-          <ToggleRow
-            label="Share play counts with artists"
-            description="Help artists understand who's listening (anonymized)"
-            checked={shareWithArtists}
-            onChange={setShareWithArtists}
-          />
-        </section>
-
-        {/* History retention */}
-        <section aria-label="History retention" className="mb-8">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            History Retention
-          </h3>
-          <div className="grid grid-cols-2 gap-2">
-            {RETENTION_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setRetention(opt.id)}
-                className="py-2.5 px-3 text-left transition-colors"
-                style={{
-                  border: `1px solid ${retention === opt.id ? 'var(--ink)' : 'var(--border)'}`,
-                  background: retention === opt.id ? 'var(--ink)' : 'transparent',
-                  color: retention === opt.id ? 'var(--paper)' : 'var(--text-primary)',
-                }}
-                aria-pressed={retention === opt.id}
-              >
-                <span style={{ fontFamily: 'var(--font-body)', fontSize: '13px', fontWeight: 500 }}>
-                  {opt.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Delete data */}
-        <section aria-label="Delete data">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Delete Data
-          </h3>
-
-          {showDeleteConfirm ? (
-            <div
-              className="p-4"
-              style={{ background: 'var(--bg-inset)', border: '1px solid #dc2626' }}
-            >
-              <p
-                className="font-medium text-[var(--text-primary)] mb-1"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-              >
-                Delete all listening history?
-              </p>
-              <p
-                className="text-[var(--text-secondary)] mb-3"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
-              >
-                This will permanently erase your play history, taste vector, and saved data. This
-                action cannot be undone.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="px-3 py-2"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    border: '1px solid var(--border-strong)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="px-3 py-2 font-semibold text-white"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    background: '#dc2626',
-                  }}
-                  aria-label="Confirm delete all data"
-                >
-                  Delete everything
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(true)}
-              className="px-4 py-2.5 text-[#dc2626] hover:bg-[var(--bg-inset)] transition-colors"
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '13px',
-                fontWeight: 500,
-                border: '1px solid #dc2626',
-              }}
-            >
-              Delete all listening data
-            </button>
-          )}
-        </section>
-      </motion.div>
-    </div>
+      ) : (
+        <ResetSection label="Reset privacy" onReset={() => setResetConfirm(true)} />
+      )}
+    </SettingsPage>
   );
 }

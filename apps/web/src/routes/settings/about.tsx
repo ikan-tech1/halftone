@@ -1,280 +1,386 @@
 /**
  * Settings › About — /settings/about
- * Version, keyboard shortcuts, open source licenses, feedback.
+ *
+ * HALFTONE_SPEC.md §4.10:
+ * - Halftone wordmark (display italic large)
+ * - Version + build date + git sha (mono caption)
+ * - Tagline italic: "A music app shaped by editorial design."
+ * - Links: GitHub · Spec · Credits (open in new tab)
+ * - Font credits: PP Editorial New / PP Neue Machina / Söhne / PP Fraktion Mono
+ * - Color credits: 8 named hues with swatches
+ * - Tech credits
+ * - Small italic footer: "Made with type, type, and more type."
  */
 
-import { motion } from 'framer-motion';
 import { ExternalLink, Github } from 'lucide-react';
-import { useUIStore } from '../../stores/uiStore';
+import { SettingsPage, SettingsSection } from '../../components/settings/EditorialSettings';
 
 const APP_VERSION = '0.1.0';
-const BUILD_DATE = '2026-05-21';
+const BUILD_DATE = '2026-05-22';
+const GIT_SHA = 'wave-b8';
 
-const SHORTCUT_GROUPS: Array<{
-  category: string;
-  items: Array<{ keys: string[]; label: string }>;
-}> = [
-  {
-    category: 'Playback',
-    items: [
-      { keys: ['Space'], label: 'Play / Pause' },
-      { keys: ['←'], label: 'Previous track' },
-      { keys: ['→'], label: 'Next track' },
-      { keys: ['M'], label: 'Mute / Unmute' },
-    ],
-  },
-  {
-    category: 'Navigation',
-    items: [
-      { keys: ['/'], label: 'Focus search' },
-      { keys: ['⌘', 'K'], label: 'Command palette' },
-      { keys: ['Q'], label: 'Toggle queue' },
-      { keys: ['L'], label: 'Toggle library' },
-      { keys: ['V'], label: 'Toggle visualizer' },
-    ],
-  },
-  {
-    category: 'Library',
-    items: [
-      { keys: ['J'], label: 'Scroll down' },
-      { keys: ['K'], label: 'Scroll up' },
-    ],
-  },
+const FONT_CREDITS: Array<{ family: string; role: string; sample: string }> = [
+  { family: 'PP Editorial New', role: 'Display', sample: 'Aa' },
+  { family: 'PP Neue Machina', role: 'Machine', sample: 'A1' },
+  { family: 'Söhne', role: 'Body', sample: 'Aa' },
+  { family: 'PP Fraktion Mono', role: 'Mono', sample: '01' },
 ];
 
-function Kbd({ children }: { children: string }) {
+const COLOR_CREDITS: Array<{ name: string; hex: string; usage: string }> = [
+  { name: 'Risograph Orange', hex: '#FF4D2E', usage: 'Primary accent' },
+  { name: 'Acid Lime', hex: '#C8FF00', usage: 'AI / machine surfaces' },
+  { name: 'Cobalt', hex: '#1E3FFF', usage: 'Focus / link' },
+  { name: 'Bruise', hex: '#3B0F4A', usage: 'Late-night canvas' },
+  { name: 'Hot Coral', hex: '#FF5B5B', usage: 'Like / favourite' },
+  { name: 'Mustard Ochre', hex: '#E2A93B', usage: 'Caption / kicker' },
+  { name: 'Press Black', hex: '#0B0A07', usage: 'Ink / body text' },
+  { name: 'Newsprint', hex: '#F4EFE6', usage: 'Paper canvas' },
+];
+
+const TECH_CREDITS: Array<{ name: string; role: string }> = [
+  { name: 'React 19', role: 'Component runtime' },
+  { name: 'Vite', role: 'Build pipeline' },
+  { name: 'Zustand', role: 'Client state' },
+  { name: 'Howler', role: '<audio> abstraction' },
+  { name: 'Three.js', role: 'Shader visualizers' },
+  { name: 'Tailwind v4', role: 'Layout glue' },
+  { name: 'OpenRouter', role: 'LLM gateway' },
+  { name: 'Lucide', role: 'Icon set' },
+];
+
+const LINKS: Array<{ label: string; href: string }> = [
+  { label: 'GitHub', href: 'https://github.com/halftone-fm' },
+  { label: 'Spec', href: 'https://github.com/halftone-fm/spec' },
+  { label: 'Credits', href: 'https://github.com/halftone-fm/halftone#credits' },
+];
+
+export default function AboutSettingsRoute() {
   return (
-    <kbd
-      className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-[22px]"
-      style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: '10px',
-        background: 'var(--bg-inset)',
-        border: '1px solid var(--border-strong)',
-        color: 'var(--text-primary)',
-        borderRadius: 0,
-      }}
-    >
-      {children}
-    </kbd>
+    <SettingsPage section="About" title="About" intro="A music app shaped by editorial design.">
+      {/* Wordmark + version */}
+      <SettingsSection kicker="Build" title="Halftone today">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 24,
+            flexWrap: 'wrap',
+            paddingTop: 6,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontWeight: 400,
+              fontSize: 'clamp(64px, 12vw, 160px)',
+              lineHeight: 0.85,
+              letterSpacing: '-0.02em',
+              color: 'var(--ht-text)',
+            }}
+          >
+            halftone
+          </span>
+          <dl
+            style={{
+              margin: 0,
+              display: 'grid',
+              gap: 4,
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 11,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            <DlRow term="Version" definition={`v${APP_VERSION}`} />
+            <DlRow term="Build" definition={BUILD_DATE} />
+            <DlRow term="Commit" definition={GIT_SHA} />
+          </dl>
+        </div>
+      </SettingsSection>
+
+      {/* Links */}
+      <SettingsSection kicker="Links" title="Where the work lives">
+        <ul
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          {LINKS.map((link) => (
+            <li key={link.label}>
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${link.label} (opens in new tab)`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '12px 16px',
+                  border: '1.5px solid var(--ht-rule-strong)',
+                  background: 'transparent',
+                  color: 'var(--ht-text)',
+                  textDecoration: 'none',
+                  fontFamily: 'var(--ht-font-body)',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  transition:
+                    'background var(--ht-dur-micro) var(--ht-ease-poster), border-color var(--ht-dur-micro) var(--ht-ease-poster), color var(--ht-dur-micro) var(--ht-ease-poster)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'var(--ht-text)';
+                  e.currentTarget.style.color = 'var(--ht-surface)';
+                  e.currentTarget.style.borderColor = 'var(--ht-text)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = 'var(--ht-text)';
+                  e.currentTarget.style.borderColor = 'var(--ht-rule-strong)';
+                }}
+              >
+                {link.label === 'GitHub' ? (
+                  <Github size={14} aria-hidden="true" />
+                ) : (
+                  <ExternalLink size={14} aria-hidden="true" />
+                )}
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </SettingsSection>
+
+      {/* Typography */}
+      <SettingsSection
+        kicker="Type stack"
+        title="Four faces, one voice"
+        description="Display for hero italic. Machine for AI surfaces. Body for prose. Mono for technical truth."
+      >
+        <div
+          style={{
+            display: 'grid',
+            gap: 14,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          }}
+        >
+          {FONT_CREDITS.map((font) => (
+            <div
+              key={font.family}
+              style={{
+                border: '1.5px solid var(--ht-rule)',
+                padding: 18,
+                background: 'var(--ht-surface)',
+              }}
+            >
+              <p
+                style={{
+                  margin: 0,
+                  fontFamily:
+                    font.role === 'Display'
+                      ? 'var(--ht-font-display)'
+                      : font.role === 'Machine'
+                        ? 'var(--ht-font-machine)'
+                        : font.role === 'Body'
+                          ? 'var(--ht-font-body)'
+                          : 'var(--ht-font-mono)',
+                  fontStyle: font.role === 'Display' ? 'italic' : 'normal',
+                  fontSize: 'clamp(40px, 6vw, 56px)',
+                  lineHeight: 1,
+                  letterSpacing: font.role === 'Display' ? '-0.02em' : 'normal',
+                  color: 'var(--ht-text)',
+                }}
+              >
+                {font.sample}
+              </p>
+              <p
+                style={{
+                  margin: 0,
+                  marginTop: 12,
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 10,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--ht-ochre)',
+                }}
+              >
+                {font.role}
+              </p>
+              <p
+                style={{
+                  margin: 0,
+                  marginTop: 4,
+                  fontFamily: 'var(--ht-font-body)',
+                  fontSize: 14,
+                  color: 'var(--ht-text)',
+                  fontWeight: 500,
+                }}
+              >
+                {font.family}
+              </p>
+            </div>
+          ))}
+        </div>
+      </SettingsSection>
+
+      {/* Color */}
+      <SettingsSection
+        kicker="Colour stack"
+        title="Eight named hues"
+        description="The full palette Halftone ever uses for chrome. Adaptive mode rebinds these from the playing track."
+      >
+        <ul
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            display: 'grid',
+            gap: 14,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          }}
+        >
+          {COLOR_CREDITS.map((color) => (
+            <li
+              key={color.hex}
+              style={{
+                border: '1.5px solid var(--ht-rule)',
+                padding: 0,
+                background: 'var(--ht-surface)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  height: 88,
+                  background: color.hex,
+                }}
+              />
+              <div style={{ padding: 14 }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontFamily: 'var(--ht-font-body)',
+                    fontSize: 14,
+                    color: 'var(--ht-text)',
+                    fontWeight: 500,
+                  }}
+                >
+                  {color.name}
+                </p>
+                <p
+                  style={{
+                    margin: 0,
+                    marginTop: 2,
+                    fontFamily: 'var(--ht-font-mono)',
+                    fontSize: 11,
+                    letterSpacing: '0.04em',
+                    color: 'var(--ht-text-muted)',
+                  }}
+                >
+                  {color.hex}
+                </p>
+                <p
+                  style={{
+                    margin: 0,
+                    marginTop: 6,
+                    fontFamily: 'var(--ht-font-mono)',
+                    fontSize: 10,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: 'var(--ht-text-muted)',
+                  }}
+                >
+                  {color.usage}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </SettingsSection>
+
+      {/* Tech credits */}
+      <SettingsSection
+        kicker="Built on"
+        title="Open shoulders"
+        description="The libraries Halftone leans on. None are AGPL — everything in this list is MIT, BSD, Apache, or ISC."
+      >
+        <ul
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            display: 'grid',
+            gap: 0,
+          }}
+        >
+          {TECH_CREDITS.map((tech) => (
+            <li
+              key={tech.name}
+              style={{
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                gap: 16,
+                padding: '14px 0',
+                borderBottom: '1px solid var(--ht-rule)',
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--ht-font-body)',
+                  fontSize: 16,
+                  color: 'var(--ht-text)',
+                  fontWeight: 500,
+                }}
+              >
+                {tech.name}
+              </span>
+              <span
+                style={{
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 11,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                  color: 'var(--ht-text-muted)',
+                }}
+              >
+                {tech.role}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </SettingsSection>
+
+      {/* Footer */}
+      <p
+        style={{
+          marginTop: 48,
+          textAlign: 'center',
+          fontFamily: 'var(--ht-font-display)',
+          fontStyle: 'italic',
+          fontSize: 18,
+          color: 'var(--ht-text-muted)',
+        }}
+      >
+        Made with type, type, and more type.
+      </p>
+    </SettingsPage>
   );
 }
 
-export default function AboutSettingsRoute() {
-  const pushToast = useUIStore((s) => s.pushToast);
-
+function DlRow({ term, definition }: { term: string; definition: string }) {
   return (
-    <div className="px-4 md:px-8 py-6 max-w-xl">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
-      >
-        <h2
-          className="font-bold text-[var(--text-primary)] mb-1"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
-        >
-          About
-        </h2>
-
-        {/* App info */}
-        <div
-          className="flex items-center gap-4 p-4 mb-6"
-          style={{ border: '1px solid var(--border)' }}
-        >
-          {/* Halftone dot logo mark */}
-          <div
-            className="w-12 h-12 flex-shrink-0"
-            style={{
-              background: 'var(--ink)',
-              backgroundImage: 'radial-gradient(circle, var(--paper) 2px, transparent 2px)',
-              backgroundSize: '8px 8px',
-            }}
-            aria-label="Halftone logo"
-          />
-          <div>
-            <p
-              className="font-bold text-[var(--text-primary)]"
-              style={{ fontFamily: 'var(--font-body)', fontSize: '16px', letterSpacing: '-0.01em' }}
-            >
-              Halftone
-            </p>
-            <p
-              className="text-[var(--text-tertiary)]"
-              style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-            >
-              v{APP_VERSION} · {BUILD_DATE}
-            </p>
-          </div>
-        </div>
-
-        {/* Links */}
-        <div className="space-y-0 mb-8" style={{ border: '1px solid var(--border)' }}>
-          {[
-            { label: 'GitHub', href: 'https://github.com/halftone-fm', icon: Github },
-            {
-              label: 'Report a bug',
-              href: 'mailto:eashan.g1998@gmail.com?subject=Halftone+bug+report',
-              icon: ExternalLink,
-            },
-            { label: 'Privacy policy', href: null, icon: ExternalLink },
-            { label: 'Terms of service', href: null, icon: ExternalLink },
-          ].map((link) => {
-            const Icon = link.icon;
-            if (link.href) {
-              return (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
-                  style={{ borderBottom: '1px solid var(--border)', textDecoration: 'none' }}
-                >
-                  <span
-                    className="font-medium text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                  >
-                    {link.label}
-                  </span>
-                  <Icon size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-                </a>
-              );
-            }
-            return (
-              <button
-                key={link.label}
-                type="button"
-                onClick={() =>
-                  pushToast({
-                    message: link.label,
-                    description: "Coming soon — we're still writing this!",
-                    tone: 'info',
-                  })
-                }
-                className="w-full flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
-                style={{ borderBottom: '1px solid var(--border)' }}
-              >
-                <span
-                  className="font-medium text-[var(--text-primary)]"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                >
-                  {link.label}
-                </span>
-                <Icon size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Keyboard shortcuts */}
-        <section aria-label="Keyboard shortcuts">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-4"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Keyboard Shortcuts
-          </h3>
-
-          <div className="space-y-6">
-            {SHORTCUT_GROUPS.map((group) => (
-              <div key={group.category}>
-                <p
-                  className="font-medium text-[var(--text-secondary)] mb-2"
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '10px',
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  {group.category}
-                </p>
-                <ul className="space-y-0">
-                  {group.items.map((shortcut) => (
-                    <li
-                      key={shortcut.label}
-                      className="flex items-center justify-between py-2"
-                      style={{ borderBottom: '1px solid var(--border)' }}
-                    >
-                      <span
-                        className="text-[var(--text-primary)]"
-                        style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-                      >
-                        {shortcut.label}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {shortcut.keys.map((key) => (
-                          <Kbd key={key}>{key}</Kbd>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* YouTube playback note */}
-        <section aria-label="YouTube playback" className="mt-8">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            YouTube Playback
-          </h3>
-          <div
-            className="p-4"
-            style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-          >
-            <p
-              className="text-[var(--text-secondary)] mb-2"
-              style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
-            >
-              When you search for a song not in the CC catalog, Halftone can fall back to YouTube.
-              Playback uses the official{' '}
-              <strong className="text-[var(--text-primary)]">YouTube IFrame Player API</strong> —
-              the same embedded player you see on any website. Audio is streamed directly from
-              YouTube; Halftone never downloads or extracts audio data.
-            </p>
-            <p
-              className="text-[var(--text-secondary)] mb-3"
-              style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
-            >
-              Because the player runs in a sandboxed iframe, the visualizer cannot access the audio
-              stream and uses simulated motion instead. Tracks are labelled "via YouTube" throughout
-              the UI.
-            </p>
-            <a
-              href="https://www.youtube.com/t/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
-            >
-              <ExternalLink size={11} aria-hidden="true" />
-              YouTube Terms of Service
-            </a>
-          </div>
-        </section>
-
-        <p
-          className="mt-8 text-center text-[var(--text-tertiary)]"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em' }}
-        >
-          Made with care · fm.halftone.app
-        </p>
-      </motion.div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24 }}>
+      <dt style={{ opacity: 0.7 }}>{term}</dt>
+      <dd style={{ margin: 0, color: 'var(--ht-text)' }}>{definition}</dd>
     </div>
   );
 }

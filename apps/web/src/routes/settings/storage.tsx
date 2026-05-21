@@ -1,12 +1,25 @@
 /**
  * Settings › Storage — /settings/storage
- * Shows local storage usage breakdown and controls for clearing local audio files.
+ *
+ * HALFTONE_SPEC.md §4.10:
+ * - "Storage used: X MB" headline (mono large)
+ * - Stacked horizontal bar: saved tracks / local uploads / cache / cover art
+ * - "Clear cache" with confirm
+ * - "Clear all local uploads" DANGER paper-on-hot-coral with confirm
+ * - IndexedDB quota display "Y% of available"
  */
 
-import { motion } from 'framer-motion';
-import { HardDrive, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  ActionButton,
+  ConfirmInline,
+  ResetSection,
+  SettingsPage,
+  SettingsSection,
+} from '../../components/settings/EditorialSettings';
 import { estimateStorageUsage } from '../../db/idb';
+import { useLibraryStore } from '../../stores/libraryStore';
 import { useLocalFilesStore } from '../../stores/localFilesStore';
 import { useUIStore } from '../../stores/uiStore';
 
@@ -18,351 +31,438 @@ function formatBytes(bytes: number): string {
 }
 
 export default function StorageSettingsRoute() {
-  const [usage, setUsage] = useState<{ usageBytes: number; quotaBytes: number } | null>(null);
-  const [showClearBlobsConfirm, setShowClearBlobsConfirm] = useState(false);
-  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
-
+  const pushToast = useUIStore((s) => s.pushToast);
   const userTracks = useLocalFilesStore((s) => s.userTracks);
   const clearCachedBlobs = useLocalFilesStore((s) => s.clearCachedBlobs);
   const clearAllLocalFiles = useLocalFilesStore((s) => s.clearAllLocalFiles);
-  const pushToast = useUIStore((s) => s.pushToast);
+  const likedIds = useLibraryStore((s) => s.likedIds);
+  const recentlyPlayed = useLibraryStore((s) => s.recentlyPlayed);
 
-  // Refresh storage estimate
+  const [usage, setUsage] = useState<{ usageBytes: number; quotaBytes: number } | null>(null);
+  const [clearCacheConfirm, setClearCacheConfirm] = useState(false);
+  const [clearUploadsConfirm, setClearUploadsConfirm] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   const refreshUsage = useCallback(async () => {
     const est = await estimateStorageUsage();
     setUsage(est);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: we want the effect to re-fire when the user-track set changes (uploads/clears) so the bytes breakdown stays current
   useEffect(() => {
     void refreshUsage();
-  }, [refreshUsage, userTracks.length]);
+  }, [refreshUsage, userTracks]);
 
-  const totalLocalBytes = userTracks.reduce((sum, t) => sum + t.sizeBytes, 0);
+  // Compute approximate breakdown of what we know about. The browser only
+  // reports total IDB use, so we estimate the slices from user-known data.
+  const localBytes = userTracks.reduce((sum, t) => sum + t.sizeBytes, 0);
+  // Heuristic: ~6kB per liked track row + history row + cover-art entry. Not
+  // exact, but lets users see the relative weight of each slice.
+  const savedTracksBytes = likedIds.size * 6 * 1024;
+  const historyBytes = recentlyPlayed.length * 4 * 1024;
+  const coversBytes = (likedIds.size + recentlyPlayed.length) * 80 * 1024;
+  const knownBytes = localBytes + savedTracksBytes + historyBytes + coversBytes;
+  const cacheBytes = usage ? Math.max(0, usage.usageBytes - knownBytes) : 0;
+
+  const total = (usage?.usageBytes ?? 0) || knownBytes;
   const usedPercent = usage ? Math.min(100, (usage.usageBytes / usage.quotaBytes) * 100) : 0;
 
-  return (
-    <div className="px-4 md:px-8 py-6 max-w-xl">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
-      >
-        <div className="flex items-center gap-2 mb-1">
-          <h2
-            className="font-bold text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
-          >
-            Storage
-          </h2>
-          <HardDrive size={16} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-        </div>
-        <p
-          className="text-[var(--text-secondary)] mb-6"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: '1.5' }}
-        >
-          Local audio files are stored in your browser. Nothing leaves your device.
-        </p>
+  const onClearCache = useCallback(async () => {
+    setBusy(true);
+    try {
+      await clearCachedBlobs();
+      await refreshUsage();
+      setClearCacheConfirm(false);
+      pushToast({ message: 'Cache cleared', tone: 'info' });
+    } finally {
+      setBusy(false);
+    }
+  }, [clearCachedBlobs, pushToast, refreshUsage]);
 
-        {/* Total usage */}
-        {usage && (
-          <section aria-label="Storage usage" className="mb-8">
-            <h3
-              className="font-semibold text-[var(--text-secondary)] mb-3"
+  const onClearUploads = useCallback(async () => {
+    setBusy(true);
+    try {
+      await clearAllLocalFiles();
+      await refreshUsage();
+      setClearUploadsConfirm(false);
+      pushToast({ message: 'Local uploads deleted', tone: 'info' });
+    } finally {
+      setBusy(false);
+    }
+  }, [clearAllLocalFiles, pushToast, refreshUsage]);
+
+  const handleReset = useCallback(async () => {
+    setBusy(true);
+    try {
+      await clearCachedBlobs();
+      await clearAllLocalFiles();
+      await refreshUsage();
+      setResetConfirm(false);
+      pushToast({ message: 'Storage reset', tone: 'info' });
+    } finally {
+      setBusy(false);
+    }
+  }, [clearAllLocalFiles, clearCachedBlobs, pushToast, refreshUsage]);
+
+  return (
+    <SettingsPage
+      section="Storage"
+      title="Storage"
+      intro="Halftone keeps every plays, like, and uploaded file on this device. Here's what it weighs."
+    >
+      {/* Total used — magazine-scale headline */}
+      <SettingsSection kicker="Used" title="What's on disk">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 'clamp(36px, 6vw, 64px)',
+              lineHeight: 1,
+              letterSpacing: '-0.02em',
+              color: 'var(--ht-text)',
+            }}
+            aria-live="polite"
+          >
+            {formatBytes(total)}
+          </p>
+          {usage && (
+            <p
               style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
+                margin: 0,
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 11,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
+                color: 'var(--ht-text-muted)',
               }}
             >
-              Browser Storage
-            </h3>
+              of {formatBytes(usage.quotaBytes)} available ({usedPercent.toFixed(1)}%)
+            </p>
+          )}
+        </div>
 
-            <div
-              className="p-4 mb-4"
-              style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
+        {/* Stacked bar */}
+        <StackedBar
+          slices={[
+            {
+              id: 'saved',
+              label: 'Saved tracks',
+              bytes: savedTracksBytes,
+              color: 'var(--ht-risograph-orange)',
+            },
+            {
+              id: 'uploads',
+              label: 'Local uploads',
+              bytes: localBytes,
+              color: 'var(--ht-cobalt)',
+            },
+            { id: 'cache', label: 'Cache', bytes: cacheBytes, color: 'var(--ht-ochre)' },
+            { id: 'covers', label: 'Cover art', bytes: coversBytes, color: 'var(--ht-acid-lime)' },
+          ]}
+        />
+      </SettingsSection>
+
+      {/* Local uploads detail */}
+      <SettingsSection
+        kicker="Local uploads"
+        title="Files you brought in"
+        description="Tracks dragged into Halftone live entirely in your browser. Deleting them frees the most space."
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: 16,
+            padding: '14px 0',
+            borderBottom: '1px solid var(--ht-rule)',
+          }}
+        >
+          <div>
+            <p
+              style={{
+                margin: 0,
+                fontFamily: 'var(--ht-font-body)',
+                fontSize: 16,
+                color: 'var(--ht-text)',
+                fontWeight: 500,
+              }}
             >
-              <div className="flex items-baseline justify-between mb-2">
-                <span
-                  className="text-[var(--text-primary)] font-semibold"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '22px' }}
-                >
-                  {formatBytes(usage.usageBytes)}
-                </span>
-                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
-                  of {formatBytes(usage.quotaBytes)} available
-                </span>
-              </div>
-              {/* Usage bar — visual only, sr-only label on the paragraph below */}
-              <div
-                className="w-full h-2"
-                style={{ background: 'var(--border-strong)' }}
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full transition-all"
-                  style={{
-                    width: `${usedPercent}%`,
-                    background: usedPercent > 80 ? '#dc2626' : 'var(--ink)',
-                  }}
-                />
-              </div>
-              <p
-                className="ht-mono text-[var(--text-tertiary)] mt-1.5"
-                style={{ fontSize: '10px' }}
-              >
-                {usedPercent.toFixed(1)}% used
-              </p>
-            </div>
-          </section>
-        )}
-
-        {/* Local files breakdown */}
-        <section aria-label="Local audio files" className="mb-8">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-3"
+              {userTracks.length} {userTracks.length === 1 ? 'track' : 'tracks'} on this device
+            </p>
+            <p
+              style={{
+                margin: 0,
+                marginTop: 4,
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'var(--ht-text-muted)',
+              }}
+            >
+              Imported via the upload zone
+            </p>
+          </div>
+          <span
             style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 17,
+              color: 'var(--ht-text)',
             }}
           >
-            Local Audio Files
-          </h3>
+            {formatBytes(localBytes)}
+          </span>
+        </div>
 
-          <div
-            className="flex items-center justify-between py-3.5"
-            style={{ borderBottom: '1px solid var(--border)' }}
+        {userTracks.length > 0 && (
+          <ul
+            style={{
+              listStyle: 'none',
+              margin: 0,
+              padding: 0,
+            }}
           >
-            <div>
-              <p
-                className="font-medium text-[var(--text-primary)]"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-              >
-                Imported files
-              </p>
-              <p
-                className="text-[var(--text-tertiary)] mt-0.5"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
-              >
-                {userTracks.length} {userTracks.length === 1 ? 'track' : 'tracks'} ·{' '}
-                {formatBytes(totalLocalBytes)}
-              </p>
-            </div>
-          </div>
-
-          {/* Per-track size breakdown — show top 10 */}
-          {userTracks.length > 0 && (
-            <div className="mt-2">
-              {userTracks
-                .slice()
-                .sort((a, b) => b.sizeBytes - a.sizeBytes)
-                .slice(0, 10)
-                .map((track) => (
-                  <div
-                    key={track.id}
-                    className="flex items-center justify-between py-2"
-                    style={{ borderBottom: '1px solid var(--border)' }}
+            {userTracks
+              .slice()
+              .sort((a, b) => b.sizeBytes - a.sizeBytes)
+              .slice(0, 10)
+              .map((track) => (
+                <li
+                  key={track.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: '10px 0',
+                    borderBottom: '1px solid var(--ht-rule)',
+                  }}
+                >
+                  <span
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      fontFamily: 'var(--ht-font-body)',
+                      fontSize: 14,
+                      color: 'var(--ht-text)',
+                    }}
                   >
-                    <p
-                      className="text-[var(--text-primary)] truncate flex-1 mr-4"
-                      style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-                    >
-                      {track.title}
+                    <span style={{ fontWeight: 500 }}>{track.title}</span>
+                    {track.artist && (
                       <span
-                        className="text-[var(--text-tertiary)] ml-2"
-                        style={{ fontSize: '12px' }}
+                        style={{
+                          color: 'var(--ht-text-muted)',
+                          marginLeft: 8,
+                          fontFamily: 'var(--ht-font-mono)',
+                          fontSize: 11,
+                        }}
                       >
                         {track.artist}
                       </span>
-                    </p>
-                    <span
-                      className="ht-mono text-[var(--text-tertiary)] flex-shrink-0"
-                      style={{ fontSize: '11px' }}
-                    >
-                      {formatBytes(track.sizeBytes)}
-                    </span>
-                  </div>
-                ))}
-              {userTracks.length > 10 && (
-                <p
-                  className="ht-mono text-[var(--text-tertiary)] py-2"
-                  style={{ fontSize: '10px' }}
-                >
-                  + {userTracks.length - 10} more
-                </p>
-              )}
-            </div>
-          )}
-        </section>
+                    )}
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: 'var(--ht-font-mono)',
+                      fontSize: 12,
+                      color: 'var(--ht-text-muted)',
+                    }}
+                  >
+                    {formatBytes(track.sizeBytes)}
+                  </span>
+                </li>
+              ))}
+            {userTracks.length > 10 && (
+              <li
+                style={{
+                  padding: '10px 0',
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 11,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--ht-text-muted)',
+                }}
+              >
+                + {userTracks.length - 10} more not shown
+              </li>
+            )}
+          </ul>
+        )}
+      </SettingsSection>
 
-        {/* Actions */}
-        <section aria-label="Storage actions" className="space-y-3">
-          <h3
-            className="font-semibold text-[var(--text-secondary)] mb-3"
+      {/* Actions */}
+      <SettingsSection
+        kicker="Actions"
+        title="What to free"
+        description="Cache rebuilds itself. Local uploads do not — once gone, you'll need to re-import the files."
+      >
+        {clearCacheConfirm ? (
+          <ConfirmInline
+            question="Clear cached audio data?"
+            hint="Track metadata and covers stay. You'll need to re-buffer streams next time you play them."
+            confirmLabel="Clear cache"
+            onConfirm={onClearCache}
+            onCancel={() => setClearCacheConfirm(false)}
+            busy={busy}
+          />
+        ) : (
+          <ActionButton variant="ghost" onClick={() => setClearCacheConfirm(true)}>
+            Clear cache
+          </ActionButton>
+        )}
+
+        {clearUploadsConfirm ? (
+          <ConfirmInline
+            question={`Delete all ${userTracks.length} local uploads?`}
+            hint="This removes both the file blobs and their metadata. There is no undo."
+            confirmLabel="Delete uploads"
+            onConfirm={onClearUploads}
+            onCancel={() => setClearUploadsConfirm(false)}
+            busy={busy}
+            danger
+          />
+        ) : (
+          <ActionButton
+            variant="danger"
+            disabled={userTracks.length === 0}
+            onClick={() => setClearUploadsConfirm(true)}
+            icon={<Trash2 size={14} aria-hidden="true" />}
+          >
+            Clear all local uploads
+          </ActionButton>
+        )}
+      </SettingsSection>
+
+      {/* Reset */}
+      {resetConfirm ? (
+        <div style={{ marginTop: 32 }}>
+          <ConfirmInline
+            question="Reset storage — clear cache and uploads?"
+            hint="Both slices are wiped. Saved tracks and history stay intact."
+            confirmLabel="Reset storage"
+            onConfirm={handleReset}
+            onCancel={() => setResetConfirm(false)}
+            busy={busy}
+            danger
+          />
+        </div>
+      ) : (
+        <ResetSection label="Reset storage" onReset={() => setResetConfirm(true)} />
+      )}
+    </SettingsPage>
+  );
+}
+
+interface Slice {
+  id: string;
+  label: string;
+  bytes: number;
+  color: string;
+}
+
+function StackedBar({ slices }: { slices: Slice[] }) {
+  const totalBytes = slices.reduce((sum, s) => sum + s.bytes, 0) || 1;
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div
+        role="img"
+        aria-label="Storage breakdown"
+        style={{
+          width: '100%',
+          height: 26,
+          background: 'var(--ht-surface-sunk)',
+          border: '1px solid var(--ht-rule)',
+          display: 'flex',
+          overflow: 'hidden',
+        }}
+      >
+        {slices.map((slice, idx) => {
+          const pct = (slice.bytes / totalBytes) * 100;
+          if (pct <= 0) return null;
+          return (
+            <div
+              key={slice.id}
+              aria-hidden="true"
+              style={{
+                width: `${pct}%`,
+                height: '100%',
+                background: slice.color,
+                borderRight: idx < slices.length - 1 ? '1px solid var(--ht-surface)' : 'none',
+                transition: 'width var(--ht-dur-standard) var(--ht-ease-poster)',
+              }}
+            />
+          );
+        })}
+      </div>
+      <ul
+        style={{
+          listStyle: 'none',
+          padding: 0,
+          margin: '14px 0 0',
+          display: 'grid',
+          gap: 12,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+        }}
+      >
+        {slices.map((slice) => (
+          <li
+            key={slice.id}
             style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
             }}
           >
-            Actions
-          </h3>
-
-          {/* Clear cached blobs */}
-          {showClearBlobsConfirm ? (
-            <div
-              className="p-4"
-              style={{ background: 'var(--bg-inset)', border: '1px solid var(--border-strong)' }}
-            >
-              <p
-                className="font-medium text-[var(--text-primary)] mb-1"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-              >
-                Clear cached audio data?
-              </p>
-              <p
-                className="text-[var(--text-secondary)] mb-3"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
-              >
-                Track names and covers are kept. You'll need to re-import files to play them again.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowClearBlobsConfirm(false)}
-                  className="px-3 py-2"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    border: '1px solid var(--border-strong)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isClearing}
-                  onClick={async () => {
-                    setIsClearing(true);
-                    await clearCachedBlobs();
-                    setIsClearing(false);
-                    setShowClearBlobsConfirm(false);
-                    await refreshUsage();
-                    pushToast({ message: 'Cached audio cleared', tone: 'info' });
-                  }}
-                  className="px-3 py-2 font-semibold"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    background: 'var(--ink)',
-                    color: 'var(--paper)',
-                    opacity: isClearing ? 0.6 : 1,
-                  }}
-                >
-                  {isClearing ? 'Clearing…' : 'Clear blobs'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowClearBlobsConfirm(true)}
-              disabled={userTracks.length === 0}
-              className="flex items-center gap-2 px-4 py-2.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            <span
+              aria-hidden="true"
               style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '13px',
-                fontWeight: 500,
-                border: '1px solid var(--border-strong)',
-                color: 'var(--text-primary)',
+                width: 12,
+                height: 12,
+                background: slice.color,
+                flexShrink: 0,
               }}
-            >
-              <HardDrive size={14} aria-hidden="true" />
-              Clear cached blobs (keep metadata)
-            </button>
-          )}
-
-          {/* Delete all local files */}
-          {showDeleteAllConfirm ? (
-            <div
-              className="p-4 mt-3"
-              style={{ background: 'var(--bg-inset)', border: '1px solid #dc2626' }}
-            >
+            />
+            <div style={{ minWidth: 0 }}>
               <p
-                className="font-medium text-[var(--text-primary)] mb-1"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                style={{
+                  margin: 0,
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 10,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--ht-text-muted)',
+                }}
               >
-                Delete all local files?
+                {slice.label}
               </p>
               <p
-                className="text-[var(--text-secondary)] mb-3"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
+                style={{
+                  margin: 0,
+                  marginTop: 2,
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 14,
+                  color: 'var(--ht-text)',
+                }}
               >
-                All {userTracks.length} imported {userTracks.length === 1 ? 'track' : 'tracks'} and
-                their audio data will be permanently removed. This cannot be undone.
+                {formatBytes(slice.bytes)}
               </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteAllConfirm(false)}
-                  className="px-3 py-2"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    border: '1px solid var(--border-strong)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isClearing}
-                  onClick={async () => {
-                    setIsClearing(true);
-                    await clearAllLocalFiles();
-                    setIsClearing(false);
-                    setShowDeleteAllConfirm(false);
-                    await refreshUsage();
-                    pushToast({ message: 'All local files deleted', tone: 'info' });
-                  }}
-                  className="px-3 py-2 font-semibold text-white"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '12px',
-                    background: '#dc2626',
-                    opacity: isClearing ? 0.6 : 1,
-                  }}
-                  aria-label="Confirm delete all local files"
-                >
-                  {isClearing ? 'Deleting…' : 'Delete all files'}
-                </button>
-              </div>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowDeleteAllConfirm(true)}
-              disabled={userTracks.length === 0}
-              className="flex items-center gap-2 px-4 py-2.5 text-[#dc2626] hover:bg-[var(--bg-inset)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '13px',
-                fontWeight: 500,
-                border: '1px solid #dc2626',
-              }}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              Delete all local files
-            </button>
-          )}
-        </section>
-      </motion.div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

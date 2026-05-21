@@ -1,327 +1,430 @@
 /**
- * Settings › Music Sources — /settings/sources
- * Connect Apple Music, Spotify (read-only), Subsonic.
- * Onboarding-grade connect flows for each source.
+ * Settings › Sources — /settings/sources
+ *
+ * HALFTONE_SPEC.md §4.10: editorial grouping of catalog providers, live
+ * music, lyrics, AI. Always-on sources show a green pill; togglable ones
+ * use the paper-on-ink toggle; credentialed ones show input fields with a
+ * "Get one" link. The Owl Alpha key is never displayed.
  */
 
-import { motion } from 'framer-motion';
-import { Check, ChevronRight, ExternalLink, Music, Server, Wifi } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Apple, ExternalLink, Github, Music, Radio, Server } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActionButton,
+  ConfirmInline,
+  Input,
+  ResetSection,
+  SettingsPage,
+  SettingsSection,
+  StatusPill,
+  Toggle,
+} from '../../components/settings/EditorialSettings';
 import { useUIStore } from '../../stores/uiStore';
 
-interface Source {
-  id: string;
-  name: string;
-  description: string;
-  icon: typeof Music;
-  accent: string;
-  connected: boolean;
-  badge?: string;
+const STORAGE_KEYS = {
+  appleMusicEnabled: 'halftone:sources:apple-music',
+  appleMusicToken: 'halftone:sources:apple-dev-token',
+  subsonicEnabled: 'halftone:sources:subsonic',
+  subsonicUrl: 'halftone:sources:subsonic-url',
+  subsonicUser: 'halftone:sources:subsonic-user',
+  subsonicPass: 'halftone:sources:subsonic-pass',
+  bandsintownAppId: 'halftone:sources:bandsintown-id',
+  lastfmKey: 'halftone:sources:lastfm-key',
+};
+
+function readBool(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    return v === 'true';
+  } catch {
+    return fallback;
+  }
 }
 
-const SOURCES: Source[] = [
-  {
-    id: 'apple-music',
-    name: 'Apple Music',
-    description: 'Stream your full Apple Music library and playlists.',
-    icon: Music,
-    accent: '#FF4D2E',
-    connected: false,
-  },
-  {
-    id: 'spotify',
-    name: 'Spotify',
-    description: 'Read-only access — browse and import your Spotify library.',
-    icon: Music,
-    accent: '#1DB954',
-    connected: true,
-    badge: 'Read-only',
-  },
-  {
-    id: 'subsonic',
-    name: 'Subsonic / Navidrome',
-    description: 'Connect your self-hosted music server.',
-    icon: Server,
-    accent: '#1E3FFF',
-    connected: false,
-  },
-  {
-    id: 'local',
-    name: 'Local Files',
-    description: 'Import music from your device storage.',
-    icon: Wifi,
-    accent: '#3B0F4A',
-    connected: false,
-    badge: 'Phase 2',
-  },
-];
+function readString(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
 
-function SourceRow({
-  source,
-  onConnect,
-}: {
-  source: Source;
-  onConnect: (source: Source) => void;
-}) {
-  const [hovering, setHovering] = useState(false);
-  const Icon = source.icon;
+function writeBool(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? 'true' : 'false');
+  } catch {
+    // ignore
+  }
+}
 
-  return (
-    <button
-      type="button"
-      onClick={() => onConnect(source)}
-      className="w-full flex items-center gap-4 px-0 py-4 text-left group transition-colors hover:bg-[var(--bg-inset)] -mx-4 px-4"
-      style={{ borderBottom: '1px solid var(--border)' }}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
-      aria-label={source.connected ? `Manage ${source.name} connection` : `Connect ${source.name}`}
-    >
-      <div
-        className="w-10 h-10 flex items-center justify-center flex-shrink-0"
-        style={{ background: source.accent }}
-        aria-hidden="true"
-      >
-        <Icon size={16} color="#F4EFE6" />
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span
-            className="font-medium text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-          >
-            {source.name}
-          </span>
-          {source.badge && (
-            <span
-              className="px-1.5 py-0.5"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '9px',
-                background: 'var(--border)',
-                color: 'var(--text-secondary)',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {source.badge}
-            </span>
-          )}
-        </div>
-        <p
-          className="text-[var(--text-tertiary)] mt-0.5"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '12px' }}
-        >
-          {source.description}
-        </p>
-      </div>
-
-      {source.connected ? (
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div
-            className="w-4 h-4 flex items-center justify-center"
-            style={{ background: '#16a34a' }}
-            aria-label="Connected"
-          >
-            <Check size={10} color="white" />
-          </div>
-          <span
-            className="text-[var(--text-tertiary)]"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-          >
-            Connected
-          </span>
-          {hovering && (
-            <ChevronRight size={12} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-          )}
-        </div>
-      ) : (
-        <div
-          className="flex-shrink-0 px-3 py-1.5 transition-colors"
-          style={{
-            fontFamily: 'var(--font-body)',
-            fontSize: '12px',
-            fontWeight: 600,
-            background: 'var(--ink)',
-            color: 'var(--paper)',
-          }}
-        >
-          Connect
-        </div>
-      )}
-    </button>
-  );
+function writeString(key: string, value: string): void {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
 }
 
 export default function SourcesSettingsRoute() {
   const pushToast = useUIStore((s) => s.pushToast);
 
-  // YouTube fallback toggle — persisted to localStorage so it survives page reloads.
-  const [ytEnabled, setYtEnabled] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem('halftone-yt-fallback');
-      return stored === null ? true : stored === 'true';
-    } catch {
-      return true;
-    }
-  });
+  // Always-on providers: just shown with ACTIVE pills.
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('halftone-yt-fallback', ytEnabled ? 'true' : 'false');
-    } catch {
-      // ignore
-    }
-  }, [ytEnabled]);
+  // Apple Music (paid + optional, needs developer token)
+  const [appleEnabled, setAppleEnabled] = useState(() =>
+    readBool(STORAGE_KEYS.appleMusicEnabled, false),
+  );
+  const [appleToken, setAppleToken] = useState(() => readString(STORAGE_KEYS.appleMusicToken));
 
-  function handleConnect(source: Source) {
-    if (source.connected) {
-      pushToast({
-        message: `${source.name} connected`,
-        description: 'Settings for this source coming soon',
-        tone: 'info',
-      });
-    } else if (source.badge === 'Phase 2') {
-      pushToast({
-        message: `${source.name}`,
-        description: 'Local file import is coming in Phase 2',
-        tone: 'info',
-      });
-    } else {
-      pushToast({
-        message: `Connect ${source.name}`,
-        description: "OAuth flow coming soon — we're building it now",
-        tone: 'info',
-      });
-    }
-  }
+  // Subsonic / Navidrome
+  const [subsonicEnabled, setSubsonicEnabled] = useState(() =>
+    readBool(STORAGE_KEYS.subsonicEnabled, false),
+  );
+  const [subsonicUrl, setSubsonicUrl] = useState(() => readString(STORAGE_KEYS.subsonicUrl));
+  const [subsonicUser, setSubsonicUser] = useState(() => readString(STORAGE_KEYS.subsonicUser));
+  const [subsonicPass, setSubsonicPass] = useState(() => readString(STORAGE_KEYS.subsonicPass));
+
+  // Bandsintown
+  const [bandsintownId, setBandsintownId] = useState(() =>
+    readString(STORAGE_KEYS.bandsintownAppId),
+  );
+
+  // Last.fm
+  const [lastfmKey, setLastfmKey] = useState(() => readString(STORAGE_KEYS.lastfmKey));
+
+  const [resetConfirm, setResetConfirm] = useState(false);
+
+  useEffect(() => writeBool(STORAGE_KEYS.appleMusicEnabled, appleEnabled), [appleEnabled]);
+  useEffect(() => writeString(STORAGE_KEYS.appleMusicToken, appleToken), [appleToken]);
+  useEffect(() => writeBool(STORAGE_KEYS.subsonicEnabled, subsonicEnabled), [subsonicEnabled]);
+  useEffect(() => writeString(STORAGE_KEYS.subsonicUrl, subsonicUrl), [subsonicUrl]);
+  useEffect(() => writeString(STORAGE_KEYS.subsonicUser, subsonicUser), [subsonicUser]);
+  useEffect(() => writeString(STORAGE_KEYS.subsonicPass, subsonicPass), [subsonicPass]);
+  useEffect(() => writeString(STORAGE_KEYS.bandsintownAppId, bandsintownId), [bandsintownId]);
+  useEffect(() => writeString(STORAGE_KEYS.lastfmKey, lastfmKey), [lastfmKey]);
+
+  const handleReset = useCallback(() => {
+    setAppleEnabled(false);
+    setAppleToken('');
+    setSubsonicEnabled(false);
+    setSubsonicUrl('');
+    setSubsonicUser('');
+    setSubsonicPass('');
+    setBandsintownId('');
+    setLastfmKey('');
+    setResetConfirm(false);
+    pushToast({ message: 'Sources reset', description: 'Connections cleared.', tone: 'info' });
+  }, [pushToast]);
 
   return (
-    <div className="px-4 md:px-8 py-6 max-w-xl">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
+    <SettingsPage
+      section="Sources"
+      title="Sources"
+      intro="Halftone unifies every catalog into one search. The free floor is always on; the paid services are yours to plug in."
+    >
+      {/* Catalog providers */}
+      <SettingsSection
+        kicker="Catalog providers"
+        title="What plays"
+        description="The free catalog covers most of what you'll listen to. Paid sources extend the floor."
       >
-        <h2
-          className="font-bold text-[var(--text-primary)] mb-1"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
-        >
-          Music Sources
-        </h2>
-        <p
-          className="text-[var(--text-secondary)] mb-6"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '13px', lineHeight: '1.5' }}
-        >
-          Connect your music services. Halftone unifies everything into one catalog.
-        </p>
+        <ProviderRow
+          icon={<Github size={18} aria-hidden="true" />}
+          name="Internet Archive"
+          caption="78s, live tapes, public-domain ambient. Always on."
+          pill={<StatusPill label="Active" tone="active" />}
+        />
+        <ProviderRow
+          icon={<Music size={18} aria-hidden="true" />}
+          name="YouTube"
+          caption="Every song ever recorded. Official IFrame player, no extraction."
+          pill={<StatusPill label="Active" tone="active" />}
+        />
+        <ProviderRow
+          icon={<Radio size={18} aria-hidden="true" />}
+          name="Jamendo"
+          caption="Independent artists, CC-licensed catalog."
+          pill={<StatusPill label="Active" tone="active" />}
+        />
 
-        <div>
-          {SOURCES.map((source) => (
-            <SourceRow key={source.id} source={source} onConnect={handleConnect} />
-          ))}
-        </div>
-
-        <div
-          className="mt-8 p-4"
-          style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-        >
-          <p
-            className="font-medium text-[var(--text-primary)] mb-1"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-          >
-            Internet Radio
-          </p>
-          <p
-            className="text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
-          >
-            SomaFM, Radionomy, and other stations are available as a discovery surface. They don't
-            require connection — just start exploring.
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              pushToast({
-                message: 'Radio stations',
-                description: 'Browse SomaFM and more from the Search page',
-                tone: 'info',
-              })
-            }
-            className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
-          >
-            <ExternalLink size={11} aria-hidden="true" />
-            Browse stations
-          </button>
-        </div>
-
-        {/* YouTube fallback toggle */}
-        <div
-          className="mt-4 p-4"
-          style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <p
-                  className="font-medium text-[var(--text-primary)]"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-                >
-                  YouTube Fallback
-                </p>
-                <span
-                  className="px-1.5 py-0.5"
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '9px',
-                    background: ytEnabled ? '#FF000015' : 'var(--border)',
-                    color: ytEnabled ? '#FF4444' : 'var(--text-secondary)',
-                    border: `1px solid ${ytEnabled ? '#FF444440' : 'transparent'}`,
-                    letterSpacing: '0.04em',
-                  }}
-                >
-                  {ytEnabled ? 'ON' : 'OFF'}
-                </span>
-              </div>
-              <p
-                className="text-[var(--text-secondary)]"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
+        <Toggle
+          label="Apple Music"
+          whatThisDoes="Stream lossless from your Apple Music subscription"
+          checked={appleEnabled && !!appleToken}
+          onChange={(v) => setAppleEnabled(v)}
+        />
+        {appleEnabled && (
+          <Input
+            label="Developer token"
+            whatThisDoes="Required for Apple Music · expires every 6 months"
+            value={appleToken}
+            onChange={setAppleToken}
+            placeholder="eyJhbGciOi…"
+            type="password"
+            helper={
+              <a
+                href="https://developer.apple.com/account/resources/authkeys/list"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  color: 'var(--ht-text-muted)',
+                  textDecoration: 'underline',
+                  textUnderlineOffset: 2,
+                }}
               >
-                When enabled, search results include YouTube videos so you can play any song. Audio
-                plays via the official YouTube embedded player — no audio is extracted. The
-                visualizer uses simulated motion for YouTube tracks.
-              </p>
-            </div>
-            {/* Toggle */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={ytEnabled}
-              onClick={() => setYtEnabled((v) => !v)}
-              className="flex-shrink-0 mt-0.5 relative"
-              style={{ width: 36, height: 20 }}
-              aria-label="Enable YouTube fallback"
+                Get one
+              </a>
+            }
+          />
+        )}
+        {appleEnabled && !appleToken && (
+          <p
+            style={{
+              margin: 0,
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 10,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--ht-ochre)',
+            }}
+          >
+            Requires Apple developer token
+          </p>
+        )}
+
+        <Toggle
+          label="Subsonic / Navidrome"
+          whatThisDoes="Connect a self-hosted music server"
+          checked={subsonicEnabled}
+          onChange={setSubsonicEnabled}
+        />
+        {subsonicEnabled && (
+          <>
+            <Input
+              label="Server URL"
+              whatThisDoes="https or http URL where Navidrome is reachable"
+              value={subsonicUrl}
+              onChange={setSubsonicUrl}
+              placeholder="https://music.example.com"
+              type="url"
+            />
+            <Input
+              label="Username"
+              whatThisDoes="Account on the Subsonic-compatible server"
+              value={subsonicUser}
+              onChange={setSubsonicUser}
+              placeholder="halftone"
+            />
+            <Input
+              label="Password"
+              whatThisDoes="Sent via salted MD5 per Subsonic API"
+              value={subsonicPass}
+              onChange={setSubsonicPass}
+              type="password"
+              placeholder="••••••••"
+            />
+          </>
+        )}
+      </SettingsSection>
+
+      {/* Live music */}
+      <SettingsSection
+        kicker="Live music"
+        title="What's playing tonight"
+        description="Halftone matches the artists you listen to against tour announcements."
+      >
+        <Input
+          label="Bandsintown app id"
+          whatThisDoes="Lights up the Concerts page near-you matches"
+          value={bandsintownId}
+          onChange={setBandsintownId}
+          placeholder="halftone"
+          helper={
+            <a
+              href="https://www.artists.bandsintown.com/support/api-installation"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: 'var(--ht-text-muted)',
+                textDecoration: 'underline',
+                textUnderlineOffset: 2,
+              }}
             >
-              <span
-                className="absolute inset-0 transition-colors"
-                style={{
-                  background: ytEnabled ? '#FF4444' : 'var(--border-strong)',
-                }}
-              />
-              <span
-                className="absolute top-[3px] transition-transform"
-                style={{
-                  width: 14,
-                  height: 14,
-                  background: 'var(--paper)',
-                  left: ytEnabled ? 19 : 3,
-                  transition: 'left 0.15s ease',
-                }}
-              />
-            </button>
-          </div>
+              Get one — it's free
+            </a>
+          }
+        />
+      </SettingsSection>
+
+      {/* Lyrics */}
+      <SettingsSection
+        kicker="Lyrics"
+        title="Words on the page"
+        description="LRCLIB powers the synced lyrics shown on Now Playing. Always free, never throttled."
+      >
+        <ProviderRow
+          icon={<Music size={18} aria-hidden="true" />}
+          name="LRCLIB"
+          caption="Community-edited synced lyrics database."
+          pill={<StatusPill label="Active" tone="active" />}
+        />
+      </SettingsSection>
+
+      {/* AI */}
+      <SettingsSection
+        kicker="AI"
+        title="Who steers the DJ"
+        description="OpenRouter Owl Alpha runs every model call. The key lives on the server — Halftone never reveals it client-side."
+      >
+        <ProviderRow
+          icon={<Apple size={18} aria-hidden="true" />}
+          name="Owl Alpha · OpenRouter"
+          caption="Free streaming model. Used for DJ chat, search rewrites, and explanations."
+          pill={<StatusPill label="Active" tone="active" />}
+        />
+      </SettingsSection>
+
+      {/* Scrobbling */}
+      <SettingsSection
+        kicker="Scrobbling"
+        title="Where listens go"
+        description="Optional Last.fm scrobble. Halftone never sells your data; this is a one-way send only."
+      >
+        <Input
+          label="Last.fm API key"
+          whatThisDoes="Scrobble plays to your Last.fm profile"
+          value={lastfmKey}
+          onChange={setLastfmKey}
+          placeholder="(blank to skip)"
+          type="password"
+          helper={
+            <a
+              href="https://www.last.fm/api/account/create"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: 'var(--ht-text-muted)',
+                textDecoration: 'underline',
+                textUnderlineOffset: 2,
+              }}
+            >
+              Create one
+            </a>
+          }
+        />
+      </SettingsSection>
+
+      {/* Reset */}
+      {resetConfirm ? (
+        <div style={{ marginTop: 32 }}>
+          <ConfirmInline
+            question="Reset all source connections?"
+            hint="Forgets every URL, token, and credential on this device."
+            confirmLabel="Reset"
+            onConfirm={handleReset}
+            onCancel={() => setResetConfirm(false)}
+            danger
+          />
         </div>
-      </motion.div>
+      ) : (
+        <ResetSection label="Reset sources" onReset={() => setResetConfirm(true)} />
+      )}
+    </SettingsPage>
+  );
+}
+
+// Always-on provider row (no toggle). Editorial rule between rows.
+function ProviderRow({
+  icon,
+  name,
+  caption,
+  pill,
+  external,
+}: {
+  icon: React.ReactNode;
+  name: string;
+  caption: string;
+  pill?: React.ReactNode;
+  external?: { href: string; label: string };
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 18,
+        padding: '14px 0',
+        borderBottom: '1px solid var(--ht-rule)',
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 40,
+          height: 40,
+          background: 'var(--ht-surface-sunk)',
+          color: 'var(--ht-text)',
+          flexShrink: 0,
+          border: '1px solid var(--ht-rule)',
+        }}
+      >
+        {icon}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p
+          style={{
+            fontFamily: 'var(--ht-font-body)',
+            fontSize: 16,
+            color: 'var(--ht-text)',
+            margin: 0,
+            fontWeight: 500,
+            lineHeight: 1.2,
+          }}
+        >
+          {name}
+        </p>
+        <p
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 10,
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            color: 'var(--ht-text-muted)',
+            margin: 0,
+            marginTop: 4,
+          }}
+        >
+          {caption}
+        </p>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{pill}</div>
+      {external && (
+        <a
+          href={external.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${external.label} (opens in new tab)`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            color: 'var(--ht-text-muted)',
+            textDecoration: 'none',
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 11,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+          }}
+        >
+          <ExternalLink size={12} aria-hidden="true" />
+          {external.label}
+        </a>
+      )}
     </div>
   );
 }
