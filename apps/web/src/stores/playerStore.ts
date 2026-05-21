@@ -1,3 +1,4 @@
+import { AudioGraph } from '@halftone/audio';
 import type {
   EQBand,
   EQSettings,
@@ -8,7 +9,6 @@ import type {
   Station,
   VisualizerMode,
 } from '@halftone/state';
-import { AudioGraph } from '@halftone/audio';
 import { Howl, Howler } from 'howler';
 // src/stores/playerStore.ts
 import { create } from 'zustand';
@@ -687,7 +687,11 @@ export const usePlayerStore = create<PlayerStore>()(
             // Rewire: source → eqChain → gain → analyser → destination.
             // attachMediaElement already wired source → analyser → destination;
             // we need to insert the EQ/gain chain between source and analyser.
-            try { source.disconnect(graph.analyser); } catch { /* already disconnected */ }
+            try {
+              source.disconnect(graph.analyser);
+            } catch {
+              /* already disconnected */
+            }
           } catch {
             // Cross-origin stream or already connected — fall back gracefully.
             return;

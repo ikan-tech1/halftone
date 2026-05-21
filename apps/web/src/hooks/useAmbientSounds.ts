@@ -1,5 +1,5 @@
-import type { AmbientSoundType } from '@halftone/state';
 import { AudioGraph } from '@halftone/audio';
+import type { AmbientSoundType } from '@halftone/state';
 import { useEffect, useRef } from 'react';
 import { AMBIENT_TYPES, useAmbientStore } from '../stores/ambientStore';
 
