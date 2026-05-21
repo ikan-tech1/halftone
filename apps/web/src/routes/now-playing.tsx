@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { VisualizerCanvas } from '../components/visualizer/VisualizerCanvas';
+import { IdleAmbientCanvas } from '../components/visualizer/IdleAmbientCanvas';
 import { useLibraryStore } from '../stores/libraryStore';
 import { usePlayerStore } from '../stores/playerStore';
 import { useUIStore } from '../stores/uiStore';
@@ -155,17 +155,46 @@ export default function NowPlayingRoute() {
   }, [djInput]);
 
   if (!station) {
+    // Per DESIGN_MANIFESTO §6.B ("Paused"), idle is a designed surface —
+    // not an error state. We mount IdleAmbientCanvas behind the still-life
+    // copy so the field paints from frame 1 even with no audio source
+    // connected (this is the Gate-4 requirement: pixels exist before any
+    // station is selected).
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg)]">
-        <div className="text-center">
-          <p className="ht-display font-bold text-[var(--text-tertiary)] text-xl">
-            Paused. The needle's up.
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center"
+        style={{ background: 'var(--bg)' }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Now playing — paused"
+      >
+        <div
+          className="absolute inset-0 opacity-80 pointer-events-none"
+          aria-hidden="true"
+          data-scene="idle-ambient"
+        >
+          <IdleAmbientCanvas className="w-full h-full" />
+        </div>
+        <div className="relative z-10 text-center px-6">
+          <p
+            className="font-display italic text-[var(--ht-text)]"
+            style={{ fontSize: 'clamp(40px, 6vw, 72px)', letterSpacing: '-0.02em' }}
+          >
+            Paused. The room is still.
           </p>
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="mt-4 ht-btn-ghost px-4 py-2"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
+            className="mt-6 inline-flex items-center px-4 py-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 'var(--ht-size-micro)',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              border: '1px solid var(--ht-rule-strong)',
+              color: 'var(--ht-text-muted)',
+              background: 'transparent',
+            }}
           >
             Back
           </button>
@@ -212,18 +241,26 @@ export default function NowPlayingRoute() {
 
       {/* Layer 1: Visualizer (hero motion — VISION ethos #2)
        *
-       * HALFTONE-FIX2-IDLE-AMBIENT: when the user is listening but not
-       * interacting, this surface should become the generative idle field
-       * described in DESIGN_MANIFESTO §6 (Three.js / OGL fragment shader
-       * keyed to track features + time-of-day + seasonal evolution).
-       * Today we ship the existing VisualizerCanvas as a placeholder; the
-       * idle ambient shader is its own task wave per the fix-agent brief.
+       * HALFTONE-FIX2-IDLE-AMBIENT: the idle ambient field per
+       * DESIGN_MANIFESTO §6. We mount the @halftone/visualizer
+       * ShaderSceneEngine, which defaults to `idle-ambient` and paints
+       * a slow drifting Perlin-noise + halftone-dot field from frame 1
+       * even without an audio source. When audio energy crosses the
+       * IDLE_ENERGY_THRESHOLD, the engine crossfades to the user's
+       * active scene; when energy returns to zero it crossfades back.
+       *
+       * Mounted at all times (not gated by `panel === 'none'`) so the
+       * surface keeps painting behind the foreground panels. The
+       * `data-testid="idle-ambient-canvas"` attribute is the hook the
+       * Playwright Gate-4 spec asserts against.
        */}
-      {panel === 'none' && (
-        <div className="absolute inset-0 opacity-70 pointer-events-none" aria-hidden="true">
-          <VisualizerCanvas />
-        </div>
-      )}
+      <div
+        className="absolute inset-0 opacity-70 pointer-events-none"
+        aria-hidden="true"
+        data-scene="idle-ambient"
+      >
+        <IdleAmbientCanvas artworkUrl={artworkUrl} className="w-full h-full" />
+      </div>
 
       {/* Layer 2: Foreground UI — uses the PosterPeel primitive from
           @halftone/ui/motion so the signature mini-player → Now Playing
