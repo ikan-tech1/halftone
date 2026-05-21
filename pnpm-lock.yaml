@@ -60,6 +60,18 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@expo-google-fonts/inter':
+        specifier: ^0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/jetbrains-mono':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/playfair-display':
+        specifier: ^0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/space-grotesk':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@halftone/ai':
         specifier: workspace:*
         version: link:../../packages/ai
@@ -123,6 +135,9 @@ importers:
       expo-secure-store:
         specifier: ~14.0.0
         version: 14.0.1(expo@53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0))
+      expo-speech:
+        specifier: ^55.0.14
+        version: 55.0.14(expo@53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0))
       expo-sqlite:
         specifier: ~15.0.0
         version: 15.0.6(expo@53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0)
@@ -2093,6 +2108,18 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@expo-google-fonts/inter@0.4.2':
+    resolution: {integrity: sha512-syfiImMaDmq7cFi0of+waE2M4uSCyd16zgyWxdPOY7fN2VBmSLKEzkfbZgeOjJq61kSqPBNNtXjggiQiSD6gMQ==}
+
+  '@expo-google-fonts/jetbrains-mono@0.4.1':
+    resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
+
+  '@expo-google-fonts/playfair-display@0.4.2':
+    resolution: {integrity: sha512-mWhBV59RUjSS3aYpytUb7UyHHTnXcHh7epAn7gq+M4XAEh5PuMKUrP8eiUfkJLb6UwHZCi7EhQpUzxHu5OL96w==}
+
+  '@expo-google-fonts/space-grotesk@0.4.1':
+    resolution: {integrity: sha512-ZVQYw4Ok/pgcSJiufP8oRZE3AVxS9xtmKEUfsurbHkHNdMc/GA1gDXP9G4Cr7KL4KqSc0haexR2TuMigotCn4Q==}
 
   '@expo/cli@0.24.24':
     resolution: {integrity: sha512-XybHfF2QNPJNnHoUKHcG796iEkX5126UuTAs6MSpZuvZRRQRj/sGCLX+driCOVHbDOpcCOusMuHrhxHbtTApyg==}
@@ -5464,6 +5491,11 @@ packages:
 
   expo-secure-store@14.0.1:
     resolution: {integrity: sha512-QUS+j4+UG4jRQalgnpmTvvrFnMVLqPiUZRzYPnG3+JrZ5kwVW2w6YS3WWerPoR7C6g3y/a2htRxRSylsDs+TaQ==}
+    peerDependencies:
+      expo: '*'
+
+  expo-speech@55.0.14:
+    resolution: {integrity: sha512-135FKZt1KZ9uCZdKjXQBbXyU5RHssYv+4Xxxy1wkENBHvgmnNTMOKRj+drXPmkCqsJWIVNTY6PmksUwjw2PcSQ==}
     peerDependencies:
       expo: '*'
 
@@ -9603,6 +9635,14 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
+  '@expo-google-fonts/inter@0.4.2': {}
+
+  '@expo-google-fonts/jetbrains-mono@0.4.1': {}
+
+  '@expo-google-fonts/playfair-display@0.4.2': {}
+
+  '@expo-google-fonts/space-grotesk@0.4.1': {}
+
   '@expo/cli@0.24.24':
     dependencies:
       '@0no-co/graphql.web': 1.2.0
@@ -13346,6 +13386,10 @@ snapshots:
       - supports-color
 
   expo-secure-store@14.0.1(expo@53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0)):
+    dependencies:
+      expo: 53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0)
+
+  expo-speech@55.0.14(expo@53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0)):
     dependencies:
       expo: 53.0.27(@babel/core@7.29.0)(@expo/metro-runtime@4.0.1(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0)))(react-native@0.79.1(@babel/core@7.29.0)(@types/react@19.2.15)(react@19.0.0))(react@19.0.0)
 
