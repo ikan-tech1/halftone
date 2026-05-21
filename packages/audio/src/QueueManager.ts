@@ -16,6 +16,7 @@
 
 import { AudioGraph } from './AudioGraph.ts';
 import { crossfade, cutTo } from './Crossfade.ts';
+import { MusicKitNotImplementedError } from './errors.ts';
 import type { ProviderAdapter, TrackRef } from './ProviderAdapters/index.ts';
 import { applyReplayGain } from './ReplayGain.ts';
 
@@ -322,9 +323,12 @@ export class QueueManager {
     }
   }
 
-  private async _playMusicKit(_track: TrackRef): Promise<void> {
-    // Team 6 implements: musicKit.setQueue({ song: track.id }).then(() => musicKit.play())
-    // For now this is a placeholder that logs the intent.
-    console.warn('[QueueManager] MusicKit playback: implement in Team 6 AppleAdapter');
+  private async _playMusicKit(track: TrackRef): Promise<void> {
+    // HALFTONE-TEAM-6: implement via @halftone/data Apple MusicKit client
+    // musicKit.setQueue({ song: track.id }).then(() => musicKit.play())
+    throw new MusicKitNotImplementedError(
+      `MusicKit playback for track ${track.id} not yet wired`,
+      track.id,
+    );
   }
 }

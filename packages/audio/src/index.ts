@@ -27,6 +27,9 @@ export {
   applyReplayGain,
 } from './ReplayGain.ts';
 
+// Typed error classes.
+export { MusicKitNotImplementedError } from './errors.ts';
+
 // Provider adapter contracts.
 export {
   AppleAdapter,
