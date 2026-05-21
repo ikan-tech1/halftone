@@ -14,12 +14,35 @@ Read all four plan docs before starting any work:
 The OpenRouter Owl Alpha key lives at `/Users/eashangupta/Projects/.secrets/openrouter.env`.
 **Never commit that file or any .env file.**
 
+## AI API routes (Vercel Edge Functions)
+
+All AI routes live in `apps/web/api/` and run as Vercel Edge Functions.
+**`services/api/` (Cloudflare Workers / Hono) is DEPRECATED — do not add routes there.**
+
+| Route | File |
+|-------|------|
+| POST /api/explain | `apps/web/api/explain.ts` |
+| GET/POST /api/search | `apps/web/api/search.ts` |
+| POST /api/playlist/title | `apps/web/api/playlist/title.ts` |
+| POST /api/playlist/cover | `apps/web/api/playlist/cover.ts` |
+| POST /api/adventure | `apps/web/api/adventure.ts` |
+| POST /api/dj/chat (SSE) | `apps/web/api/dj/chat.ts` |
+| GET /api/lyrics | `apps/web/api/lyrics.ts` |
+
+Shared OpenRouter helper: `apps/web/api/_lib/openrouter.ts`
+- `callOwl` — non-streaming, returns text
+- `streamOwl` — async generator → SSE chunks
+
+Local dev with edge functions: `npx vercel dev` (from `apps/web/`)
+Build check: `npx vercel build` (from `apps/web/`)
+
 ## Quick dev commands
 
 ```bash
 pnpm install               # Install all deps from root
 pnpm dev                   # Run all dev servers (Turborepo)
-pnpm --filter @halftone/web dev     # Run only the web app
+pnpm --filter @halftone/web dev     # Run only the web app (Vite only, no edge fns)
+npx vercel dev             # Run web app WITH edge functions (from apps/web/)
 pnpm --filter @halftone/web build   # Build the web app
 pnpm --filter @halftone/web typecheck
 pnpm --filter @halftone/web lint

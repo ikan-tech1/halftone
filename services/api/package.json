@@ -2,6 +2,7 @@
   "name": "@halftone/api",
   "version": "0.0.1",
   "private": true,
+  "deprecated": "DEPRECATED — AI routes migrated to apps/web/api/ (Vercel Edge Functions). Do not add routes here.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --local --persist",
