@@ -72,7 +72,10 @@ export function VisualizerCanvas() {
     const { r, g, b } = hexToRgb(color);
 
     const resize = (): void => {
-      const dpr = window.devicePixelRatio || 1;
+      // Cap DPR at 2 to prevent runaway GPU cost on 3x/4x retina displays.
+      // Matches the cap in packages/visualizer/src/engine/ShaderSceneEngine.ts.
+      // Ref: qa/code-review/REPORT.md M-5.
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;

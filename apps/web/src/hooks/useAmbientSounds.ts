@@ -2,6 +2,16 @@ import type { AmbientSoundType } from '@halftone/state';
 import { useEffect, useRef } from 'react';
 import { AMBIENT_TYPES, useAmbientStore } from '../stores/ambientStore';
 
+// Dev-only structured warning. In prod, swallow silently — these are
+// cleanup-path errors that don't affect user-visible behavior and would
+// otherwise flood the console (per qa/code-review/REPORT.md M-2).
+function devWarn(message: string, err: unknown): void {
+  if (import.meta.env?.DEV) {
+    // eslint-disable-next-line no-console
+    console.warn(message, err);
+  }
+}
+
 interface Layer {
   source: AudioBufferSourceNode;
   gain: GainNode;
@@ -246,18 +256,18 @@ function teardownLayer(layer: Layer): void {
   try {
     layer.source.stop();
   } catch (err) {
-    console.warn('[useAmbientSounds] Failed to stop source', err);
+    devWarn('[useAmbientSounds] Failed to stop source', err);
   }
   try {
     layer.source.disconnect();
   } catch (err) {
-    console.warn('[useAmbientSounds] Failed to disconnect source', err);
+    devWarn('[useAmbientSounds] Failed to disconnect source', err);
   }
   layer.filters.forEach((f) => {
     try {
       f.disconnect();
     } catch (err) {
-      console.warn('[useAmbientSounds] Failed to disconnect filter', err);
+      devWarn('[useAmbientSounds] Failed to disconnect filter', err);
     }
   });
   if (layer.lfo) {
@@ -265,20 +275,20 @@ function teardownLayer(layer: Layer): void {
       layer.lfo.stop();
       layer.lfo.disconnect();
     } catch (err) {
-      console.warn('[useAmbientSounds] Failed to stop LFO', err);
+      devWarn('[useAmbientSounds] Failed to stop LFO', err);
     }
   }
   if (layer.lfoGain) {
     try {
       layer.lfoGain.disconnect();
     } catch (err) {
-      console.warn('[useAmbientSounds] Failed to disconnect LFO gain', err);
+      devWarn('[useAmbientSounds] Failed to disconnect LFO gain', err);
     }
   }
   try {
     layer.gain.disconnect();
   } catch (err) {
-    console.warn('[useAmbientSounds] Failed to disconnect gain', err);
+    devWarn('[useAmbientSounds] Failed to disconnect gain', err);
   }
 }
 
@@ -309,7 +319,7 @@ export function useAmbientSounds(): void {
         try {
           master.disconnect();
         } catch (err) {
-          console.warn('[useAmbientSounds] Failed to disconnect master gain', err);
+          devWarn('[useAmbientSounds] Failed to disconnect master gain', err);
         }
         masterRef.current = null;
       }
@@ -352,7 +362,7 @@ export function useAmbientSounds(): void {
           try {
             layer.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
           } catch (err) {
-            console.warn('[useAmbientSounds] Failed to ramp gain to zero', err);
+            devWarn('[useAmbientSounds] Failed to ramp gain to zero', err);
           }
           window.setTimeout(() => {
             teardownLayer(layer);
