@@ -12,6 +12,7 @@
  * browser does when the user visits youtube.com/results. No audio is extracted.
  */
 
+import { type UnifiedTrack, youtubeHitToUnifiedTrack } from '@halftone/catalog';
 import { CORS_HEADERS, errorResponse, jsonResponse, lruGet, lruSet } from '../_lib/openrouter';
 
 export const config = { runtime: 'edge' };
@@ -31,7 +32,13 @@ export interface YouTubeHit {
 
 interface SearchResponse {
   query: string;
+  /** Legacy raw hits — kept for backwards compatibility with existing UI hooks. */
   hits: YouTubeHit[];
+  /**
+   * Unified Track[] shape (HALFTONE_SPEC §A1). Prefer this for new callers.
+   * `source: 'youtube'`, `videoId` set, `streamUrl` undefined.
+   */
+  tracks: UnifiedTrack[];
   source: 'youtube' | 'invidious';
   cached: boolean;
   latencyMs: number;
@@ -278,15 +285,18 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse<SearchResponse>({
       query: q,
       hits: [],
+      tracks: [],
       source: 'youtube',
       cached: false,
       latencyMs: Date.now() - start,
     });
   }
 
+  const capped = hits.slice(0, limit);
   const response: SearchResponse = {
     query: q,
-    hits: hits.slice(0, limit),
+    hits: capped,
+    tracks: capped.map(youtubeHitToUnifiedTrack),
     source,
     cached: false,
     latencyMs: Date.now() - start,
