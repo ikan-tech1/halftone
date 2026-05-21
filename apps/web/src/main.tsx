@@ -31,9 +31,16 @@ interface CorsToggle {
 }
 const flag = window as unknown as CorsToggle;
 if (!flag.__audioPatched) {
-  flag.__corsAudio = true;
+  flag.__corsAudio = false; // Off by default — IA covers and many streams
+  // 404 the CORS preflight; tainting the element kills playback entirely.
+  // Visualizer FFT analysis is best-effort; a silent player is unacceptable.
+  // Set window.__corsAudio = true via DevTools to opt-in per-session.
   const OriginalAudio = window.Audio;
-  const PatchedAudio = ((src?: string) => {
+  // CRITICAL: this MUST be a regular function (constructable via `new`),
+  // NOT an arrow function. Howler (and many libs) call `new Audio()` —
+  // calling new on an arrow function throws "X is not a constructor"
+  // which silently kills every track click.
+  function PatchedAudio(this: HTMLAudioElement, src?: string): HTMLAudioElement {
     const audio = new OriginalAudio(src);
     if (flag.__corsAudio) {
       try {
@@ -43,10 +50,10 @@ if (!flag.__audioPatched) {
       }
     }
     return audio;
-  }) as unknown as typeof window.Audio;
+  }
   PatchedAudio.prototype = OriginalAudio.prototype;
   Object.setPrototypeOf(PatchedAudio, OriginalAudio);
-  window.Audio = PatchedAudio;
+  window.Audio = PatchedAudio as unknown as typeof window.Audio;
   flag.__audioPatched = true;
 }
 

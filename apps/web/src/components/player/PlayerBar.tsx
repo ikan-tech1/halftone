@@ -224,7 +224,6 @@ export function PlayerBar() {
                   src={currentTrack.artworkUrl}
                   alt=""
                   className="w-full h-full object-cover"
-                  crossOrigin="anonymous"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
                   }}

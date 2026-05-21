@@ -140,7 +140,6 @@ function TrackCard({
           src={track.artworkUrl}
           alt={`${track.album ?? track.title} artwork`}
           className="absolute inset-0 w-full h-full object-cover opacity-60"
-          crossOrigin="anonymous"
           loading="lazy"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = 'none';
@@ -334,7 +333,6 @@ function HeroSection(): ReactNode {
             alt=""
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-30"
-            crossOrigin="anonymous"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
