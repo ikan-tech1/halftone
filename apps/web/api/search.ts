@@ -55,7 +55,10 @@ interface SearchResponse {
 const IA_SEARCH = 'https://archive.org/advancedsearch.php';
 const IA_META = 'https://archive.org/metadata';
 const IA_DL = 'https://archive.org/download';
-const SOURCE_TIMEOUT_MS = 6000;
+// Per-source timeout. With parallel file fetches the bottleneck is now one round-trip
+// to IA (≈2s search + ≈2.5s parallel metadata) — 8s leaves comfortable headroom
+// while keeping total budget well under Vercel's 25s edge limit.
+const SOURCE_TIMEOUT_MS = 8000;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -169,7 +172,11 @@ async function searchIA(params: URLSearchParams): Promise<IADoc[]> {
   return data.response?.docs ?? [];
 }
 
-/** Convert IA docs + file listings into SearchHits. */
+/** Convert IA docs + file listings into SearchHits.
+ *
+ * File fetches are parallelised across the first N docs (capped by limit)
+ * so we don't spend 2-3 s per item sequentially and blow the source timeout.
+ */
 async function docsToHits(
   docs: IADoc[],
   source: SearchSource,
@@ -177,23 +184,35 @@ async function docsToHits(
   limit: number,
   recordingType: 'studio' | 'live',
 ): Promise<SearchHit[]> {
-  const hits: SearchHit[] = [];
   const seenIds = new Set<string>();
-
+  // Only fetch files for the first (limit * 2) unique docs — no point fetching more
+  const candidateDocs: IADoc[] = [];
   for (const doc of docs) {
-    if (hits.length >= limit) break;
-    const id = doc.identifier;
-    if (!id || seenIds.has(id)) continue;
-    seenIds.add(id);
+    if (candidateDocs.length >= limit * 2) break;
+    if (!doc.identifier || seenIds.has(doc.identifier)) continue;
+    seenIds.add(doc.identifier);
+    candidateDocs.push(doc);
+  }
 
-    let files: IAFileEntry[];
-    try {
-      files = await fetchMP3Files(id);
-    } catch {
-      continue;
-    }
+  // Fetch file lists IN PARALLEL for all candidate docs
+  const fileResults = await Promise.all(
+    candidateDocs.map(async (doc) => {
+      let files: IAFileEntry[] = [];
+      try {
+        files = await fetchMP3Files(doc.identifier!);
+      } catch {
+        // absorb per-item errors
+      }
+      return { doc, files };
+    }),
+  );
+
+  const hits: SearchHit[] = [];
+  for (const { doc, files } of fileResults) {
+    if (hits.length >= limit) break;
     if (!files.length) continue;
 
+    const id = doc.identifier!;
     const artist =
       cleanStr(Array.isArray(doc.creator) ? doc.creator[0] : doc.creator) || 'Unknown';
     const albumTitle = cleanStr(doc.title) || id;
@@ -288,20 +307,127 @@ async function searchFMA(q: string, limit: number): Promise<SearchHit[]> {
 
 async function searchEtree(q: string, limit: number): Promise<SearchHit[]> {
   const safeQ = q.replace(/['"]/g, ' ').trim();
-  const params = new URLSearchParams({
-    q: `collection:etree AND (creator:"${safeQ}" OR title:"${safeQ}") AND mediatype:audio`,
-    'fl[]': 'identifier,title,creator,date',
-    rows: String(Math.min(15, limit * 2)),
-    sort: 'downloads desc',
-    output: 'json',
-  });
+  const allDocs: IADoc[] = [];
 
-  try {
-    const docs = await searchIA(params);
-    return docsToHits(docs, 'etree', 1, limit, 'live');
-  } catch {
-    return [];
+  // NOTE: etree items have mediatype "etree", NOT "audio" — adding mediatype:audio
+  // to the query filters out ALL etree results. Run two targeted queries instead
+  // (creator: and title: separately to avoid broken IA parenthesised-OR field syntax).
+  for (const query of [
+    `collection:etree AND creator:"${safeQ}"`,
+    `collection:etree AND title:"${safeQ}"`,
+  ]) {
+    if (allDocs.length >= limit * 2) break;
+    try {
+      const params = new URLSearchParams({
+        q: query,
+        'fl[]': 'identifier,title,creator,date',
+        rows: String(Math.min(10, limit)),
+        sort: 'downloads desc',
+        output: 'json',
+      });
+      const docs = await searchIA(params);
+      allDocs.push(...docs);
+    } catch {
+      /* absorb */
+    }
   }
+
+  // Deduplicate by identifier
+  const seen = new Set<string>();
+  const uniqueDocs = allDocs.filter((d) => d.identifier && !seen.has(d.identifier!) && seen.add(d.identifier!));
+
+  return docsToHits(uniqueDocs, 'etree', 1, limit, 'live');
+}
+
+// ---------------------------------------------------------------------------
+// Source D: Local seed catalog — fast in-memory search against catalog.json
+// ---------------------------------------------------------------------------
+
+interface CatalogTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  genre?: string;
+  durationMs?: number;
+  streamUrl: string;
+  artworkUrl?: string;
+  year?: number;
+  license?: string;
+  source?: string;
+  recordingType?: 'studio' | 'live' | 'mix';
+  cc?: boolean;
+}
+
+interface Catalog {
+  tracks: CatalogTrack[];
+}
+
+// Lazily-loaded catalog (loaded once per edge isolate warm period)
+let catalogCache: CatalogTrack[] | null = null;
+
+async function loadCatalog(baseUrl: string): Promise<CatalogTrack[]> {
+  if (catalogCache) return catalogCache;
+  try {
+    // catalog.json is a public static asset at /seed/catalog.json.
+    // Edge functions need an absolute URL — derive the origin from the incoming request.
+    const catalogUrl = `${baseUrl}/seed/catalog.json`;
+    const res = await fetchTimeout(catalogUrl, 4000).catch(() => null);
+    if (res && res.ok) {
+      const data = (await res.json()) as Catalog;
+      catalogCache = data.tracks ?? [];
+    }
+  } catch {
+    catalogCache = [];
+  }
+  return catalogCache ?? [];
+}
+
+function scoreLocalTrack(track: CatalogTrack, terms: string[]): number {
+  const haystack = [track.title, track.artist, track.album, track.genre]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  let score = 0;
+  for (const term of terms) {
+    if (haystack.includes(term)) score += 1;
+    if (track.title.toLowerCase().includes(term)) score += 2; // title match weighted higher
+    if (track.artist.toLowerCase().includes(term)) score += 1.5;
+  }
+  return score;
+}
+
+async function searchLocal(q: string, limit: number, baseUrl: string): Promise<SearchHit[]> {
+  const tracks = await loadCatalog(baseUrl);
+  if (!tracks.length) return [];
+
+  const terms = q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((t) => t.length > 1);
+  if (!terms.length) return [];
+
+  const scored = tracks
+    .map((t) => ({ track: t, score: scoreLocalTrack(t, terms) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+
+  return scored.map(({ track, score }) => ({
+    id: `local:${track.id}`,
+    source: 'local' as SearchSource,
+    title: track.title,
+    artist: track.artist,
+    album: track.album,
+    year: track.year,
+    durationMs: track.durationMs,
+    streamUrl: track.streamUrl,
+    artworkUrl: track.artworkUrl,
+    license: track.license ?? 'cc',
+    score: Math.min(1, 0.6 + score * 0.05), // normalize to 0.6–0.9 range
+    cc: track.cc ?? true,
+    recordingType: track.recordingType,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -318,11 +444,14 @@ export default async function handler(req: Request): Promise<Response> {
   let limit: number;
   let sourceFilter: string | null = null;
 
+  // Extract base URL for local catalog fetch (edge functions need absolute URLs)
+  const reqUrl = new URL(req.url);
+  const baseUrl = `${reqUrl.protocol}//${reqUrl.host}`;
+
   if (req.method === 'GET') {
-    const url = new URL(req.url);
-    q = url.searchParams.get('q') ?? '';
-    limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? '20')));
-    sourceFilter = url.searchParams.get('source');
+    q = reqUrl.searchParams.get('q') ?? '';
+    limit = Math.min(50, Math.max(1, Number(reqUrl.searchParams.get('limit') ?? '20')));
+    sourceFilter = reqUrl.searchParams.get('source');
   } else if (req.method === 'POST') {
     let body: { q?: string; limit?: number; source?: string };
     try {
@@ -370,24 +499,28 @@ export default async function handler(req: Request): Promise<Response> {
     return result;
   };
 
-  const [iaResult, fmaResult, etreeResult] = await Promise.allSettled([
+  const [iaResult, fmaResult, etreeResult, localResult] = await Promise.allSettled([
     runSource('archive', () => searchInternetArchive(trimmed, perSource)),
     runSource('fma', () => searchFMA(trimmed, perSource)),
     runSource('etree', () => searchEtree(trimmed, perSource)),
+    runSource('local', () => searchLocal(trimmed, perSource, baseUrl)),
   ]);
 
   const iaHits = iaResult.status === 'fulfilled' ? iaResult.value : [];
   const fmaHits = fmaResult.status === 'fulfilled' ? fmaResult.value : [];
   const etreeHits = etreeResult.status === 'fulfilled' ? etreeResult.value : [];
+  const localHits = localResult.status === 'fulfilled' ? localResult.value : [];
 
-  const allHits = dedupe([...iaHits, ...fmaHits, ...etreeHits]).sort((a, b) => b.score - a.score);
+  const allHits = dedupe([...iaHits, ...fmaHits, ...etreeHits, ...localHits]).sort(
+    (a, b) => b.score - a.score,
+  );
   const results = allHits.slice(0, limit);
 
   const sources: Record<SearchSource, number> = {
     archive: iaHits.length,
     fma: fmaHits.length,
     etree: etreeHits.length,
-    local: 0,
+    local: localHits.length,
     radio: 0,
   };
 
