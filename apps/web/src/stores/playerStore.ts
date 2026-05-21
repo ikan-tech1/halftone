@@ -1,4 +1,4 @@
-import { AudioGraph } from '@halftone/audio';
+import { AudioGraph, SourceDispatcher, type TrackCapabilities } from '@halftone/audio';
 import type {
   EQBand,
   EQSettings,
@@ -39,13 +39,27 @@ export interface CatalogTrack {
   /** Accent color derived from artwork via Vibrant — populated after first play. */
   accentColor?: string;
   /**
-   * source — distinguishes playback providers.
-   * 'ia' (Internet Archive) is the default for CC catalog tracks.
-   * 'youtube' means the track is played via the YouTube IFrame Player API.
+   * source — distinguishes playback providers (HALFTONE_SPEC.md §6.2).
+   * 'ia' is a legacy alias kept for backward compat with existing IDB rows.
+   *
+   * - 'youtube'  → YouTube IFrame Player (DRM, no FFT)
+   * - 'archive'  → Internet Archive CC catalog (Howler/<audio>, FFT)
+   * - 'jamendo'  → Jamendo indie (Howler/<audio>, FFT)
+   * - 'local'    → User-uploaded blob (Howler/<audio>, full FFT)
+   * - 'apple'    → Apple MusicKit (HALFTONE-TEAM-6 — DRM, no FFT)
+   * - 'subsonic' → Subsonic-compatible server (Howler/<audio>, FFT)
+   * - 'ia'       → legacy alias for 'archive'
    */
-  source?: 'ia' | 'youtube';
+  source?: 'youtube' | 'archive' | 'jamendo' | 'local' | 'apple' | 'subsonic' | 'ia';
   /** For YouTube tracks: the bare video ID (e.g. "dQw4w9WgXcQ"). */
   youtubeVideoId?: string;
+  /**
+   * Per-track capability overrides. When absent the dispatcher uses the
+   * per-source defaults (e.g. youtube ⇒ canVisualize=false, canScrobble=true).
+   * Use this to override on a per-track basis (e.g. a podcast that opts out
+   * of scrobble, a CORS-tainted IA stream that must skip FFT, etc).
+   */
+  capabilities?: Partial<TrackCapabilities>;
 }
 
 // ── YouTube provider bridge ──────────────────────────────────────────────────
@@ -79,8 +93,13 @@ let _playTimerHandle: ReturnType<typeof setTimeout> | null = null;
 let _playTimerStart = 0;
 let _playTimerTrackId: string | null = null;
 
-function startPlayTimer(stationId: string): void {
+function startPlayTimer(stationId: string, options: { canScrobble?: boolean } = {}): void {
   clearPlayTimer();
+  // Capability gating: tracks with canScrobble === false skip the play timer
+  // entirely so they never reach the library/scrobble pipeline.
+  if (options.canScrobble === false) {
+    return;
+  }
   _playTimerTrackId = stationId;
   _playTimerStart = Date.now();
   _playTimerHandle = setTimeout(() => {
@@ -563,8 +582,14 @@ export const usePlayerStore = create<PlayerStore>()(
           }
         }
 
+        // Resolve the effective source + capabilities once, via the shared
+        // SourceDispatcher helpers. This guarantees identical routing logic
+        // here and inside any native shell that wires up the same dispatcher.
+        const effectiveSource = SourceDispatcher.resolveSource(track);
+        const capabilities = SourceDispatcher.getCapabilities(track);
+
         // ── YouTube track path ────────────────────────────────────────────────
-        if (track.source === 'youtube') {
+        if (effectiveSource === 'youtube') {
           const videoId = track.youtubeVideoId ?? track.id.replace(/^yt-/, '');
 
           const historyEntry: HistoryEntry = {
@@ -594,12 +619,25 @@ export const usePlayerStore = create<PlayerStore>()(
             eqNodes: null,
           });
 
+          // Eagerly switch the AudioGraph into youtube mode so the visualizer
+          // snaps to IdleAmbient without waiting for the PLAYING event.
+          try {
+            AudioGraph.get().setProvider('youtube');
+          } catch {
+            // ignore in test envs
+          }
+
           // Tell the mounted YouTubeEmbed to load+play.
           const bridge = getYTBridge();
           if (bridge) {
             bridge.playVideo(videoId);
             bridge.setVolume(state.isMuted ? 0 : state.volume);
           }
+
+          // Capability-gated scrobble: only start the 30s play timer when the
+          // track allows it. YouTube tracks default to canScrobble=true; an
+          // override (e.g. a podcast) may suppress it.
+          startPlayTimer(track.id, { canScrobble: capabilities.canScrobble });
 
           // Show first-play toast (once per session).
           if (!state.ytToastShown) {
@@ -625,7 +663,19 @@ export const usePlayerStore = create<PlayerStore>()(
           return;
         }
 
-        // ── Internet Archive / default Howl path ─────────────────────────────
+        // ── HTML5 audio path (archive / jamendo / local / subsonic / apple / ia) ─
+        // All stream-URL backed sources flow through Howler. Source-specific
+        // capability quirks (CORS-tainted IA streams, DRM-protected Apple) are
+        // surfaced via `capabilities` — the dispatcher resolved them above.
+        if (!track.streamUrl) {
+          set({
+            isBuffering: false,
+            isPlaying: false,
+            lastError: `"${track.title}" has no playable stream URL.`,
+          });
+          return;
+        }
+
         const targetVolume = state.isMuted ? 0 : state.volume;
 
         // Stop any currently running YouTube playback and restore audio-element provider.
@@ -659,8 +709,14 @@ export const usePlayerStore = create<PlayerStore>()(
             } catch {
               // ignore
             }
-            // Wire up audio graph for visualizer.
-            window.setTimeout(() => get().initAudioContext(), 80);
+            // Capability gating: only wire the visualizer when the track
+            // permits FFT analysis. CORS-tainted streams (some Apple/Subsonic
+            // sources) can flip this to false to avoid noisy console errors.
+            if (capabilities.canVisualize) {
+              window.setTimeout(() => get().initAudioContext(), 80);
+            }
+            // Capability-gated scrobble (30-second play timer).
+            startPlayTimer(track.id, { canScrobble: capabilities.canScrobble });
           },
           onpause: () => set({ isPlaying: false }),
           onstop: () => set({ isPlaying: false }),
@@ -747,8 +803,8 @@ export const usePlayerStore = create<PlayerStore>()(
       seekTo: (positionMs: number) => {
         const { sound, currentTrack } = get();
         if (!currentTrack) return;
-        // YouTube track seek
-        if (currentTrack.source === 'youtube') {
+        // YouTube track seek — resolveSource handles the 'youtube' alias correctly.
+        if (SourceDispatcher.resolveSource(currentTrack) === 'youtube') {
           const bridge = getYTBridge();
           if (bridge) {
             bridge.seekTo(positionMs / 1000);
@@ -769,7 +825,7 @@ export const usePlayerStore = create<PlayerStore>()(
         const { sound, currentTrack, isPlaying } = get();
         if (!currentTrack || !isPlaying) return;
         // YT position is ticked by YouTubeEmbed via tickYTPosition
-        if (currentTrack.source === 'youtube') return;
+        if (SourceDispatcher.resolveSource(currentTrack) === 'youtube') return;
         if (!sound) return;
         try {
           const secs = sound.seek();
@@ -783,7 +839,7 @@ export const usePlayerStore = create<PlayerStore>()(
 
       tickYTPosition: (currentSec: number, durationSec: number) => {
         const { currentTrack } = get();
-        if (!currentTrack || currentTrack.source !== 'youtube') return;
+        if (!currentTrack || SourceDispatcher.resolveSource(currentTrack) !== 'youtube') return;
         set({ trackPositionMs: Math.round(currentSec * 1000) });
         // If duration changed (YT sometimes reports 0 initially), update the track
         if (durationSec > 0 && currentTrack.durationMs === 0) {
@@ -793,7 +849,7 @@ export const usePlayerStore = create<PlayerStore>()(
 
       play: () => {
         const { sound, currentTrack } = get();
-        if (currentTrack?.source === 'youtube') {
+        if (currentTrack && SourceDispatcher.resolveSource(currentTrack) === 'youtube') {
           // YouTube: resume via bridge
           const bridge = getYTBridge();
           if (bridge) {
@@ -809,7 +865,7 @@ export const usePlayerStore = create<PlayerStore>()(
 
       pause: () => {
         const { sound, currentTrack } = get();
-        if (currentTrack?.source === 'youtube') {
+        if (currentTrack && SourceDispatcher.resolveSource(currentTrack) === 'youtube') {
           const bridge = getYTBridge();
           if (bridge) bridge.pauseVideo();
           return;
@@ -891,7 +947,7 @@ export const usePlayerStore = create<PlayerStore>()(
         const clamped = Math.max(0, Math.min(1, volume));
         if (sound) sound.volume(clamped);
         // Also propagate to YT bridge if playing a YouTube track
-        if (currentTrack?.source === 'youtube') {
+        if (currentTrack && SourceDispatcher.resolveSource(currentTrack) === 'youtube') {
           const bridge = getYTBridge();
           if (bridge) bridge.setVolume(clamped);
         }
@@ -908,7 +964,7 @@ export const usePlayerStore = create<PlayerStore>()(
         const { isMuted, volume, sound, currentTrack } = get();
         if (sound) sound.volume(isMuted ? volume : 0);
         // Also propagate mute to YT bridge
-        if (currentTrack?.source === 'youtube') {
+        if (currentTrack && SourceDispatcher.resolveSource(currentTrack) === 'youtube') {
           const bridge = getYTBridge();
           if (bridge) bridge.setVolume(isMuted ? volume : 0);
         }

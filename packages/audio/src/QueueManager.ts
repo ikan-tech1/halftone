@@ -18,6 +18,7 @@ import { AudioGraph } from './AudioGraph.ts';
 import { crossfade, cutTo } from './Crossfade.ts';
 import type { ProviderAdapter, TrackRef } from './ProviderAdapters/index.ts';
 import { applyReplayGain } from './ReplayGain.ts';
+import type { DispatchableTrack, SourceDispatcher } from './SourceDispatcher.ts';
 import { MusicKitNotImplementedError } from './errors.ts';
 
 export type RepeatMode = 'off' | 'one' | 'all';
@@ -36,6 +37,13 @@ const DEFAULT_CROSSFADE_MS = 0;
 export class QueueManager {
   private _graph: AudioGraph;
   private _adapter: ProviderAdapter | null = null;
+  /**
+   * Optional SourceDispatcher (Wave A2). When provided, multi-source tracks
+   * (YouTube + Howler-backed streams) are routed through the dispatcher
+   * instead of the ProviderAdapter pipeline. Native shells / future use
+   * cases that need cross-engine queueing should plug a dispatcher in here.
+   */
+  private _dispatcher: SourceDispatcher | null = null;
 
   // Dual audio element pair for gapless scheduling.
   private _audioA: HTMLAudioElement;
@@ -87,6 +95,27 @@ export class QueueManager {
   /** Register the provider adapter to use for stream resolution. */
   setAdapter(adapter: ProviderAdapter): void {
     this._adapter = adapter;
+  }
+
+  /**
+   * Register a SourceDispatcher (Wave A2). Use playSource() to dispatch via it.
+   * The existing play()/next()/previous() flow continues to use the
+   * ProviderAdapter path so this is purely additive.
+   */
+  setDispatcher(dispatcher: SourceDispatcher | null): void {
+    this._dispatcher = dispatcher;
+  }
+
+  /**
+   * Multi-source aware play — dispatches via the registered SourceDispatcher.
+   * Use this for tracks coming from the universal catalog (YouTube + Howler
+   * sources). Throws when no dispatcher has been registered.
+   */
+  async playSource(track: DispatchableTrack, volumeFraction = 1): Promise<void> {
+    if (!this._dispatcher) {
+      throw new Error('QueueManager: no SourceDispatcher registered. Call setDispatcher() first.');
+    }
+    await this._dispatcher.play(track, volumeFraction);
   }
 
   /** Play a track immediately. */

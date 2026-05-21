@@ -27,6 +27,19 @@ export {
   applyReplayGain,
 } from './ReplayGain.ts';
 
+// Universal source-aware dispatcher (Wave A2).
+export { SourceDispatcher } from './SourceDispatcher.ts';
+export type {
+  DispatchableTrack,
+  DispatchAction,
+  DispatchResult,
+  MediaDriver,
+  SourceDispatcherOptions,
+  TrackCapabilities,
+  TrackSource,
+  YouTubeBridge,
+} from './SourceDispatcher.ts';
+
 // Typed error classes.
 export { MusicKitNotImplementedError } from './errors.ts';
 

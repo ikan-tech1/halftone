@@ -93,3 +93,38 @@ shape for backwards compatibility. The legacy `useFederatedSearch` hook still
 works (the edge function still emits the back-compat `results` + `sources`
 fields) but new surfaces should prefer `useNLSearch` or the framework-agnostic
 client functions.
+
+---
+
+## Wave A2 → Lead / Wave A1
+
+Wave A2 is now shipped — see `packages/audio/src/SourceDispatcher.ts` and the
+updated `apps/web/src/stores/playerStore.ts`.
+
+**The playerStore's `CatalogTrack.source` union now accepts all 7 sources**:
+`'youtube' | 'archive' | 'jamendo' | 'local' | 'apple' | 'subsonic' | 'ia'`.
+
+The legacy `'ia'` alias normalises to `'archive'` via
+`SourceDispatcher.resolveSource(track)`. Wave A1 emits `source: 'archive'` for
+IA hits via the unified-search route, so the legacy alias only affects existing
+IDB-persisted tracks from earlier sessions.
+
+**A `UnifiedTrack` → `CatalogTrack` bridge is still owed** — Wave A1 produces
+`UnifiedTrack` but the playerStore consumes the lightweight `CatalogTrack`.
+The two shapes overlap heavily (id/title/artist/album/streamUrl) but differ on
+artworkUrl required vs optional, year vs releaseYear, etc.
+
+Two paths to converge:
+  1. (Cleaner) Wave B Search surface converts `UnifiedTrack` → `CatalogTrack`
+     before calling `playTrack`. The existing `hitToTrack()` already does this.
+  2. (Bigger refactor) `apps/web/src/stores/playerStore.ts` is rewritten to
+     accept `UnifiedTrack` directly. Out of scope for Wave A2.
+
+**Capability gating is wired**:
+- `track.capabilities.canVisualize === false` → visualizer FFT init is skipped,
+  AudioGraph stays in idle-ambient mode.
+- `track.capabilities.canScrobble === false` → the 30-second play timer skips
+  recording to `useLibraryStore.recordPlay()`.
+
+Surfaces can opt-out per track by passing `{ source: 'archive', capabilities:
+{ canScrobble: false } }` for podcasts, recovery streams, etc.
