@@ -379,10 +379,7 @@ export async function* streamClaude(
   }
 
   // Accumulate tool call fragments across SSE deltas
-  const toolAccumulators: Record<
-    number,
-    { id: string; name: string; argumentsJson: string }
-  > = {};
+  const toolAccumulators: Record<number, { id: string; name: string; argumentsJson: string }> = {};
 
   let finalUsage: NormalizedUsage = {
     input_tokens: 0,

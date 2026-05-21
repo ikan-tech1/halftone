@@ -138,9 +138,7 @@ function buildSystemMessages(
   if (stablePrefix) {
     msgs.push({
       role: 'system',
-      content: [
-        { type: 'text', text: stablePrefix, cache_control: { type: 'ephemeral' } },
-      ],
+      content: [{ type: 'text', text: stablePrefix, cache_control: { type: 'ephemeral' } }],
     });
   }
 

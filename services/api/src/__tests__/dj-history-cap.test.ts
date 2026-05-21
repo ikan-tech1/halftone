@@ -25,11 +25,24 @@ vi.mock('../handlers/ai/router', () => ({
   },
   callClaude: vi.fn().mockResolvedValue({
     text: 'Mock summary of earlier turns.',
-    usage: { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+    usage: {
+      input_tokens: 100,
+      output_tokens: 50,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 0,
+    },
   }),
   streamClaude: vi.fn().mockImplementation(async function* () {
     yield { type: 'text', delta: 'Mock DJ response.' };
-    yield { type: 'usage', usage: { input_tokens: 200, output_tokens: 80, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } };
+    yield {
+      type: 'usage',
+      usage: {
+        input_tokens: 200,
+        output_tokens: 80,
+        cache_read_input_tokens: 0,
+        cache_creation_input_tokens: 0,
+      },
+    };
   }),
 }));
 
