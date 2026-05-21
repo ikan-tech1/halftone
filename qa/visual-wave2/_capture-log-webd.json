@@ -1,0 +1,512 @@
+[
+  {
+    "tag": "webd-home",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-home-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-home",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-home-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nThe DJ\n— new mix ready\n\nTODAY'S HALFTONE · 8:00 AM · 28 TRACKS · 1H 52M\n\nSlowcore Sunday\n\nLow-tempo, high-feeling. For the in-between hours.\n\nPlay\nAbout this mix\nToday's Halftone\nNEW\nRefreshed 4× daily\nSee all\n\nSlowcore Sunday\n\nVarious · 1h 52m\n\nMicro-cluster: Post-Rock Chamber\n\nHalftone · 2h 04m\n\nDiscover Friday\n\nHalftone · 1h 30m\n\nContinue listening\nSee all\n\nBe the Cowboy\n\nMitski · 33m\n\nFetch the Bolt Cutters\n\nFiona Apple · 51m\n\nTitanic Rising\n\nWeyes Blood · 42m\n\nPunisher\n\nPhoebe Bridgers · 42m\n\nLive near you\nNext 90 days · within 100mi\nSee all\n\nBig Thief\n\nBrooklyn Steel · 6 weeks\n\nPhoebe Bridgers\n\nRadio City · 8 weeks\n\nWeyes Blood\n\nBeacon Theatre · 10 weeks\n\nConnect Apple Music or Spotify\n\nYour library, on Halftone. We never see your payment details.\n\nConnect\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-viz",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/_demo/viz",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-viz-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Halftone Test Tone (A2 + A3 + A4)\nBASS\nMID\nTREB\n⏸ Pause\nTest tone (in-tree)\nGrateful Dead 1977 (Internet Archive)\nCustom URL…\nSpectrum Bars\nKaleidoscope\nParticles\nWaveform Tunnel\nBlob\nFluid\nKinetic Type\nLive VJ",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": [
+        {
+          "w": 1440,
+          "h": 900,
+          "cw": 1440,
+          "ch": 900
+        }
+      ]
+    }
+  },
+  {
+    "tag": "webd-viz",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/_demo/viz",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-viz-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Halftone Test Tone (A2 + A3 + A4)\nBASS\nMID\nTREB\n⏸ Pause\nTest tone (in-tree)\nGrateful Dead 1977 (Internet Archive)\nCustom URL…\nSpectrum Bars\nKaleidoscope\nParticles\nWaveform Tunnel\nBlob\nFluid\nKinetic Type\nLive VJ",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": [
+        {
+          "w": 375,
+          "h": 812,
+          "cw": 375,
+          "ch": 812
+        }
+      ]
+    }
+  },
+  {
+    "tag": "webd-nowplaying",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/now-playing",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-nowplaying-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-nowplaying",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/now-playing",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-nowplaying-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\n\nPaused. The needle's up.\n\nBack\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-search",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/search",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-search-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-search",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/search",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-search-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nBrowse\nShoegaze\nJazz\nAmbient\nFolk\nElectronic\nSoul\nPost-rock\nR&B\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-library",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/library",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-library-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-library",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/library",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-library-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nYour Library\nNew playlist\nPlaylists\nAlbums\nArtists\nSaved\n\nDiscover Friday\n\n30 tracks\n\nToday's Halftone\n\n28 tracks\n\nSlowcore Sunday\n\n22 tracks\n\nYacht Rock Revival\n\n18 tracks\n\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-dj",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-dj-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-dj",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-dj-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nAI DJ\n\nPowered by Sonnet 4.6\n\nBASED ON YOUR LISTENING — LATE NIGHT · MELANCHOLY · INDIE\n\nDJ · Sonnet 4.6\n\nHey — I'm your Halftone DJ. I've been listening to what you play and I think I know where to take you next. Right now I'm thinking late-night, a little melancholy, some space to breathe.\n\nMotion Picture Soundtrack\n\nRadiohead\n\n7:01\n\nHolocene\n\nBon Iver\n\n5:37\n\nSorrow\n\nThe National\n\n5:07\nMore like this\nMake it brighter\nAdd more piano\nGo weirder\n\n02:17 PM\n\nMore energy\nSlow it down\nAdd strings\nGo obscure\nSomething happy\nDifferent era\n\nDJ recommendations are based on your taste — never paid promotion\n\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-settings-sources",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/settings/sources",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-settings-sources-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-settings-sources",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/settings/sources",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-settings-sources-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nSettings\nMusic Sources\nAudio\nVisualizer\nDJ\nNotifications\nAccount\nPrivacy\nAbout\nMusic Sources\n\nConnect your music services. Halftone unifies everything into one catalog.\n\nApple Music\n\nStream your full Apple Music library and playlists.\n\nConnect\nSpotify\nRead-only\n\nRead-only access — browse and import your Spotify library.\n\nConnected\nSubsonic / Navidrome\n\nConnect your self-hosted music server.\n\nConnect\nLocal Files\nPhase 2\n\nImport music from your device storage.\n\nConnect\n\nInternet Radio\n\nSomaFM, Radionomy, and other stations are available as a discovery surface. They don't require connection — just start exploring.\n\nBrowse stations\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-settings-dj",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/settings/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-settings-dj-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nMUSIC, STRUCTURED AROUND YOU\nH\nHalftone\n\nmusic, structured around you\n\nDiscover\nStations\nLibrary\nQueue\nSaved\nHistory\n/\nAll\n40\nSomaFM\n33\nParadise\n3\nLainon\n2\nOther\n2\nFav\nFOLDERS\n🌌\nAmbient\n10\n🌌\nDrone Zone\n🚀\nSpace Station\n🥗\nGroove Salad\n📡\nMission Control\n🌙\nLainon: Ambient\n✨\nChillkyway: Space\n🎵\nCovers\n🪐\nDeep Space One\n💜\nDEF CON Chill\n🕯️\nDoomed\n🎛️\nElectronic\n9\n🌊\nChill\n25\n🎯\nFocus\n23\n🌙\nSleep\n8\nALL STATIONS\n40\n🖥️\nDEF CON Radio\nHacker electronica · Dark ambient\nSD\n🌌\nDrone Zone\nAmbient drone · Space music\nSD\n🚀\nSpace Station\nAmbient space · Cinematic\nSD\n🎛️\nBeat Blender\nDeep house · Downtempo\nSD\n🌴\nVaporwaves\nVaporwave · Retro-futuristic\nSD\n🕵️\nSecret Agent\nLounge · Spy jazz\nSD\n🥗\nGroove Salad\nAmbient · Downtempo\nSD\n💧\nFluid\nFuture soul · Neo-jazz\nSD\n🛕\nSuburbs of Goa\nPsybient · Psychedelic\nSD\n💊\nDigitalis\nIDM · Glitch · Experimental\nSD\n📡\nMission Control\nAmbient · NASA transmissions\nSD\n🏜️\nBlack Rock FM\nBurning Man · Desert electronica\nSD\n🌴\nRP: Main Mix\nEclectic · World · Ambient\nHD\n🌊\nRP: Mellow\nMellow · Soft electronica\nHD\n🎸\nRP: Rock\nInstrumental rock · Post-rock\nHD\n🌙\nLainon: Ambient\nAmbient · Lo-fi\nSD\n🌆\nLainon: Synthwave\nSynthwave · Retrow",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  },
+  {
+    "tag": "webd-settings-dj",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/settings/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave2/webd-settings-dj-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "innerTextSample": "Skip to main content\nHALFTONE\nSettings\nMusic Sources\nAudio\nVisualizer\nDJ\nNotifications\nAccount\nPrivacy\nAbout\nThe DJ\nSonnet 4.6\n\nHow the DJ picks, narrates, and explains the music it sends you.\n\nDJ\n\nThe DJ picks the music, talks between tracks, and takes steering requests.\n\nDJ PERSONA\n\nHalftone\n\nCurious, editorial, honest about taste.\n\nLate Night\n\nMellow and reflective. Minimal commentary.\n\nParty\n\nEnergetic, fast, lots of transitions.\n\nCritic\n\nOpinionated, contextual, music-nerd.\n\nRECOMMENDATIONS\nExplain recommendations\n\nShow 'Why am I hearing this?' on every track.\n\nUse listening history\n\nImprove suggestions based on what you play and skip.\n\nVoice steering\n\nSay \"more like this\" or \"skip the slow ones.\" Microphone required.\n\nTASTE DATA\n\nReset taste vector\n\nClears the learned preference model built from your listening history. Recommendations will restart from scratch.\n\nReset taste vector\nDiscover\nStations\nLibrary\nSettings\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "onboardingVisible": false,
+      "canvases": []
+    }
+  }
+]

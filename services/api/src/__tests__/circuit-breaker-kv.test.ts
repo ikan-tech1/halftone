@@ -45,10 +45,9 @@ function makeKV(): KVNamespace {
 
 function makeEnv(kv: KVNamespace): AIEnv {
   return {
-    ANTHROPIC_API_KEY: 'test',
     OPENROUTER_API_KEY: 'test',
     OPENROUTER_BASE_URL: 'http://localhost',
-    OPENROUTER_MODEL_OWL_ALPHA: 'test-model',
+    OPENROUTER_MODEL_OWL_ALPHA: 'openrouter/owl-alpha',
     KV: kv,
   };
 }

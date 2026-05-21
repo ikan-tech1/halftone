@@ -1,1 +1,16 @@
-{"projectId":"prj_mtRsbfCtnr9N4HwSshOIib7RWnsw","orgId":"team_y6FV6TzybVQsqXo2ic2JbsJN","projectName":"eashan-radio"}
+{
+  "projectId": "prj_mtRsbfCtnr9N4HwSshOIib7RWnsw",
+  "orgId": "team_y6FV6TzybVQsqXo2ic2JbsJN",
+  "projectName": "eashan-radio",
+  "settings": {
+    "createdAt": 1779235189926,
+    "framework": "vite",
+    "devCommand": null,
+    "installCommand": null,
+    "buildCommand": null,
+    "outputDirectory": null,
+    "rootDirectory": null,
+    "directoryListing": false,
+    "nodeVersion": "24.x"
+  }
+}

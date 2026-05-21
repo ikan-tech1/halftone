@@ -15,10 +15,16 @@
  */
 
 export const fontFamilies = {
-  /** PP Editorial New — track titles, lyrics, editorial heroes. */
-  display: '"PP Editorial New", "Editorial New", "Tiempos Headline", Georgia, serif',
+  /** PP Editorial New — track titles, lyrics, editorial heroes.
+   *  Cascade: licensed → SIL-OFL Playfair Display (loaded via @import in
+   *  fonts.css) → system. The Google Font name MUST appear here because
+   *  `@font-face local()` only matches OS-installed fonts, never @import-
+   *  loaded ones. (qa/visual-wave3 §"Why the font cascade fails"). */
+  display:
+    '"PP Editorial New", "Editorial New", "Playfair Display", "Tiempos Headline", Georgia, serif',
   /** PP Neue Machina — exclusively AI / machine / audio-tech surfaces. */
-  machine: '"PP Neue Machina", "Neue Machina", "JetBrains Mono", "IBM Plex Sans", sans-serif',
+  machine:
+    '"PP Neue Machina", "Neue Machina", "Space Grotesk", "JetBrains Mono", "IBM Plex Sans", sans-serif',
   /** Söhne — body. Reads beautifully at 13-22px. */
   body: '"Söhne", "Soehne", "Inter", "Helvetica Neue", system-ui, sans-serif',
   /** PP Fraktion Mono — captions, timestamps, the editorial caption voice. */

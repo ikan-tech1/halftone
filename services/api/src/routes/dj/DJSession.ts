@@ -5,28 +5,38 @@
  *   - Current queue context
  *   - Steering history (dj_turn rows)
  *   - Prompt cache ID (user profile cache)
- *   - Active ElevenLabs TTS stream
+ *   - Active TTS stream (ElevenLabs when key is present; otherwise client-side)
  *
- * ARCHITECTURE.md §4.4: WebSocket from client → DO → Sonnet 4.6 stream + ElevenLabs stream
- * Latency target: end-of-utterance → first audio byte < 1s
+ * TTS provider priority:
+ *   'browser'    — default; server streams text only via text_delta messages.
+ *                  Client speaks via SpeechSynthesis. Zero credentials required.
+ *   'elevenlabs' — opt-in; requires ELEVENLABS_API_KEY env var.
+ *                  Server streams binary audio frames over the WebSocket.
+ *   'openai'     — reserved for future use.
+ *
+ * The active tts_provider for a session is set via the queue_context message.
+ * If absent it defaults to 'browser'. Falls back to 'browser' silently if
+ * 'elevenlabs' is requested but ELEVENLABS_API_KEY is not configured.
+ *
+ * ARCHITECTURE.md §4.4: WebSocket from client → DO → Sonnet 4.6 stream + optional ElevenLabs
  *
  * Message protocol (client → server):
  *   { type: "utterance", text: string, sessionId: string }
- *   { type: "queue_context", tracks: TrackRef[], currentIndex: number }
+ *   { type: "queue_context", tracks: TrackRef[], currentIndex: number,
+ *     tts_provider?: "browser" | "elevenlabs" | "openai" }
  *
  * Messages (server → client):
  *   { type: "text_delta", delta: string }
  *   { type: "queue_rewrite", diff: QueueDiff }
- *   { type: "tts_chunk", audio: string }  -- base64 PCM/mp3 chunk
+ *   { type: "tts_chunk" }  -- binary WS frame (ElevenLabs path only); no JSON wrapper
  *   { type: "tool_call", name: string, result: unknown }
- *   { type: "done", sessionId: string }
+ *   { type: "done", sessionId: string, tts_provider: string }
  *   { type: "error", message: string }
  */
 
-import type Anthropic from '@anthropic-ai/sdk';
 import { DJ_SYSTEM_PROMPT } from '../../handlers/ai/prompts/dj-system';
 import { MODEL, callClaude, streamClaude } from '../../handlers/ai/router';
-import type { AIEnv } from '../../handlers/ai/router';
+import type { AIEnv, OpenRouterMessage, ToolUseBlock } from '../../handlers/ai/router';
 import { buildDJTools } from '../../handlers/ai/tools/dj-tools';
 
 // ---------------------------------------------------------------------------
@@ -66,6 +76,18 @@ and a user, produce a concise 150–200 token summary of the key context:
 Respond ONLY with the summary text. No preamble.`;
 
 // ---------------------------------------------------------------------------
+// TTS provider type
+// ---------------------------------------------------------------------------
+
+/**
+ * TTS provider for a DJ session.
+ *   'browser'    — default; server sends text_delta only; client uses SpeechSynthesis.
+ *   'elevenlabs' — server streams binary audio frames (ElevenLabs Flash).
+ *   'openai'     — reserved for future use; behaves as 'browser' until wired.
+ */
+type TTSProvider = 'browser' | 'elevenlabs' | 'openai';
+
+// ---------------------------------------------------------------------------
 // Durable Object environment
 // ---------------------------------------------------------------------------
 
@@ -92,6 +114,7 @@ interface QueueContext {
   userId: string;
   persona: string;
   userProfileSummary?: string;
+  ttsProvider: TTSProvider;
 }
 
 interface QueueDiff {
@@ -113,15 +136,20 @@ type IncomingMessage =
        */
       persona: string;
       userProfileSummary?: string;
+      /**
+       * TTS provider for this session.
+       * Defaults to 'browser' if absent — zero credentials required.
+       * Use 'elevenlabs' only when ELEVENLABS_API_KEY is configured server-side.
+       */
+      tts_provider?: TTSProvider;
     }
   | { type: 'ping' };
 
 type OutgoingMessage =
   | { type: 'text_delta'; delta: string }
   | { type: 'queue_rewrite'; diff: QueueDiff }
-  | { type: 'tts_chunk'; audio: string }
   | { type: 'tool_call'; name: string; result: unknown }
-  | { type: 'done'; sessionId: string }
+  | { type: 'done'; sessionId: string; tts_provider: TTSProvider }
   | { type: 'error'; message: string }
   | { type: 'pong' };
 
@@ -134,7 +162,7 @@ export class DJSession implements DurableObject {
   private env: DJEnv;
   private sessions: Map<string, WebSocket> = new Map();
   private queueCtx: QueueContext | null = null;
-  private conversationHistory: Anthropic.MessageParam[] = [];
+  private conversationHistory: OpenRouterMessage[] = [];
   private sessionId: string;
   /**
    * verifiedUserId is set from the x-halftone-user-id header, which is only
@@ -210,12 +238,22 @@ export class DJSession implements DurableObject {
 
     if (msg.type === 'queue_context') {
       // Use the server-verified userId; never trust client-supplied userId.
+      // tts_provider defaults to 'browser' — works with zero credentials.
+      // If 'elevenlabs' is requested but the key is absent, we fall back to
+      // 'browser' so the session keeps working rather than hard-failing.
+      const requestedProvider: TTSProvider = msg.tts_provider ?? 'browser';
+      const effectiveProvider: TTSProvider =
+        requestedProvider === 'elevenlabs' && !this.env.ELEVENLABS_API_KEY
+          ? 'browser'
+          : requestedProvider;
+
       this.queueCtx = {
         tracks: msg.tracks,
         currentIndex: msg.currentIndex,
         userId: this.verifiedUserId ?? '',
         persona: msg.persona,
         userProfileSummary: msg.userProfileSummary,
+        ttsProvider: effectiveProvider,
       };
       return;
     }
@@ -256,11 +294,14 @@ export class DJSession implements DurableObject {
 
     const tools = buildDJTools();
 
-    const assistantContent: Array<Anthropic.TextBlock | Anthropic.ToolUseBlock> = [];
-    const pendingToolCalls: Anthropic.ToolUseBlock[] = [];
+    const assistantContent: Array<{ type: 'text'; text: string } | ToolUseBlock> = [];
+    const pendingToolCalls: ToolUseBlock[] = [];
     let fullTextResponse = '';
 
-    // Fork: start TTS stream as soon as we have text (parallel to tool calls)
+    const ttsProvider = this.queueCtx.ttsProvider;
+
+    // ElevenLabs path: buffer text and stream audio frames in parallel.
+    // Browser path: text_delta messages only — client drives SpeechSynthesis.
     let ttsStarted = false;
     let ttsBuffer = '';
 
@@ -278,14 +319,17 @@ export class DJSession implements DurableObject {
       if (event.type === 'text') {
         this.send(ws, { type: 'text_delta', delta: event.delta });
         fullTextResponse += event.delta;
-        ttsBuffer += event.delta;
 
-        // Start TTS after first sentence (~50 chars) — sub-1s latency strategy
-        if (!ttsStarted && ttsBuffer.length >= 50) {
-          ttsStarted = true;
-          // Fire and forget TTS; don't await
-          this.streamTTS(ws, ttsBuffer).catch(() => {});
-          ttsBuffer = '';
+        // Only buffer for ElevenLabs — browser path needs no server-side TTS
+        if (ttsProvider === 'elevenlabs') {
+          ttsBuffer += event.delta;
+          // Start TTS after first sentence (~50 chars) — sub-1s latency strategy
+          if (!ttsStarted && ttsBuffer.length >= 50) {
+            ttsStarted = true;
+            // Fire and forget; text still flows via text_delta if audio lags
+            this.streamElevenLabsTTS(ws, ttsBuffer).catch(() => {});
+            ttsBuffer = '';
+          }
         }
       }
 
@@ -294,39 +338,54 @@ export class DJSession implements DurableObject {
       }
     }
 
-    // Stream remaining TTS buffer
-    if (!ttsStarted && ttsBuffer.trim()) {
-      await this.streamTTS(ws, ttsBuffer).catch(() => {});
+    // Flush remaining ElevenLabs TTS buffer
+    if (ttsProvider === 'elevenlabs' && !ttsStarted && ttsBuffer.trim()) {
+      await this.streamElevenLabsTTS(ws, ttsBuffer).catch(() => {});
     }
 
     // Build assistant turn for history
     if (fullTextResponse) {
-      assistantContent.push({ type: 'text', text: fullTextResponse, citations: [] });
+      assistantContent.push({ type: 'text', text: fullTextResponse });
     }
     for (const tc of pendingToolCalls) {
       assistantContent.push(tc);
     }
 
-    this.conversationHistory.push({ role: 'assistant', content: assistantContent });
+    // Assistant turn: content as array of text+tool_use blocks
+    const assistantMessage: OpenRouterMessage = {
+      role: 'assistant',
+      content: fullTextResponse,
+      ...(pendingToolCalls.length > 0
+        ? {
+            tool_calls: pendingToolCalls.map((tc) => ({
+              id: tc.id,
+              type: 'function' as const,
+              function: { name: tc.name, arguments: JSON.stringify(tc.input) },
+            })),
+          }
+        : {}),
+    };
+    this.conversationHistory.push(assistantMessage);
 
-    // Execute tool calls and send results
+    // Execute tool calls and send results back as tool-role messages
     if (pendingToolCalls.length > 0) {
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
-
       for (const tc of pendingToolCalls) {
         const result = await this.executeDJTool(ws, tc);
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: tc.id,
+        const toolResultMsg: OpenRouterMessage = {
+          role: 'tool',
+          tool_call_id: tc.id,
           content: JSON.stringify(result),
-        });
+        };
+        this.conversationHistory.push(toolResultMsg);
         this.send(ws, { type: 'tool_call', name: tc.name, result });
       }
-
-      this.conversationHistory.push({ role: 'user', content: toolResults });
     }
 
-    this.send(ws, { type: 'done', sessionId });
+    this.send(ws, {
+      type: 'done',
+      sessionId,
+      tts_provider: this.queueCtx.ttsProvider ?? 'browser',
+    });
   }
 
   /**
@@ -358,12 +417,18 @@ export class DJSession implements DurableObject {
     const historyText = toSummarize
       .map((m) => {
         const role = m.role.toUpperCase();
-        const content = Array.isArray(m.content)
-          ? m.content
-              .filter((b): b is Anthropic.TextBlock => typeof b === 'object' && b.type === 'text')
-              .map((b) => b.text)
-              .join(' ')
-          : String(m.content);
+        let content: string;
+        if (Array.isArray(m.content)) {
+          content = m.content
+            .filter(
+              (b): b is { type: 'text'; text: string } =>
+                typeof b === 'object' && b.type === 'text',
+            )
+            .map((b) => b.text)
+            .join(' ');
+        } else {
+          content = String(m.content);
+        }
         return `${role}: ${content}`;
       })
       .join('\n');
@@ -386,8 +451,8 @@ export class DJSession implements DurableObject {
         '[Earlier conversation summarization failed; context truncated for cost control]';
     }
 
-    // Replace the summarized entries with a single system-role summary entry
-    const summaryEntry: Anthropic.MessageParam = {
+    // Replace the summarized entries with a single user-role summary entry
+    const summaryEntry: OpenRouterMessage = {
       role: 'user',
       content: `[Summary of earlier conversation]: ${summaryText}`,
     };
@@ -416,7 +481,7 @@ export class DJSession implements DurableObject {
       .join('\n');
   }
 
-  private async executeDJTool(ws: WebSocket, tool: Anthropic.ToolUseBlock): Promise<unknown> {
+  private async executeDJTool(ws: WebSocket, tool: ToolUseBlock): Promise<unknown> {
     const input = tool.input as Record<string, unknown>;
 
     switch (tool.name) {
@@ -489,7 +554,10 @@ export class DJSession implements DurableObject {
   }
 
   /**
-   * BUG-005 fix: stream TTS audio without btoa stack overflow.
+   * BUG-005 fix: stream ElevenLabs TTS audio without btoa stack overflow.
+   *
+   * Called only when ttsProvider === 'elevenlabs'. For the browser provider,
+   * the client handles speech via SpeechSynthesis — no server-side TTS needed.
    *
    * The original `btoa(String.fromCharCode(...value))` spreads a Uint8Array
    * as function arguments. V8 limits arguments to ~65,535, so any ElevenLabs
@@ -498,16 +566,11 @@ export class DJSession implements DurableObject {
    * Fix: send raw ArrayBuffer binary frames via ws.send(buffer). The client
    * receives binary WebSocket frames and decodes via AudioContext.decodeAudioData().
    * This avoids base64 overhead (33% size reduction) and removes the stack risk.
-   *
-   * For clients that need base64 (older environments), we include a helper
-   * safeBase64() that processes the buffer in 8KB slices — no stack blowup.
-   * This implementation uses the binary-frame approach (preferred).
    */
-  private async streamTTS(ws: WebSocket, text: string): Promise<void> {
+  private async streamElevenLabsTTS(ws: WebSocket, text: string): Promise<void> {
     if (!text.trim() || !this.env.ELEVENLABS_API_KEY) return;
 
-    // ElevenLabs Flash v2.5 streaming — WebSocket streaming for sub-75ms TTFB
-    // ARCHITECTURE.md §4.4: ElevenLabs Flash primary, OpenAI TTS backup
+    // ElevenLabs Flash v2.5 streaming — binary WebSocket frames
     let response: Response;
     try {
       response = await fetch(
@@ -527,14 +590,14 @@ export class DJSession implements DurableObject {
         },
       );
     } catch (err) {
-      // Network-level failure — non-fatal; text still streamed to client
-      console.error('[DJSession.streamTTS] ElevenLabs fetch failed:', err);
+      // Network-level failure — non-fatal; text still streamed via text_delta
+      console.error('[DJSession.streamElevenLabsTTS] fetch failed:', err);
       return;
     }
 
     if (!response.ok) {
       console.error(
-        '[DJSession.streamTTS] ElevenLabs returned',
+        '[DJSession.streamElevenLabsTTS] ElevenLabs returned',
         response.status,
         await response.text().catch(() => '(body unreadable)'),
       );
@@ -559,7 +622,7 @@ export class DJSession implements DurableObject {
         return;
       }
       // Unexpected read error — log and surface to caller
-      console.error('[DJSession.streamTTS] Stream read failed:', err);
+      console.error('[DJSession.streamElevenLabsTTS] Stream read failed:', err);
       throw err;
     }
   }

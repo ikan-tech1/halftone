@@ -42,10 +42,15 @@
   --ht-rule: #d7d1c3;
   --ht-rule-strong: #a8a294;
 
-  /* ───── Typography ───── */
-  --ht-font-display: "PP Editorial New", "Editorial New", "Tiempos Headline", Georgia, serif;
-  --ht-font-machine: "PP Neue Machina", "Neue Machina", "JetBrains Mono", "IBM Plex Sans",
-    sans-serif;
+  /* ───── Typography ─────
+     Cascade: licensed brand → SIL-OFL Google Font substitute (loaded via
+     @import in fonts.css) → system. The Google Font names MUST appear in
+     these stacks because @font-face local() only matches OS-installed
+     fonts, never @import-loaded ones. (qa/visual-wave3 root-cause.) */
+  --ht-font-display: "PP Editorial New", "Editorial New", "Playfair Display",
+    "Tiempos Headline", Georgia, serif;
+  --ht-font-machine: "PP Neue Machina", "Neue Machina", "Space Grotesk", "JetBrains Mono",
+    "IBM Plex Sans", sans-serif;
   --ht-font-body: "Söhne", "Soehne", "Inter", "Helvetica Neue", system-ui, sans-serif;
   --ht-font-mono: "PP Fraktion Mono", "Fraktion Mono", "JetBrains Mono", ui-monospace, monospace;
 

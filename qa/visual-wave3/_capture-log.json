@@ -1,0 +1,1570 @@
+[
+  {
+    "tag": "sb-nowplaying",
+    "viewport": "desktop",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-now-playing--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-nowplaying-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-now-playing--default",
+      "bodyBg": "rgb(59, 15, 74)",
+      "bodyColor": "rgb(244, 239, 230)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "MAGDALENE · 2019\nB♭ MINOR · 90 BPM\nNOW PLAYING — TRACK TR\nCellophane\nFKA Twigs\n1:26\n3:35\nLyrics\nUp next\nWhy am I hearing this?\n\nHeaven, or Las Vegas.\n\nHeaven; or Las Vegas.\n\nLight upon the floor.\n\nLight beneath the door.\n\nAnd I, in this body, am at rest.\nAnd I, in this body, am at rest.",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": false,
+      "topNavInfo": null,
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-nowplaying",
+    "viewport": "mobile",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-now-playing--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-nowplaying-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-now-playing--default",
+      "bodyBg": "rgb(59, 15, 74)",
+      "bodyColor": "rgb(244, 239, 230)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "MAGDALENE · 2019\nB♭ MINOR · 90 BPM\nNOW PLAYING — TRACK TR\nCellophane\nFKA Twigs\n1:26\n3:35\nLyrics\nUp next\nWhy am I hearing this?\n\nHeaven, or Las Vegas.\n\nHeaven; or Las Vegas.\n\nLight upon the floor.\n\nLight beneath the door.\n\nAnd I, in this body, am at rest.\nAnd I, in this body, am at rest.",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": false,
+      "topNavInfo": null,
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-home",
+    "viewport": "desktop",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-home--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-home-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-home--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nCmd-K\nhalftone\nTODAY\nHome\nSearch\nThe DJ\nYOURS\nLibrary\nPlaylists\nSaved\nEXPLORE\nConcerts\nAdventures\nArticles\nSYSTEM\nSettings\nSasha\nTODAY’S HALFTONE · NO. 047 · THURSDAY\nSUNFISH IN THE DITCH.\n\nAn hour of harp, granular synth, and the long shadow of a Tuesday afternoon. Pulled from the way you've been listening this week.\n\nPlay the mix\nAbout this week.\nThree mixes for you\nGENERATED TONIGHT\nDJ\nSunfish & friends\n12 tracks · 47m · DJ\nDJ\nLate Riser\n12 tracks · 47m · DJ\nDJ\nStudio Floor\n12 tracks · 47m · DJ\nFrom a friend\nELI SHARED AN ALBUM.\nALBUM · 1990\nHeaven or Las Vegas\nCocteau Twins\n\"I think this is the one for your drive on Friday. — Eli\"\nReading\nFROM HALFTONE DAILY\nESSAY · 8 MINUTE READ\nThe long arc of Cocteau Twins.\n\nThirty-three years on, Heaven or Las Vegas still reads as a kind of liturgy. We trace the production lineage of the album that turned the band's mid-period languor into a permanent vocabulary, and listen for what the next generation of dream-pop still hasn't quite been able to copy.\n\nContinue reading →\nHeaven or Las Vegas\nCocteau Twins\n2:05\n4:58",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": true,
+      "leftSidebarRect": {
+        "top": 68,
+        "left": 0,
+        "width": 240,
+        "height": 843
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 68,
+        "width": 1440
+      },
+      "identicalSquareCount": 12,
+      "identicalSquareKey": "140x140"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-home",
+    "viewport": "mobile",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-home--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-home-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-home--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nCmd-K\nTODAY’S HALFTONE · NO. 047 · THURSDAY\nSUNFISH IN THE DITCH.\n\nAn hour of harp, granular synth, and the long shadow of a Tuesday afternoon. Pulled from the way you've been listening this week.\n\nPlay the mix\nAbout this week.\nThree mixes for you\nGENERATED TONIGHT\nDJ\nSunfish & friends\n12 tracks · 47m · DJ\nDJ\nLate Riser\n12 tracks · 47m · DJ\nDJ\nStudio Floor\n12 tracks · 47m · DJ\nFrom a friend\nELI SHARED AN ALBUM.\nALBUM · 1990\nHeaven or Las Vegas\nCocteau Twins\n\"I think this is the one for your drive on Friday. — Eli\"\nReading\nFROM HALFTONE DAILY\nESSAY · 8 MINUTE READ\nThe long arc of Cocteau Twins.\n\nThirty-three years on, Heaven or Las Vegas still reads as a kind of liturgy. We trace the production lineage of the album that turned the band's mid-period languor into a permanent vocabulary, and listen for what the next generation of dream-pop still hasn't quite been able to copy.\n\nContinue reading →\nHeaven or Las Vegas\nCocteau Twins",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 0,
+        "left": 0,
+        "width": 0,
+        "height": 0
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 68,
+        "width": 501
+      },
+      "identicalSquareCount": 12,
+      "identicalSquareKey": "140x140"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-search",
+    "viewport": "desktop",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-search--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-search-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-search--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\n⌘K\nTRY: \"AMBIENT FOR RAIN\" · \"PLAY ME SOMETHING LIKE THIS BUT SLOWER\" · \"PRODUCERS LIKE NOAH GOLDSTEIN\"\nTRACKS\nH\neaven or Las Vegas\nCocteau Twins\nHeaven or Las Vegas\n4:58\n2\nC\nellophane\nFKA Twigs\nMAGDALENE\n3:35\n3\nS\nunfish\nNala Sinephro\nEndlessness\n6:12\n4\nB\ne the Cowboy\nMitski\nBe the Cowboy\n2:22\nALBUMS\nHeaven or Las Vegas\nCocteau Twins\nTreasure\nCocteau Twins\nBlue Bell Knoll\nCocteau Twins\nARTISTS\nNala Sinephro\nComposer · harpist\nLiz Fraser\nVocals · Cocteau Twins\nRobin Guthrie\nGuitar · production\nASK THE DJ\nAI\n\n\"Make me a forty-minute Cocteau Twins set that ends somewhere quiet.\"\n\nRUN AS DJ\nHeaven or Las Vegas\nCocteau Twins\n2:05\n4:58",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 1440
+      },
+      "identicalSquareCount": 1,
+      "identicalSquareKey": "1440x1630"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-search",
+    "viewport": "mobile",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-search--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-search-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-search--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\n⌘K\nTRY: \"AMBIENT FOR RAIN\" · \"PLAY ME SOMETHING LIKE THIS BUT SLOWER\" · \"PRODUCERS LIKE NOAH GOLDSTEIN\"\nTRACKS\nH\neaven or Las Vegas\nCocteau Twins\nHeaven or Las Vegas\n4:58\n2\nC\nellophane\nFKA Twigs\nMAGDALENE\n3:35\n3\nS\nunfish\nNala Sinephro\nEndlessness\n6:12\n4\nB\ne the Cowboy\nMitski\nBe the Cowboy\n2:22\nALBUMS\nHeaven or Las Vegas\nCocteau Twins\nTreasure\nCocteau Twins\nBlue Bell Knoll\nCocteau Twins\nARTISTS\nNala Sinephro\nComposer · harpist\nLiz Fraser\nVocals · Cocteau Twins\nRobin Guthrie\nGuitar · production\nASK THE DJ\nAI\n\n\"Make me a forty-minute Cocteau Twins set that ends somewhere quiet.\"\n\nRUN AS DJ\nHeaven or Las Vegas\nCocteau Twins",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-library",
+    "viewport": "desktop",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-library--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-library-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-library--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nYour library.\nAlbums\nArtists\nPlaylists\nSongs\nDJ history\nOwned\nLossless\nRecent\nHeaven or Las Vegas\nCOCTEAU TWINS · 1990\nMAGDALENE\nFKA Twigs\nEndlessness\nNala Sinephro\nBe the Cowboy\nMitski\nbrat\nCharli XCX\nIGOR\nTyler, the Creator\nCAPRISONGS\nFKA Twigs\nCowboy Carter\nBeyoncé\nTreasure\nCocteau Twins\nBlack Star\nDavid Bowie\nDoolittle\nPixies\nEusexua\nFKA Twigs\nPang\nCaroline Polachek\nA Black Mile\nManchester Orchestra\nVisions\nGrimes\nProcess\nSampha\nHeaven or Las Vegas\nCocteau Twins\nHeaven or Las Vegas\nCocteau Twins\n2:05\n4:58",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-library",
+    "viewport": "mobile",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-library--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-library-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-library--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nYour library.\nAlbums\nArtists\nPlaylists\nSongs\nDJ history\nOwned\nLossless\nRecent\nHeaven or Las Vegas\nCOCTEAU TWINS · 1990\nMAGDALENE\nFKA Twigs\nEndlessness\nNala Sinephro\nBe the Cowboy\nMitski\nbrat\nCharli XCX\nIGOR\nTyler, the Creator\nCAPRISONGS\nFKA Twigs\nCowboy Carter\nBeyoncé\nTreasure\nCocteau Twins\nBlack Star\nDavid Bowie\nDoolittle\nPixies\nEusexua\nFKA Twigs\nPang\nCaroline Polachek\nA Black Mile\nManchester Orchestra\nVisions\nGrimes\nProcess\nSampha\nHeaven or Las Vegas\nCocteau Twins\nHeaven or Las Vegas\nCocteau Twins",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 375
+      },
+      "identicalSquareCount": 1,
+      "identicalSquareKey": "340x380"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-settings",
+    "viewport": "desktop",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-settings--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-settings-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-settings--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nSETTINGS\nMake it yours.\nPlayback\nAUDIO QUALITY & REPLAYGAIN\nStreaming quality\nHalftone HiFi includes 24-bit lossless on supported tracks.\nHi-res lossless\n24/96 where available. Wi-Fi only by default.\nLossless (recommended)\nFLAC / ALAC where available.\nHigh\n320kbps Opus / AAC. Saves data.\nReplayGain\nLevels match across albums and tracks so loud songs don't punch you.\nCrossfade\nSeconds of overlap between tracks.\nOutput volume\nSoftware output gain.\nThe DJ\nVOICE, PERSONA, MODEL\nDJ voice\nWhat the DJ sounds like between tracks.\nKaytranada cadence\nModel\nOwl Alpha is free; Sonnet 4.6 is sharper but costs $.\nClaude Sonnet 4.6 (recommended)\nTalk frequency\nHow often the DJ speaks between tracks.\nAccessibility\nREADING, MOTION, CONTRAST\nBody font\nAtkinson Hyperlegible is designed for dyslexia.\nSöhne (default)\nAtkinson Hyperlegible\nReduced motion\nThe signature poster peel becomes an opacity crossfade. The idle field slows by half.\nHigh contrast\nPushes role tokens to maximum AA.\nAccount\nYOU'RE SIGNED IN AS SASHA@HALFTONE.FM\nDisplay name\nPersonal-data export\nGet every track, listen, prompt, and DJ session as a downloadable ZIP.\nRequest export\nDelete account\nRemoves everything. We will miss the music you played.\nDelete account\nHeaven or Las Vegas\nCocteau Twins\n2:05\n4:58",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "sb-settings",
+    "viewport": "mobile",
+    "url": "http://localhost:6006/iframe.html?viewMode=story&id=anchor-screens-settings--default&singleStory=true",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/sb-settings-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "anchor-screens-settings--default",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "",
+        "--ink": "",
+        "--risograph-orange": "",
+        "--acid-lime": "",
+        "--cobalt": "",
+        "--bruise": "",
+        "--hot-coral": "",
+        "--ochre": "",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "halftone\nSETTINGS\nMake it yours.\nPlayback\nAUDIO QUALITY & REPLAYGAIN\nStreaming quality\nHalftone HiFi includes 24-bit lossless on supported tracks.\nHi-res lossless\n24/96 where available. Wi-Fi only by default.\nLossless (recommended)\nFLAC / ALAC where available.\nHigh\n320kbps Opus / AAC. Saves data.\nReplayGain\nLevels match across albums and tracks so loud songs don't punch you.\nCrossfade\nSeconds of overlap between tracks.\nOutput volume\nSoftware output gain.\nThe DJ\nVOICE, PERSONA, MODEL\nDJ voice\nWhat the DJ sounds like between tracks.\nKaytranada cadence\nModel\nOwl Alpha is free; Sonnet 4.6 is sharper but costs $.\nClaude Sonnet 4.6 (recommended)\nTalk frequency\nHow often the DJ speaks between tracks.\nAccessibility\nREADING, MOTION, CONTRAST\nBody font\nAtkinson Hyperlegible is designed for dyslexia.\nSöhne (default)\nAtkinson Hyperlegible\nReduced motion\nThe signature poster peel becomes an opacity crossfade. The idle field slows by half.\nHigh contrast\nPushes role tokens to maximum AA.\nAccount\nYOU'RE SIGNED IN AS SASHA@HALFTONE.FM\nDisplay name\nPersonal-data export\nGet every track, listen, prompt, and DJ session as a downloadable ZIP.\nRequest export\nDelete account\nRemoves everything. We will miss the music you played.\nDelete account\nHeaven or Las Vegas\nCocteau Twins",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 57,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-home",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-home-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\nThe DJ\n— new mix ready\n\nTODAY'S HALFTONE · 8:00 AM · 28 TRACKS · 1H 52M\n\nSlowcore Sunday\n\nLow-tempo, high-feeling. For the in-between hours.\n\nPlay\nAbout this mix\nToday's Halftone\nNEW\nRefreshed 4× daily\nSee all\n\nSlowcore Sunday\n\nVarious · 1h 52m\n\nMicro-cluster: Post-Rock Chamber\n\nHalftone · 2h 04m\n\nDiscover Friday\n\nHalftone · 1h 30m\n\nContinue listening\nSee all\n\nBe the Cowboy\n\nMitski · 33m\n\nFetch the Bolt Cutters\n\nFiona Apple · 51m\n\nTitanic Rising\n\nWeyes Blood · 42m\n\nPunisher\n\nPhoebe Bridgers · 42m\n\nLive near you\nNext 90 days · within 100mi\nSee all\n\nBig Thief\n\nBrooklyn Steel · 6 weeks\n\nPhoebe Bridgers\n\nRadio City · 8 weeks\n\nWeyes Blood\n\nBeacon Theatre · 10 weeks\n\nConnect Apple Music or Spotify\n\nYour library, on Halftone. We never see your payment details.\n\nConnect\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 1,
+      "identicalSquareKey": "1440x1390"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-home",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-home-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nThe DJ\n— new mix ready\n\nTODAY'S HALFTONE · 8:00 AM · 28 TRACKS · 1H 52M\n\nSlowcore Sunday\n\nLow-tempo, high-feeling. For the in-between hours.\n\nPlay\nAbout this mix\nToday's Halftone\nNEW\nRefreshed 4× daily\nSee all\n\nSlowcore Sunday\n\nVarious · 1h 52m\n\nMicro-cluster: Post-Rock Chamber\n\nHalftone · 2h 04m\n\nDiscover Friday\n\nHalftone · 1h 30m\n\nContinue listening\nSee all\n\nBe the Cowboy\n\nMitski · 33m\n\nFetch the Bolt Cutters\n\nFiona Apple · 51m\n\nTitanic Rising\n\nWeyes Blood · 42m\n\nPunisher\n\nPhoebe Bridgers · 42m\n\nLive near you\nNext 90 days · within 100mi\nSee all\n\nBig Thief\n\nBrooklyn Steel · 6 weeks\n\nPhoebe Bridgers\n\nRadio City · 8 weeks\n\nWeyes Blood\n\nBeacon Theatre · 10 weeks\n\nConnect Apple Music or Spotify\n\nYour library, on Halftone. We never see your payment details.\n\nConnect\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-viz",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/_demo/viz",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-viz-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Halftone Test Tone (A2 + A3 + A4)\nBASS\nMID\nTREB\n⏸ Pause\nTest tone (in-tree)\nGrateful Dead 1977 (Internet Archive)\nCustom URL…\nSpectrum Bars\nKaleidoscope\nParticles\nWaveform Tunnel\nBlob\nFluid\nKinetic Type\nLive VJ",
+      "looksLikeRouterError": false,
+      "hasCanvas": true,
+      "canvasCount": 1,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": false,
+      "topNavInfo": null,
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-viz",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/_demo/viz",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-viz-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Halftone Test Tone (A2 + A3 + A4)\nBASS\nMID\nTREB\n⏸ Pause\nTest tone (in-tree)\nGrateful Dead 1977 (Internet Archive)\nCustom URL…\nSpectrum Bars\nKaleidoscope\nParticles\nWaveform Tunnel\nBlob\nFluid\nKinetic Type\nLive VJ",
+      "looksLikeRouterError": false,
+      "hasCanvas": true,
+      "canvasCount": 1,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": null,
+      "hasTopNav": false,
+      "topNavInfo": null,
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-nowplaying",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/now-playing",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-nowplaying-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\n\nPaused. The room is still.\n\nBACK\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": true,
+      "canvasCount": 1,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": [
+      {
+        "w": 1440,
+        "h": 900,
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "width": 1440,
+          "height": 900
+        },
+        "nonUniform": true,
+        "sampledPixels": 9
+      }
+    ]
+  },
+  {
+    "tag": "web-nowplaying",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/now-playing",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-nowplaying-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\n\nPaused. The room is still.\n\nBACK\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": true,
+      "canvasCount": 1,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": [
+      {
+        "w": 375,
+        "h": 812,
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "width": 375,
+          "height": 812
+        },
+        "nonUniform": true,
+        "sampledPixels": 9
+      }
+    ]
+  },
+  {
+    "tag": "web-search",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/search",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-search-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\nBrowse\nShoegaze\nJazz\nAmbient\nFolk\nElectronic\nSoul\nPost-rock\nR&B\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 5,
+      "identicalSquareKey": "110x100"
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-search",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/search",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-search-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nBrowse\nShoegaze\nJazz\nAmbient\nFolk\nElectronic\nSoul\nPost-rock\nR&B\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-library",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/library",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-library-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\nYour Library\nNew playlist\nPlaylists\nAlbums\nArtists\nSaved\n\nDiscover Friday\n\n30 tracks\n\nToday's Halftone\n\n28 tracks\n\nSlowcore Sunday\n\n22 tracks\n\nYacht Rock Revival\n\n18 tracks\n\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-library",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/library",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-library-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nYour Library\nNew playlist\nPlaylists\nAlbums\nArtists\nSaved\n\nDiscover Friday\n\n30 tracks\n\nToday's Halftone\n\n28 tracks\n\nSlowcore Sunday\n\n22 tracks\n\nYacht Rock Revival\n\n18 tracks\n\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-dj",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-dj-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\nThe DJ\n\nSTEERED BY YOU, NOT THE LABEL · SONNET 4.6\n\nBASED ON YOUR LISTENING — LATE NIGHT · MELANCHOLY · INDIE\n\nDJ · Sonnet 4.6\n\nHey — I'm your Halftone DJ. I've been listening to what you play and I think I know where to take you next. Right now I'm thinking late-night, a little melancholy, some space to breathe.\n\nMotion Picture Soundtrack\n\nRadiohead\n\n7:01\n\nHolocene\n\nBon Iver\n\n5:37\n\nSorrow\n\nThe National\n\n5:07\nMore like this\nMake it brighter\nAdd more piano\nGo weirder\n\n04:34 PM\n\nMore energy\nSlow it down\nAdd strings\nGo obscure\nSomething happy\nDifferent era\n\nDJ recommendations are based on your taste — never paid promotion\n\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-dj",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-dj-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nThe DJ\n\nSTEERED BY YOU, NOT THE LABEL · SONNET 4.6\n\nBASED ON YOUR LISTENING — LATE NIGHT · MELANCHOLY · INDIE\n\nDJ · Sonnet 4.6\n\nHey — I'm your Halftone DJ. I've been listening to what you play and I think I know where to take you next. Right now I'm thinking late-night, a little melancholy, some space to breathe.\n\nMotion Picture Soundtrack\n\nRadiohead\n\n7:01\n\nHolocene\n\nBon Iver\n\n5:37\n\nSorrow\n\nThe National\n\n5:07\nMore like this\nMake it brighter\nAdd more piano\nGo weirder\n\n04:34 PM\n\nMore energy\nSlow it down\nAdd strings\nGo obscure\nSomething happy\nDifferent era\n\nDJ recommendations are based on your taste — never paid promotion\n\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-settings-sources",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/settings/sources",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-settings-sources-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:36\nNEWSPRINT\nSettings\n\nMusic Sources\n\nApple Music, Spotify, Subsonic\n\nAudio\n\nEQ, quality, crossfade\n\nVisualizer\n\nStyle, colors, reactivity\n\nDJ\n\nPersona, voice, recommendations\n\nNotifications\n\nAlerts, desktop push\n\nAccount\n\nProfile, subscription\n\nPrivacy\n\nData, analytics, history\n\nAbout\n\nVersion, keyboard shortcuts\n\nMusic Sources\n\nConnect your music services. Halftone unifies everything into one catalog.\n\nApple Music\n\nStream your full Apple Music library and playlists.\n\nConnect\nSpotify\nRead-only\n\nRead-only access — browse and import your Spotify library.\n\nConnected\nSubsonic / Navidrome\n\nConnect your self-hosted music server.\n\nConnect\nLocal Files\nPhase 2\n\nImport music from your device storage.\n\nConnect\n\nInternet Radio\n\nSomaFM, Radionomy, and other stations are available as a discovery surface. They don't require connection — just start exploring.\n\nBrowse stations\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-settings-sources",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/settings/sources",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-settings-sources-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nSettings\nMusic Sources\nAudio\nVisualizer\nDJ\nNotifications\nAccount\nPrivacy\nAbout\nMusic Sources\n\nConnect your music services. Halftone unifies everything into one catalog.\n\nApple Music\n\nStream your full Apple Music library and playlists.\n\nConnect\nSpotify\nRead-only\n\nRead-only access — browse and import your Spotify library.\n\nConnected\nSubsonic / Navidrome\n\nConnect your self-hosted music server.\n\nConnect\nLocal Files\nPhase 2\n\nImport music from your device storage.\n\nConnect\n\nInternet Radio\n\nSomaFM, Radionomy, and other stations are available as a discovery surface. They don't require connection — just start exploring.\n\nBrowse stations\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-settings-dj",
+    "viewport": "desktop",
+    "url": "http://localhost:5173/settings/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-settings-dj-1440x900.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nHOME\nSEARCH\nLIBRARY\nDJ\nCONCERTS\nSTATIONS\n16:37\nNEWSPRINT\nSettings\n\nMusic Sources\n\nApple Music, Spotify, Subsonic\n\nAudio\n\nEQ, quality, crossfade\n\nVisualizer\n\nStyle, colors, reactivity\n\nDJ\n\nPersona, voice, recommendations\n\nNotifications\n\nAlerts, desktop push\n\nAccount\n\nProfile, subscription\n\nPrivacy\n\nData, analytics, history\n\nAbout\n\nVersion, keyboard shortcuts\n\nThe DJ\nSonnet 4.6\n\nHow the DJ picks, narrates, and explains the music it sends you.\n\nDJ\n\nThe DJ picks the music, talks between tracks, and takes steering requests.\n\nDJ PERSONA\n\nHalftone\n\nCurious, editorial, honest about taste.\n\nLate Night\n\nMellow and reflective. Minimal commentary.\n\nParty\n\nEnergetic, fast, lots of transitions.\n\nCritic\n\nOpinionated, contextual, music-nerd.\n\nRECOMMENDATIONS\nExplain recommendations\n\nShow 'Why am I hearing this?' on every track.\n\nUse listening history\n\nImprove suggestions based on what you play and skip.\n\nVoice steering\n\nSay \"more like this\" or \"skip the slow ones.\" Microphone required.\n\nTASTE DATA\n\nReset taste vector\n\nClears the learned preference model built from your listening history. Recommendations will restart from scratch.\n\nReset taste vector\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nA MUSIC APP, DESIGNED.\n\nBegin\nREADY · CHOOSE A STATION\nRec\nSleep\n75",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 194,
+        "left": 767,
+        "width": 420,
+        "height": 525
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 1440
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  },
+  {
+    "tag": "web-settings-dj",
+    "viewport": "mobile",
+    "url": "http://localhost:5173/settings/dj",
+    "screenshotPath": "/Users/eashangupta/Projects/halftone/qa/visual-wave3/web-settings-dj-375x812.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "diag": {
+      "title": "Halftone",
+      "bodyBg": "rgb(244, 239, 230)",
+      "bodyColor": "rgb(11, 10, 7)",
+      "bodyFontFamily": "Söhne, Soehne, Inter, \"Helvetica Neue\", system-ui, sans-serif",
+      "fontsLoaded": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "fontsLoadedItalic": {
+        "PP Editorial New": false,
+        "PP Neue Machina": false,
+        "Söhne": false,
+        "PP Fraktion Mono": false
+      },
+      "tokens": {
+        "--paper": "#f4efe6",
+        "--ink": "#0b0a07",
+        "--risograph-orange": "#ff4d2e",
+        "--acid-lime": "#c8ff00",
+        "--cobalt": "#1e3fff",
+        "--bruise": "#3b0f4a",
+        "--hot-coral": "#ff5b5b",
+        "--ochre": "#e2a93b",
+        "--ease-poster": "cubic-bezier(0.16, 1.04, 0.32, 1.02)",
+        "--ease-confident": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+      },
+      "innerTextSample": "Skip to main content\nhalftone\nSettings\nMusic Sources\nAudio\nVisualizer\nDJ\nNotifications\nAccount\nPrivacy\nAbout\nThe DJ\nSonnet 4.6\n\nHow the DJ picks, narrates, and explains the music it sends you.\n\nDJ\n\nThe DJ picks the music, talks between tracks, and takes steering requests.\n\nDJ PERSONA\n\nHalftone\n\nCurious, editorial, honest about taste.\n\nLate Night\n\nMellow and reflective. Minimal commentary.\n\nParty\n\nEnergetic, fast, lots of transitions.\n\nCritic\n\nOpinionated, contextual, music-nerd.\n\nRECOMMENDATIONS\nExplain recommendations\n\nShow 'Why am I hearing this?' on every track.\n\nUse listening history\n\nImprove suggestions based on what you play and skip.\n\nVoice steering\n\nSay \"more like this\" or \"skip the slow ones.\" Microphone required.\n\nTASTE DATA\n\nReset taste vector\n\nClears the learned preference model built from your listening history. Recommendations will restart from scratch.\n\nReset taste vector\nDiscover\nStations\nLibrary\nSettings\nhalftone\n\nWELCOME\n\nMusic,\ndesigned.\n\nHalftone reads like a magazine and sounds like the record store at the corner. Connect a source. Pick a paper. Listen.\n\nTODAY'S HALFTONE\n\nHandpicked\nby the room you're in.\n\nBegin\nREADY · CHOOSE A STATION",
+      "looksLikeRouterError": false,
+      "hasCanvas": false,
+      "canvasCount": 0,
+      "emojiHits": {},
+      "copyHits": {},
+      "leftSidebarLikely": false,
+      "leftSidebarRect": {
+        "top": 318,
+        "left": 0,
+        "width": 375,
+        "height": 469
+      },
+      "hasTopNav": true,
+      "topNavInfo": {
+        "tag": "HEADER",
+        "top": 0,
+        "height": 65,
+        "width": 375
+      },
+      "identicalSquareCount": 0,
+      "identicalSquareKey": null
+    },
+    "canvasInfo": null
+  }
+]

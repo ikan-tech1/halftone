@@ -16,14 +16,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // We import just the class to test the static helper
 // Mocks are required to prevent module-level side effects
 
-vi.mock('@anthropic-ai/sdk', () => ({
-  default: class {
-    messages = { create: vi.fn(), stream: vi.fn() };
-  },
-}));
-
 vi.mock('../handlers/ai/router', () => ({
-  MODEL: { HAIKU: 'claude-haiku-4-5', SONNET: 'claude-sonnet-4-6', OPUS: 'claude-opus-4-7' },
+  MODEL: {
+    FAST: 'openrouter/owl-alpha',
+    BALANCED: 'openrouter/owl-alpha',
+    AGENT: 'openrouter/owl-alpha',
+    BALANCED_OVERFLOW: 'deepseek/deepseek-v4-flash:free',
+    AGENT_OVERFLOW: 'qwen/qwen3-next-80b-a3b-instruct:free',
+  },
   callClaude: vi.fn(),
   streamClaude: vi.fn(),
 }));

@@ -5,9 +5,10 @@
  */
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, ChevronLeft, Radio, Sparkles, X } from 'lucide-react';
+import { ArrowUp, ChevronLeft, Radio, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isBrowserTTSSupported, selectDJVoice, speakDJ, stopDJSpeech } from '../utils/dj-tts';
 
 interface Message {
   id: string;
@@ -230,8 +231,32 @@ export default function DJRoute() {
   const [messages, setMessages] = useState<Message[]>(SEED_MESSAGES);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  /**
+   * djVoiceOn: true = browser TTS speaks each DJ message.
+   * Initialises to true if the browser supports SpeechSynthesis, false otherwise.
+   * Respects the user's explicit toggle; persists across the session only
+   * (full persistence lives in /settings/dj).
+   */
+  const [djVoiceOn, setDjVoiceOn] = useState<boolean>(() => isBrowserTTSSupported());
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Preload voice list on mount so the first utterance picks a warm voice
+  useEffect(() => {
+    if ('speechSynthesis' in window) {
+      // Trigger async voice list load; selectDJVoice() will cache on first call
+      if (window.speechSynthesis.getVoices().length > 0) {
+        selectDJVoice();
+      }
+    }
+  }, []);
+
+  // Stop speech when the route unmounts
+  useEffect(() => {
+    return () => {
+      stopDJSpeech();
+    };
+  }, []);
 
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -257,7 +282,7 @@ export default function DJRoute() {
     setIsTyping(true);
 
     // Simulate DJ response — real implementation connects to @halftone/ai
-    // HALFTONE-TEAM-5: wire to DJ endpoint
+    // HALFTONE-TEAM-5: wire to DJ WebSocket endpoint
     setTimeout(() => {
       setIsTyping(false);
       const djResponse: Message = {
@@ -290,6 +315,12 @@ export default function DJRoute() {
         ],
       };
       setMessages((prev) => [...prev, djResponse]);
+      // Speak the DJ message via browser TTS if the user has it enabled.
+      // The server's tts_provider=browser path means no audio binary frames
+      // arrive — the client is responsible for speech synthesis.
+      if (djVoiceOn) {
+        speakDJ(djResponse.text);
+      }
     }, 1800);
   };
 
@@ -353,6 +384,21 @@ export default function DJRoute() {
             Steered by you, not the label · {DJ_LABEL}
           </p>
         </div>
+
+        {isBrowserTTSSupported() && (
+          <button
+            type="button"
+            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label={djVoiceOn ? 'Mute DJ voice' : 'Unmute DJ voice'}
+            aria-pressed={djVoiceOn}
+            onClick={() => {
+              if (djVoiceOn) stopDJSpeech();
+              setDjVoiceOn((v) => !v);
+            }}
+          >
+            {djVoiceOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+        )}
 
         <button
           type="button"

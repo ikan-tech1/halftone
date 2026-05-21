@@ -25,11 +25,20 @@ else keeps working in stub/mock mode.
 
 ## Streaming / TTS (non-blocking; graceful degrade)
 
-| Credential | Used by | What it unlocks if present |
-|---|---|---|
-| `ELEVENLABS_API_KEY` | services/api DJ Durable Object | Sub-1s DJ voice TTS. Without it, DJ types responses but doesn't speak. |
-| `MEILISEARCH_KEY` + `MEILISEARCH_URL` | services/api search | Literal search. Without it, NL/vibe search still works via CLAP embeddings. |
-| `SLACK_WEBHOOK_URL` | services/api cost monitor | Daily cost alerts to a channel. Without it, the cron writes only to KV. |
+**DJ voice works out of the box with no credentials** — the default TTS
+provider is `'browser'`, which uses the Web Speech API (`SpeechSynthesis`)
+built into every modern browser. No account, no API key, no server
+configuration needed.
+
+ElevenLabs is an **optional quality upgrade** that unlocks a more expressive,
+low-latency AI voice. Set the server-side env var to activate it; the client
+auto-detects via the `tts_provider` field in the WebSocket handshake.
+
+| Credential | Used by | Default without it | What it upgrades |
+|---|---|---|---|
+| `ELEVENLABS_API_KEY` | services/api DJ Durable Object | Browser SpeechSynthesis (free, instant) | Sub-1s expressive AI voice via ElevenLabs Flash v2.5. Server streams binary audio frames; client plays via AudioContext. |
+| `MEILISEARCH_KEY` + `MEILISEARCH_URL` | services/api search | NL/vibe search via CLAP embeddings still works | Literal keyword search across the catalog. |
+| `SLACK_WEBHOOK_URL` | services/api cost monitor | Cron writes only to KV | Daily cost alerts to a Slack channel. |
 
 ## Mobile (blocks TestFlight + Internal Testing; not local dev)
 

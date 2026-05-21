@@ -6,10 +6,15 @@
  * Renamed from `/settings/ai` because, per VISION design ethos #3, we never
  * ship a screen whose title is "AI." The model picker stays — it's a
  * settings-level admission only — but the user-facing surface is the DJ.
+ *
+ * Voice section: default is browser SpeechSynthesis (free, zero credentials).
+ * ElevenLabs is a premium opt-in that requires a server-side API key.
  */
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { isBrowserTTSSupported, resetDJVoiceCache } from '../../utils/dj-tts';
+import type { DJTTSProvider } from '../../utils/dj-tts';
 
 const DJ_LABEL = 'Sonnet 4.6';
 
@@ -76,13 +81,50 @@ const DJ_PERSONAS = [
   { id: 'critic', label: 'Critic', description: 'Opinionated, contextual, music-nerd.' },
 ];
 
+/** DJ voice provider options shown in Settings. */
+const DJ_VOICE_OPTIONS: Array<{
+  id: DJTTSProvider;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: 'browser',
+    label: 'Browser (free)',
+    description: "Uses your device's built-in voice. No account or API key needed.",
+  },
+  {
+    id: 'elevenlabs',
+    label: 'ElevenLabs (premium)',
+    description:
+      'High-quality, expressive voice. Requires an ElevenLabs API key set on the server.',
+  },
+  {
+    id: 'off',
+    label: 'Off',
+    description: 'DJ text only — no voice narration.',
+  },
+];
+
 export default function DJSettingsRoute() {
   const [selectedPersona, setSelectedPersona] = useState('default');
   const [djEnabled, setDjEnabled] = useState(true);
   const [explainRecs, setExplainRecs] = useState(true);
   const [useListeningHistory, setUseListeningHistory] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [djVoiceProvider, setDjVoiceProvider] = useState<DJTTSProvider>('browser');
+  const [browserTTSSupported, setBrowserTTSSupported] = useState(true);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Check browser TTS support on mount (SSR-safe)
+  useEffect(() => {
+    setBrowserTTSSupported(isBrowserTTSSupported());
+    // Subscribe to the voiceschanged event so our voice cache stays fresh
+    if ('speechSynthesis' in window) {
+      const handler = () => resetDJVoiceCache();
+      window.speechSynthesis.addEventListener('voiceschanged', handler);
+      return () => window.speechSynthesis.removeEventListener('voiceschanged', handler);
+    }
+  }, []);
 
   return (
     <div className="px-4 md:px-8 py-6 max-w-xl">
@@ -226,6 +268,79 @@ export default function DJSettingsRoute() {
             onChange={setVoiceEnabled}
           />
         </section>
+
+        {/* DJ Voice provider */}
+        {djEnabled && (
+          <section aria-label="DJ voice" className="mt-6 mb-6">
+            <h3
+              className="font-semibold text-[var(--ht-text-muted)] mb-3"
+              style={{
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 'var(--ht-size-micro)',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              DJ Voice
+            </h3>
+            <div className="space-y-0">
+              {DJ_VOICE_OPTIONS.map((option) => {
+                const unavailable = option.id === 'browser' && !browserTTSSupported;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={unavailable}
+                    onClick={() => setDjVoiceProvider(option.id)}
+                    className="w-full flex items-start gap-3 py-3 text-left hover:bg-[var(--ht-surface-sunk)] transition-colors disabled:opacity-40"
+                    style={{ borderBottom: '1px solid var(--ht-rule)' }}
+                    aria-pressed={djVoiceProvider === option.id}
+                  >
+                    <div
+                      className="mt-0.5 w-4 h-4 flex-shrink-0 flex items-center justify-center"
+                      style={{
+                        border: `2px solid ${djVoiceProvider === option.id ? 'var(--ht-ink)' : 'var(--ht-rule-strong)'}`,
+                        background: djVoiceProvider === option.id ? 'var(--ht-ink)' : 'transparent',
+                      }}
+                    >
+                      {djVoiceProvider === option.id && (
+                        <div className="w-2 h-2" style={{ background: 'var(--ht-paper)' }} />
+                      )}
+                    </div>
+                    <div>
+                      <p
+                        className="font-medium text-[var(--ht-text)]"
+                        style={{
+                          fontFamily: 'var(--ht-font-body)',
+                          fontSize: 'var(--ht-size-body-sm)',
+                        }}
+                      >
+                        {option.label}
+                        {option.id === 'browser' && !browserTTSSupported && (
+                          <span
+                            className="ml-2 text-[var(--ht-text-muted)]"
+                            style={{ fontFamily: 'var(--ht-font-mono)', fontSize: '10px' }}
+                          >
+                            (not available in this browser)
+                          </span>
+                        )}
+                      </p>
+                      <p
+                        className="text-[var(--ht-text-muted)] mt-0.5"
+                        style={{
+                          fontFamily: 'var(--ht-font-body)',
+                          fontSize: 'var(--ht-size-caption)',
+                        }}
+                      >
+                        {option.description}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Taste vector reset */}
         <section aria-label="Taste data" className="mt-8">
