@@ -1,646 +1,621 @@
 /**
- * Sonic Adventures route — /adventures
+ * Adventures — /adventures (Wave B6)
  *
- * Pick a start track + destination track, generate a morphing path.
- * DESIGN_MANIFESTO: single hero — the embedding space path visualization
+ * Spec §4.8 — sonic journeys. Hero italic display + two-column workspace:
+ *   - LEFT: From / To track pickers, tracks count slider, tempo + familiarity chips,
+ *           the Plan the path button.
+ *   - RIGHT: live preview with empty / planning / ready / error states.
+ *           When ready, a vertical timeline of tracks with narration between
+ *           and Start / Save actions on top.
+ *
+ * Below the workspace sits "Previous adventures" — a horizontal strip of
+ * persisted trips loaded from localStorage.
+ *
+ * Planning path:
+ *   - If both selected tracks have UUID ids, POST /api/adventure with the
+ *     count/tempo/familiarity knobs.
+ *   - Otherwise fall back to a deterministic local planner that builds a
+ *     bridge between the two endpoints from the in-memory catalog and uses
+ *     /api/adventure's narration shape (or a generated one if the call
+ *     fails). This keeps the surface useful before the pgvector ingest.
+ *
+ * Player integration is READ-ONLY: setQueue/playTrack via the store, exactly
+ * as the brief specifies.
  */
 
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Compass, Loader2, Play, Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Wand2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { usePlayerStore } from '../stores/playerStore';
-import { cn } from '../utils/cn';
+import { KnobPanel } from '../components/adventures/KnobPanel';
+import { PreviewPanel } from '../components/adventures/PreviewPanel';
+import { SavedAdventures } from '../components/adventures/SavedAdventures';
+import { TrackPicker } from '../components/adventures/TrackPicker';
+import {
+  type AdventureRecord,
+  type Familiarity,
+  type TempoArc,
+  defaultAdventureName,
+  deleteAdventure,
+  loadSavedAdventures,
+  saveAdventure,
+} from '../components/adventures/storage';
+import type { PreviewState } from '../components/adventures/types';
+import { useCatalog } from '../hooks/useCatalog';
+import { type CatalogTrack, usePlayerStore } from '../stores/playerStore';
 import { explainApiBase } from '../utils/explain-api-base';
 
-type Step = 'pick-start' | 'pick-end' | 'configure' | 'generating' | 'ready';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const DEMO_TRACKS = [
-  { id: 'tiny-dancer', title: 'Tiny Dancer', artist: 'Elton John', color: '#E2A93B' },
-  { id: 'strobe', title: 'Strobe', artist: 'deadmau5', color: '#1E3FFF' },
-  {
-    id: 'motion-picture',
-    title: 'Motion Picture Soundtrack',
-    artist: 'Radiohead',
-    color: '#3B0F4A',
-  },
-  { id: 'space-song', title: 'Space Song', artist: 'Beach House', color: '#5B1A1A' },
-  { id: 'all-i-want', title: 'All I Want', artist: 'Kodaline', color: '#FF4D2E' },
-  {
-    id: 'neon-gravestones',
-    title: 'Neon Gravestones',
-    artist: 'twenty one pilots',
-    color: '#0B0A07',
-  },
-];
-
-interface PathStep {
-  step: number;
-  title: string;
-  artist: string;
-  genre: string;
-  trackId?: string | null;
-  bpm?: number | null;
-  energy?: number;
+interface AdventurePayload {
+  tracks: CatalogTrack[];
+  narration: string[];
 }
-
-// The morphing path (mock fallback used when the API is unavailable —
-// real waypoints come from POST /adventure once the catalog is ingested).
-const DEMO_PATH: PathStep[] = [
-  { step: 1, title: 'Tiny Dancer', artist: 'Elton John', genre: 'Piano rock' },
-  { step: 2, title: 'Goodbye Yellow Brick Road', artist: 'Elton John', genre: 'Glam rock' },
-  { step: 3, title: 'Rocketman', artist: 'Elton John', genre: 'Glam' },
-  { step: 4, title: 'Space Oddity', artist: 'David Bowie', genre: '70s synth' },
-  { step: 5, title: 'Blue Monday', artist: 'New Order', genre: '80s synth' },
-  { step: 6, title: 'Acid Rain', artist: 'Chance the Rapper', genre: '90s house' },
-  { step: 7, title: 'Outer Space / Carry On', artist: 'fun.', genre: 'Progressive' },
-  { step: 8, title: 'Strobe', artist: 'deadmau5', genre: 'Progressive house' },
-];
 
 export default function AdventuresRoute() {
   const navigate = useNavigate();
-  const togglePlay = usePlayerStore((s) => s.togglePlay);
-  const [step, setStep] = useState<Step>('pick-start');
-  const [startTrack, setStartTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
-  const [endTrack, setEndTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
-  const [duration, setDuration] = useState(30);
-  const [smoothness, setSmoothness] = useState(70);
-  const [search, setSearch] = useState('');
-  // The morphing path comes from POST /adventure when both trackIds are real
-  // UUIDs; otherwise we render the demo path. State holds whatever path we
-  // currently want to render plus the optional Owl Alpha narration.
-  const [pathSteps, setPathSteps] = useState<PathStep[]>(DEMO_PATH);
-  const [narration, setNarration] = useState<string | null>(null);
+  const { tracks: catalog } = useCatalog();
 
-  const handlePickStart = (t: (typeof DEMO_TRACKS)[0]) => {
-    setStartTrack(t);
-    setStep('pick-end');
-  };
+  // Inputs
+  const [from, setFrom] = useState<CatalogTrack | null>(null);
+  const [to, setTo] = useState<CatalogTrack | null>(null);
+  const [count, setCount] = useState(12);
+  const [tempo, setTempo] = useState<TempoArc>('build');
+  const [familiarity, setFamiliarity] = useState<Familiarity>('mixed');
 
-  const handlePickEnd = (t: (typeof DEMO_TRACKS)[0]) => {
-    setEndTrack(t);
-    setStep('configure');
-  };
+  // Preview state machine
+  const [preview, setPreview] = useState<PreviewState>({ kind: 'idle' });
 
-  /** Approximate steps = roughly one stop per 3.5 minutes of duration. */
-  const stepsForDuration = (mins: number) => Math.max(5, Math.min(20, Math.round(mins / 3.5)));
+  // Saved adventures
+  const [saved, setSaved] = useState<AdventureRecord[]>([]);
+  const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
+  const [lastSavedSignature, setLastSavedSignature] = useState<string | null>(null);
 
-  /**
-   * Detect whether a track id looks like a real catalog UUID. The demo
-   * dataset uses slugs ("tiny-dancer"); the real catalog uses UUIDs.
-   * When both endpoints are slugs we skip the API and render the demo path,
-   * keeping the screen useful before the catalog is ingested.
-   */
-  const isUuid = (id: string) =>
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  useEffect(() => {
+    setSaved(loadSavedAdventures());
+  }, []);
 
-  const handleGenerate = async () => {
-    setStep('generating');
-    if (!startTrack || !endTrack) return;
+  const canPlan = from !== null && to !== null && from.id !== to.id;
 
-    // Real API path when both IDs are UUIDs
-    if (isUuid(startTrack.id) && isUuid(endTrack.id)) {
-      try {
-        const resp = await fetch(`${explainApiBase()}/adventure`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            startTrackId: startTrack.id,
-            destinationTrackId: endTrack.id,
-            steps: stepsForDuration(duration),
-            narrate: true,
-          }),
+  const handlePlan = useCallback(async () => {
+    if (!from || !to) return;
+    setActiveSavedId(null);
+    setPreview({ kind: 'planning', fromTitle: from.title, toTitle: to.title });
+
+    try {
+      const result = await planAdventure({
+        from,
+        to,
+        count,
+        tempo,
+        familiarity,
+        catalog,
+      });
+      if (result.tracks.length < 2) {
+        setPreview({
+          kind: 'error',
+          message: 'The DJ could not find a path with the catalog on hand. Pick another pair.',
         });
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            waypoints: Array<{
-              step: number;
-              trackId: string | null;
-              title?: string;
-              artist?: string;
-              bpm_target?: number | null;
-              energy?: number;
-              genre_hint?: string;
-            }>;
-            narration: string | null;
-          };
-          setPathSteps(
-            data.waypoints
-              .filter((w) => w.trackId)
-              .map((w) => ({
-                step: w.step,
-                title: w.title ?? 'Untitled',
-                artist: w.artist ?? 'Unknown',
-                genre: w.genre_hint ?? '',
-                trackId: w.trackId ?? null,
-                bpm: w.bpm_target ?? null,
-                energy: w.energy ?? 0.5,
-              })),
-          );
-          setNarration(data.narration ?? null);
-        }
-      } catch {
-        // Fall through to demo path
+        return;
       }
-    } else {
-      // Demo path with a soft Owl-Alpha-style narration generated locally
-      setPathSteps(DEMO_PATH);
-      setNarration(
-        `A path from "${startTrack.title}" to "${endTrack.title}" — starts piano-warm, climbs through 80s synth, and ends in modern progressive. The middle is the bridge.`,
-      );
+      setPreview({ kind: 'ready', tracks: result.tracks, narration: result.narration });
+      setLastSavedSignature(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown failure';
+      setPreview({
+        kind: 'error',
+        message: `Owl Alpha is offline. ${msg}`.slice(0, 160),
+      });
     }
+  }, [from, to, count, tempo, familiarity, catalog]);
 
-    // Brief delay so the loading state is visible (real API call is faster
-    // than the eye can register at low latency)
-    window.setTimeout(() => setStep('ready'), 600);
-  };
-
-  const filteredTracks = DEMO_TRACKS.filter(
-    (t) =>
-      t.title.toLowerCase().includes(search.toLowerCase()) ||
-      t.artist.toLowerCase().includes(search.toLowerCase()),
+  const handleStart = useCallback(
+    (tracks: CatalogTrack[]) => {
+      if (tracks.length === 0) return;
+      const [head, ...rest] = tracks;
+      const store = usePlayerStore.getState();
+      // Build a queue from the remaining tracks; playTrack consumes the first.
+      store.playTrack(head, { queue: rest });
+      navigate('/now-playing');
+    },
+    [navigate],
   );
 
+  const handleSave = useCallback(() => {
+    if (preview.kind !== 'ready' || !from || !to) return;
+    const signature = adventureSignature(from, to, count, tempo, familiarity, preview.tracks);
+    if (signature === lastSavedSignature) return;
+    const record: AdventureRecord = {
+      id: `adv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name: defaultAdventureName(from, to),
+      savedAt: new Date().toISOString(),
+      from,
+      to,
+      count,
+      tempo,
+      familiarity,
+      tracks: preview.tracks,
+      narration: preview.narration,
+    };
+    setSaved(saveAdventure(record));
+    setActiveSavedId(record.id);
+    setLastSavedSignature(signature);
+  }, [preview, from, to, count, tempo, familiarity, lastSavedSignature]);
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      setSaved(deleteAdventure(id));
+      if (activeSavedId === id) setActiveSavedId(null);
+    },
+    [activeSavedId],
+  );
+
+  const handleLoadSaved = useCallback((record: AdventureRecord) => {
+    setFrom(record.from);
+    setTo(record.to);
+    setCount(record.count);
+    setTempo(record.tempo);
+    setFamiliarity(record.familiarity);
+    setPreview({ kind: 'ready', tracks: record.tracks, narration: record.narration });
+    setActiveSavedId(record.id);
+    setLastSavedSignature(
+      adventureSignature(
+        record.from,
+        record.to,
+        record.count,
+        record.tempo,
+        record.familiarity,
+        record.tracks,
+      ),
+    );
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (preview.kind !== 'ready' || !from || !to) return false;
+    const sig = adventureSignature(from, to, count, tempo, familiarity, preview.tracks);
+    return sig !== lastSavedSignature;
+  }, [preview, from, to, count, tempo, familiarity, lastSavedSignature]);
+
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
-      {/* Header */}
-      <div className="px-4 md:px-6 pt-6 pb-4 border-b border-[var(--border)]">
-        <div className="flex items-center gap-2 mb-1">
-          <Compass size={16} className="text-[var(--text-secondary)]" aria-hidden="true" />
-          <h1
-            className="font-bold text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '17px', letterSpacing: '-0.01em' }}
-          >
-            Sonic Adventures
-          </h1>
-        </div>
-        <p
-          className="text-[var(--text-secondary)]"
-          style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
-        >
-          Pick a start and a destination. We'll chart the path through the catalog.
-        </p>
-      </div>
+    <div
+      className="flex-1 min-h-0 overflow-y-auto"
+      style={{ background: 'var(--ht-surface)', color: 'var(--ht-text)' }}
+    >
+      <Hero />
 
-      <div className="px-4 md:px-6 py-6 pb-32">
-        {/* Progress steps */}
-        <div className="flex items-center gap-2 mb-8" aria-label="Adventure setup progress">
-          {(['pick-start', 'pick-end', 'configure'] as Step[]).map((s, i) => (
-            <div key={s} className="flex items-center gap-2">
-              <div
-                className={cn(
-                  'w-5 h-5 flex items-center justify-center',
-                  ['pick-start', 'pick-end', 'configure', 'generating', 'ready'].indexOf(step) >= i
-                    ? 'bg-[var(--text-primary)] text-[var(--bg)]'
-                    : 'border border-[var(--border-strong)] text-[var(--text-tertiary)]',
-                )}
-                aria-hidden="true"
-              >
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}>{i + 1}</span>
-              </div>
-              <span
-                className={cn(
-                  'ht-mono text-xs',
-                  ['pick-start', 'pick-end', 'configure', 'generating', 'ready'].indexOf(step) >= i
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-tertiary)]',
-                )}
-                style={{ fontSize: '11px' }}
-              >
-                {s === 'pick-start' ? 'Start' : s === 'pick-end' ? 'Destination' : 'Configure'}
-              </span>
-              {i < 2 && (
-                <ChevronRight
-                  size={12}
-                  className="text-[var(--text-tertiary)]"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          ))}
-        </div>
-
-        <AnimatePresence mode="wait">
-          {(step === 'pick-start' || step === 'pick-end') && (
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.3 }}
+      <div className="px-4 md:px-8 pb-12 pt-2 max-w-[1280px] mx-auto w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 lg:gap-10">
+          {/* LEFT — knobs */}
+          <section aria-label="Adventure inputs" className="space-y-7">
+            <TrackPicker
+              label="FROM"
+              helper="Where the trip starts"
+              selected={from}
+              onSelect={setFrom}
+              onClear={() => setFrom(null)}
+            />
+            <TrackPicker
+              label="TO"
+              helper="Where it lands"
+              selected={to}
+              onSelect={setTo}
+              onClear={() => setTo(null)}
+            />
+            <KnobPanel
+              count={count}
+              tempo={tempo}
+              familiarity={familiarity}
+              onCountChange={setCount}
+              onTempoChange={setTempo}
+              onFamiliarityChange={setFamiliarity}
+            />
+            <button
+              type="button"
+              onClick={() => void handlePlan()}
+              disabled={!canPlan || preview.kind === 'planning'}
+              className="w-full inline-flex items-center justify-center gap-3 transition-transform"
+              style={{
+                fontFamily: 'var(--ht-font-display)',
+                fontStyle: 'italic',
+                fontSize: '20px',
+                height: 56,
+                background: canPlan ? 'var(--ht-risograph-orange)' : 'var(--ht-surface-sunk)',
+                color: canPlan ? 'var(--ht-paper)' : 'var(--ht-text-muted)',
+                letterSpacing: '-0.01em',
+                cursor: canPlan ? 'pointer' : 'not-allowed',
+                border: 'none',
+              }}
+              aria-label="Plan the adventure path"
             >
-              <h2
-                className="font-semibold text-[var(--text-primary)] mb-4"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
-              >
-                {step === 'pick-start'
-                  ? 'Where does the adventure start?'
-                  : 'Where does it end up?'}
-              </h2>
-
-              {/* Selected track badge */}
-              {step === 'pick-end' && startTrack && (
-                <div className="flex items-center gap-3 mb-4 p-3 border border-[var(--cobalt)] bg-[var(--bg-inset)]">
-                  <div
-                    className="w-8 h-8 flex-shrink-0"
-                    style={{ background: startTrack.color }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p
-                      className="font-medium text-[var(--text-primary)]"
-                      style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
-                    >
-                      Start: {startTrack.title}
-                    </p>
-                    <p className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
-                      {startTrack.artist}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setStep('pick-start')}
-                    className="ml-auto text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-                    aria-label="Change start track"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search any track..."
-                className="w-full px-4 py-3 mb-4 bg-[var(--bg-inset)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--cobalt)]"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                aria-label={`Search for ${step === 'pick-start' ? 'start' : 'destination'} track`}
-              />
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {filteredTracks.map((track, i) => (
-                  <motion.button
-                    key={track.id}
-                    type="button"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.04, duration: 0.36 }}
-                    onClick={() =>
-                      step === 'pick-start' ? handlePickStart(track) : handlePickEnd(track)
-                    }
-                    className="relative text-left p-4 hover:opacity-90 transition-opacity"
-                    style={{ background: track.color, aspectRatio: '1 / 1' }}
-                    aria-label={`Select ${track.title} by ${track.artist}`}
-                  >
-                    <div
-                      className="absolute inset-0"
-                      aria-hidden="true"
-                      style={{
-                        backgroundImage:
-                          'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
-                        backgroundSize: '14px 14px',
-                      }}
-                    />
-                    <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <p
-                        className="font-semibold text-[var(--paper)] text-sm truncate"
-                        style={{ fontFamily: 'var(--font-body)' }}
-                      >
-                        {track.title}
-                      </p>
-                      <p
-                        className="ht-mono text-[var(--paper)] opacity-70"
-                        style={{ fontSize: '11px' }}
-                      >
-                        {track.artist}
-                      </p>
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {step === 'configure' && startTrack && endTrack && (
-            <motion.div
-              key="configure"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-6"
-            >
-              {/* Route preview */}
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-center">
-                  <div
-                    className="w-12 h-12"
-                    style={{ background: startTrack.color }}
-                    aria-hidden="true"
-                  />
-                  <p
-                    className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate"
-                    style={{ fontSize: '10px' }}
-                  >
-                    {startTrack.title}
-                  </p>
-                </div>
-                <div className="flex-1 flex items-center gap-1" aria-hidden="true">
-                  {[...Array(5)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 h-px"
-                      style={{
-                        background: `linear-gradient(90deg, ${startTrack.color}, ${endTrack.color})`,
-                        opacity: 0.5 + i * 0.1,
-                      }}
-                    />
-                  ))}
-                  <ChevronRight size={12} className="text-[var(--text-tertiary)]" />
-                </div>
-                <div className="flex flex-col items-center">
-                  <div
-                    className="w-12 h-12"
-                    style={{ background: endTrack.color }}
-                    aria-hidden="true"
-                  />
-                  <p
-                    className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate"
-                    style={{ fontSize: '10px' }}
-                  >
-                    {endTrack.title}
-                  </p>
-                </div>
-              </div>
-
-              {/* Duration slider */}
-              <div>
-                <div className="flex justify-between mb-2">
-                  <span
-                    className="ht-mono text-[var(--text-secondary)]"
-                    style={{ fontSize: '12px' }}
-                  >
-                    Duration
-                  </span>
-                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>
-                    {duration} min
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={120}
-                  step={10}
-                  value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value))}
-                  className="w-full"
-                  aria-label={`Duration: ${duration} minutes`}
-                />
-                <div className="flex justify-between mt-1">
-                  <span
-                    className="ht-mono text-[var(--text-tertiary)]"
-                    style={{ fontSize: '10px' }}
-                  >
-                    10m
-                  </span>
-                  <span
-                    className="ht-mono text-[var(--text-tertiary)]"
-                    style={{ fontSize: '10px' }}
-                  >
-                    120m
-                  </span>
-                </div>
-              </div>
-
-              {/* Smoothness slider */}
-              <div>
-                <div className="flex justify-between mb-2">
-                  <span
-                    className="ht-mono text-[var(--text-secondary)]"
-                    style={{ fontSize: '12px' }}
-                  >
-                    Smoothness
-                  </span>
-                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>
-                    {smoothness}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={smoothness}
-                  onChange={(e) => setSmoothness(Number(e.target.value))}
-                  className="w-full"
-                  aria-label={`Smoothness: ${smoothness}%`}
-                />
-                <div className="flex justify-between mt-1">
-                  <span
-                    className="ht-mono text-[var(--text-tertiary)]"
-                    style={{ fontSize: '10px' }}
-                  >
-                    Jagged jumps
-                  </span>
-                  <span
-                    className="ht-mono text-[var(--text-tertiary)]"
-                    style={{ fontSize: '10px' }}
-                  >
-                    Smooth morph
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGenerate}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-[var(--text-primary)] text-[var(--bg)] font-semibold"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                aria-label="Generate Sonic Adventure"
-              >
-                <Sparkles size={16} aria-hidden="true" />
-                Generate adventure
-              </button>
-            </motion.div>
-          )}
-
-          {step === 'generating' && (
-            <motion.div
-              key="generating"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex flex-col items-center justify-center py-24 text-center"
-            >
-              <Loader2
-                size={32}
-                className="animate-spin-slow text-[var(--text-secondary)] mb-4"
-                aria-hidden="true"
-              />
+              <Wand2 size={18} aria-hidden="true" />
+              {preview.kind === 'planning' ? 'Plotting...' : 'Plan the path'}
+            </button>
+            {!canPlan && (
               <p
-                className="ht-display font-bold text-[var(--text-primary)]"
-                style={{ fontSize: '20px' }}
-              >
-                Charting the path...
-              </p>
-              <p className="ht-mono text-[var(--text-tertiary)] mt-2" style={{ fontSize: '12px' }}>
-                {startTrack?.title} → {endTrack?.title} · {duration} minutes
-              </p>
-            </motion.div>
-          )}
-
-          {step === 'ready' && (
-            <motion.div
-              key="ready"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="space-y-6"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2
-                    className="font-bold text-[var(--text-primary)]"
-                    style={{
-                      fontFamily: 'var(--font-body)',
-                      fontSize: '18px',
-                      letterSpacing: '-0.01em',
-                    }}
-                  >
-                    Your adventure is ready.
-                  </h2>
-                  <p
-                    className="ht-mono text-[var(--text-tertiary)] mt-1"
-                    style={{ fontSize: '11px' }}
-                  >
-                    {pathSteps.length} tracks · {duration} minutes
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    togglePlay();
-                    navigate('/now-playing');
-                  }}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg)] font-semibold"
-                  aria-label="Play adventure"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-                >
-                  <Play size={13} fill="currentColor" aria-hidden="true" />
-                  Play
-                </button>
-              </div>
-
-              {/* Owl-Alpha-generated narration — the editorial frame that
-                  tells the user WHY this path was chosen. */}
-              {narration && (
-                <motion.blockquote
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.36 }}
-                  className="p-4"
-                  style={{
-                    background: 'var(--ochre)',
-                    color: 'var(--ink)',
-                    borderLeft: '3px solid var(--ink)',
-                  }}
-                  data-testid="adventure-narration"
-                >
-                  <p
-                    className="italic"
-                    style={{
-                      fontFamily:
-                        'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
-                      fontSize: '16px',
-                      lineHeight: 1.45,
-                    }}
-                  >
-                    {narration}
-                  </p>
-                  <p
-                    className="mt-2 uppercase"
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '9px',
-                      letterSpacing: '0.08em',
-                    }}
-                  >
-                    Narrated by Halftone · Owl Alpha
-                  </p>
-                </motion.blockquote>
-              )}
-
-              {/* Timeline */}
-              <ul
-                className="divide-y divide-[var(--border)]"
-                aria-label="Adventure path timeline"
-                data-testid="adventure-timeline"
-              >
-                {pathSteps.map((track, i) => (
-                  <motion.li
-                    key={track.trackId ?? `${track.step}-${track.title}`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05, duration: 0.36 }}
-                  >
-                    <div className="flex items-center gap-3 py-3">
-                      <span
-                        className="ht-mono text-[var(--text-tertiary)] w-5 text-center"
-                        style={{ fontSize: '11px' }}
-                      >
-                        {track.step}
-                      </span>
-                      <div
-                        className="w-1 self-stretch flex-shrink-0"
-                        style={{
-                          background: `linear-gradient(180deg, ${startTrack?.color ?? '#000'} ${(i / pathSteps.length) * 100}%, ${endTrack?.color ?? '#000'})`,
-                        }}
-                        aria-hidden="true"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p
-                          className="font-medium text-[var(--text-primary)] truncate"
-                          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                        >
-                          {track.title}
-                        </p>
-                        <p
-                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
-                          style={{ fontSize: '11px' }}
-                        >
-                          {track.artist}
-                          {track.genre ? ` · ${track.genre}` : ''}
-                          {track.bpm ? ` · ${track.bpm}BPM` : ''}
-                        </p>
-                      </div>
-                    </div>
-                  </motion.li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('pick-start');
-                  setStartTrack(null);
-                  setEndTrack(null);
-                  setNarration(null);
-                  setPathSteps(DEMO_PATH);
-                }}
-                className="ht-btn-ghost w-full py-2.5 text-center"
                 style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '12px',
-                  letterSpacing: '0.04em',
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: '11px',
+                  letterSpacing: '0.06em',
+                  color: 'var(--ht-text-muted)',
+                  textTransform: 'uppercase',
+                  textAlign: 'center',
                 }}
               >
-                New adventure
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                Pick a start and destination to plan the route
+              </p>
+            )}
+          </section>
+
+          {/* RIGHT — preview */}
+          <PreviewPanel
+            state={preview}
+            onStart={handleStart}
+            onSave={handleSave}
+            onRetry={() => void handlePlan()}
+            hasUnsavedChanges={hasUnsavedChanges}
+          />
+        </div>
+
+        <SavedAdventures
+          records={saved}
+          activeId={activeSavedId}
+          onLoad={handleLoadSaved}
+          onDelete={handleDelete}
+        />
       </div>
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Hero
+// ---------------------------------------------------------------------------
+
+function Hero() {
+  return (
+    <header className="px-4 md:px-8 pt-10 pb-8 md:pt-14 md:pb-10 max-w-[1280px] mx-auto w-full">
+      <motion.p
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32 }}
+        style={{
+          fontFamily: 'var(--ht-font-mono)',
+          fontSize: '11px',
+          letterSpacing: '0.16em',
+          color: 'var(--ht-text-muted)',
+          textTransform: 'uppercase',
+        }}
+      >
+        Plan a path through sound -- 5 to 30 tracks
+      </motion.p>
+      <motion.h1
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1.04, 0.32, 1.02] }}
+        className="italic"
+        style={{
+          fontFamily: 'var(--ht-font-display)',
+          fontSize: 'clamp(72px, 10vw, 144px)',
+          lineHeight: 0.94,
+          letterSpacing: '-0.025em',
+          color: 'var(--ht-text)',
+          marginTop: 8,
+          marginLeft: '-0.04em',
+        }}
+      >
+        Take me somewhere
+      </motion.h1>
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5, delay: 0.15 }}
+        className="mt-5 max-w-2xl"
+        style={{
+          fontFamily: 'var(--ht-font-body)',
+          fontSize: '17px',
+          lineHeight: 1.5,
+          color: 'var(--ht-text-muted)',
+        }}
+      >
+        Pick a track to leave from and a track to land on. Set the shape of the trip and the DJ
+        plots the route -- tracks, transitions, the lines in between.
+      </motion.p>
+    </header>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Planner
+// ---------------------------------------------------------------------------
+
+interface PlanArgs {
+  from: CatalogTrack;
+  to: CatalogTrack;
+  count: number;
+  tempo: TempoArc;
+  familiarity: Familiarity;
+  catalog: CatalogTrack[];
+}
+
+async function planAdventure(args: PlanArgs): Promise<AdventurePayload> {
+  // Real API path requires UUIDs at both endpoints (the edge function
+  // validates the input shape). When we have them, use the API and feed the
+  // returned narration through; otherwise plan locally.
+  if (UUID_RE.test(args.from.id) && UUID_RE.test(args.to.id)) {
+    try {
+      const remote = await callAdventureApi(args);
+      if (remote) return remote;
+    } catch {
+      // Fall through to local
+    }
+  }
+  return localPlan(args);
+}
+
+interface RemoteWaypoint {
+  step: number;
+  trackId: string | null;
+  title?: string;
+  artist?: string;
+  bpm_target?: number | null;
+  energy?: number;
+  genre_hint?: string;
+  mood_tags?: string[];
+}
+
+interface RemoteResponse {
+  waypoints?: RemoteWaypoint[];
+  narration?: string | null;
+}
+
+async function callAdventureApi(args: PlanArgs): Promise<AdventurePayload | null> {
+  const resp = await fetch(`${explainApiBase()}/adventure`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      startTrackId: args.from.id,
+      destinationTrackId: args.to.id,
+      steps: args.count,
+      narrate: true,
+      tempo: args.tempo,
+      familiarity: args.familiarity,
+    }),
+  });
+  if (!resp.ok) return null;
+  const data = (await resp.json()) as RemoteResponse;
+  const waypoints = Array.isArray(data.waypoints) ? data.waypoints : [];
+  // Stitch together a track list. The API may return null trackIds before
+  // pgvector ingest; in that case we still want to render a useful path,
+  // so we backfill from the catalog using the genre_hint.
+  const tracks: CatalogTrack[] = [args.from];
+  for (const wp of waypoints) {
+    const resolved = wp.trackId
+      ? args.catalog.find((t) => t.id === wp.trackId)
+      : findCatalogTrackByHint(wp.genre_hint, args.catalog, tracks);
+    if (resolved) tracks.push(resolved);
+  }
+  if (tracks[tracks.length - 1].id !== args.to.id) {
+    tracks.push(args.to);
+  }
+  const baseNarration = splitNarration(data.narration ?? '', Math.max(0, tracks.length - 1));
+  return {
+    tracks: dedupeTracks(tracks).slice(0, Math.max(args.count, 2)),
+    narration: baseNarration,
+  };
+}
+
+/**
+ * Local fallback planner. Builds an arc from the in-memory catalog by
+ * scoring each candidate on its genre overlap, tempo direction, and a
+ * weirdness factor controlled by the familiarity knob. Always seats the
+ * endpoints at the start and end of the queue so the user's intent stays
+ * legible.
+ */
+function localPlan(args: PlanArgs): AdventurePayload {
+  const { from, to, count, tempo, familiarity, catalog } = args;
+  const wantInside = Math.max(0, count - 2);
+
+  // Pool of candidate middle tracks (exclude endpoints)
+  const pool = catalog.filter((t) => t.id !== from.id && t.id !== to.id);
+  if (pool.length === 0) {
+    return {
+      tracks: [from, to],
+      narration: [`From ${from.title} to ${to.title} -- a direct cut.`],
+    };
+  }
+
+  const fromTerms = termsFromTrack(from);
+  const toTerms = termsFromTrack(to);
+
+  const middle: CatalogTrack[] = [];
+  const used = new Set<string>([from.id, to.id]);
+  for (let i = 0; i < wantInside; i++) {
+    const progress = (i + 1) / (wantInside + 1);
+    const candidate = pickNextCandidate({
+      pool,
+      used,
+      fromTerms,
+      toTerms,
+      progress,
+      tempo,
+      familiarity,
+    });
+    if (!candidate) break;
+    middle.push(candidate);
+    used.add(candidate.id);
+  }
+
+  const tracks = [from, ...middle, to];
+  const narration = buildLocalNarration({ tracks, from, to, tempo, familiarity });
+  return { tracks, narration };
+}
+
+interface PickArgs {
+  pool: CatalogTrack[];
+  used: Set<string>;
+  fromTerms: Set<string>;
+  toTerms: Set<string>;
+  progress: number;
+  tempo: TempoArc;
+  familiarity: Familiarity;
+}
+
+function pickNextCandidate({
+  pool,
+  used,
+  fromTerms,
+  toTerms,
+  progress,
+  familiarity,
+}: PickArgs): CatalogTrack | null {
+  const familiarityBoost = familiarity === 'familiar' ? 1.8 : familiarity === 'mixed' ? 1 : 0.4;
+  const weirdnessBoost = familiarity === 'weird' ? 1.4 : familiarity === 'mixed' ? 0.8 : 0.2;
+
+  let best: { track: CatalogTrack; score: number } | null = null;
+  for (const candidate of pool) {
+    if (used.has(candidate.id)) continue;
+    const terms = termsFromTrack(candidate);
+    const fromOverlap = overlap(terms, fromTerms);
+    const toOverlap = overlap(terms, toTerms);
+    // As progress grows, weight pivots from fromTerms to toTerms
+    const cohesion = fromOverlap * (1 - progress) + toOverlap * progress;
+    const noveltyTerm = candidate.genre ? hashish(candidate.id) : 0.5;
+    const score = cohesion * familiarityBoost + noveltyTerm * weirdnessBoost;
+    if (!best || score > best.score) best = { track: candidate, score };
+  }
+  return best?.track ?? null;
+}
+
+function termsFromTrack(t: CatalogTrack): Set<string> {
+  const fields = [t.genre, t.album, t.artist, t.title]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+  return new Set(fields);
+}
+
+function overlap(a: Set<string>, b: Set<string>): number {
+  let hits = 0;
+  for (const t of a) {
+    if (b.has(t)) hits++;
+  }
+  return hits;
+}
+
+/** Tiny deterministic hash so the local planner stays stable across renders. */
+function hashish(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 33 + id.charCodeAt(i)) >>> 0;
+  return (h % 1000) / 1000;
+}
+
+function dedupeTracks(list: CatalogTrack[]): CatalogTrack[] {
+  const seen = new Set<string>();
+  const out: CatalogTrack[] = [];
+  for (const t of list) {
+    if (seen.has(t.id)) continue;
+    seen.add(t.id);
+    out.push(t);
+  }
+  return out;
+}
+
+function findCatalogTrackByHint(
+  hint: string | undefined,
+  catalog: CatalogTrack[],
+  exclude: CatalogTrack[],
+): CatalogTrack | undefined {
+  if (!hint) return undefined;
+  const lower = hint.toLowerCase();
+  const excludeIds = new Set(exclude.map((t) => t.id));
+  return catalog.find(
+    (t) => !excludeIds.has(t.id) && (t.genre ?? '').toLowerCase().includes(lower),
+  );
+}
+
+/**
+ * Split the Owl Alpha narration (1-3 sentences) into N transition captions.
+ * If it's a single sentence we reuse it once and let the rest stay
+ * silent rather than padding with filler.
+ */
+function splitNarration(text: string, slots: number): string[] {
+  if (slots <= 0) return [];
+  const trimmed = text.trim();
+  if (!trimmed) return new Array<string>(slots).fill('');
+  const sentences = trimmed
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length === 0) return new Array<string>(slots).fill('');
+  const out: string[] = [];
+  for (let i = 0; i < slots; i++) {
+    out.push(sentences[i % sentences.length] ?? '');
+  }
+  return out;
+}
+
+interface LocalNarrationArgs {
+  tracks: CatalogTrack[];
+  from: CatalogTrack;
+  to: CatalogTrack;
+  tempo: TempoArc;
+  familiarity: Familiarity;
+}
+
+function buildLocalNarration({
+  tracks,
+  from,
+  to,
+  tempo,
+  familiarity,
+}: LocalNarrationArgs): string[] {
+  const slots = Math.max(0, tracks.length - 1);
+  if (slots === 0) return [];
+  const arc =
+    tempo === 'steady'
+      ? 'holding the tempo steady'
+      : tempo === 'build'
+        ? 'climbing the BPM ladder'
+        : 'easing down toward calm';
+  const flavor =
+    familiarity === 'familiar'
+      ? 'staying close to what you already love'
+      : familiarity === 'mixed'
+        ? 'leaving room for one or two left turns'
+        : 'taking the long way around';
+  const openings = [
+    `Pulling you out of ${from.artist} and ${arc}.`,
+    `Bridge cut -- ${flavor}.`,
+    'Halfway in. The shape of the trip is showing.',
+    'Pivoting toward the destination.',
+    `Last stretch -- the lines start pointing at ${to.title}.`,
+  ];
+  const out: string[] = [];
+  for (let i = 0; i < slots; i++) {
+    out.push(openings[Math.min(i, openings.length - 1)]);
+  }
+  // Cap final caption with a clearer landing note when there is more than one slot
+  if (out.length > 1) {
+    out[out.length - 1] = `Closing in on ${to.title} by ${to.artist}.`;
+  }
+  return out;
+}
+
+function adventureSignature(
+  from: CatalogTrack,
+  to: CatalogTrack,
+  count: number,
+  tempo: TempoArc,
+  familiarity: Familiarity,
+  tracks: CatalogTrack[],
+): string {
+  const ids = tracks.map((t) => t.id).join('|');
+  return `${from.id}::${to.id}::${count}::${tempo}::${familiarity}::${ids}`;
 }
