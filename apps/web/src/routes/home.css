@@ -1,0 +1,74 @@
+/**
+ * Home route — surface-specific layout primitives.
+ *
+ * Most of the type/color tokens come from @halftone/ui via tokens.css; this
+ * file only carries:
+ *   - the responsive grid for the Hero (mobile: stacked, md+: 2-up bleed)
+ *   - the .ht-home-root canvas wrapper so the route paints to the edge
+ *   - hiding the native scrollbar inside .ht-shelf-scroller (webkit)
+ */
+
+/* Root canvas — paper, expands to fill the layout column. */
+.ht-home-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  background: var(--ht-surface);
+  color: var(--ht-text);
+}
+
+/* Hero — mobile-first stack, md+ goes side-by-side with bleed-right art. */
+.ht-home-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(220px, 30vh) auto;
+}
+
+.ht-home-hero .ht-home-hero-art {
+  position: relative;
+  min-height: 220px;
+}
+
+.ht-home-hero .ht-home-hero-copy {
+  position: relative;
+  z-index: 1;
+  padding: clamp(28px, 6vw, 64px) clamp(20px, 6vw, 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+@media (min-width: 768px) {
+  .ht-home-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    min-height: 60vh;
+  }
+
+  .ht-home-hero .ht-home-hero-copy {
+    grid-column: 1;
+    grid-row: 1;
+    padding: clamp(56px, 6vw, 96px) clamp(36px, 6vw, 80px);
+  }
+
+  .ht-home-hero .ht-home-hero-art {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 60vh;
+  }
+}
+
+/* Bigger desktop — give the art a bit more breathing room. */
+@media (min-width: 1280px) {
+  .ht-home-hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+/* Shelf scroller — hide native scrollbar (webkit) while keeping scroll. */
+.ht-shelf-scroller::-webkit-scrollbar {
+  height: 0;
+  width: 0;
+  display: none;
+}
