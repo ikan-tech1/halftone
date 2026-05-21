@@ -1,805 +1,600 @@
 /**
- * DJ route — /dj
- * Conversational DJ: a persistent chat surface where Halftone's DJ persona
- * curates music, explains connections, and takes steering requests.
+ * /dj — the conversational DJ.
+ *
+ * HALFTONE_SPEC.md §4.7. Wave B5 rebuild. Magazine-style chat surface
+ * targeting Linear/Raycast ergonomics — NOT a ChatGPT clone.
+ *
+ * Architecture:
+ *   - djStore       holds messages + isStreaming + voiceOn (session memory)
+ *   - playerStore   the side-effect target for play_now / rewrite_queue / add_to_queue
+ *   - useCatalog    resolves track ids returned by tool calls to full CatalogTracks
+ *   - /api/dj/chat  the SSE endpoint (Vercel Edge, OpenRouter → Owl Alpha)
+ *
+ * SSE event handling: text_delta streams into the placeholder DJ message in
+ * real time; tool_call events render as inline attachments and (for queue
+ * mutations) trigger the playerStore. Errors surface as an editorial alert
+ * inside the conversation — never a modal popup.
+ *
+ * What this surface does NOT do (out of scope by spec):
+ *   - Show any "AI" label visible to user — the DJ is the brand
+ *   - Use sparkle-icon or emoji as chrome — ink dot only
+ *   - Use ChatGPT-style oval bubbles — editorial type + ink underline
+ *   - Reference any model name (Sonnet/Claude/GPT) — only "Owl Alpha" / "The DJ"
  */
 
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowUp,
-  ChevronLeft,
-  Compass,
-  Radio,
-  Sparkles,
-  Undo2,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
-import { isBrowserTTSSupported, selectDJVoice, speakDJ, stopDJSpeech } from '../utils/dj-tts';
+import { AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DJComposer } from '../components/dj/DJComposer';
+import { DJErrorState } from '../components/dj/DJErrorState';
+import { DJHeader } from '../components/dj/DJHeader';
+import { DJHero } from '../components/dj/DJHero';
+import { DJMessage } from '../components/dj/DJMessage';
+import { DJScrollToLatest } from '../components/dj/DJScrollToLatest';
+import { useCatalog } from '../hooks/useCatalog';
+import { type AppliedToolCall, useDJStore } from '../stores/djStore';
+import { type CatalogTrack, usePlayerStore } from '../stores/playerStore';
+import { isBrowserTTSSupported, speakDJ, stopDJSpeech } from '../utils/dj-tts';
 import { explainApiBase } from '../utils/explain-api-base';
 
-/**
- * AppliedToolCall — UI-visible record of a queue mutation the DJ fired.
- * The DJ message shows a "Applied to queue ✓" footer with an Undo button
- * the user can click to roll back the change.
- */
-interface AppliedToolCall {
-  id: string;
-  /** Which tool was called */
-  name: 'rewrite_queue' | 'add_to_queue' | 'take_me_somewhere';
-  /** One-line description for the footer ("Added 3 tracks", "Charted a 10-stop path") */
-  summary: string;
-  /** True once the user clicked Undo */
-  undone: boolean;
-}
+// ---------------------------------------------------------------------------
+// SSE event shape (mirrors apps/web/api/dj/chat.ts)
+// ---------------------------------------------------------------------------
 
-interface Message {
-  id: string;
-  role: 'dj' | 'user';
-  text: string;
-  timestamp: Date;
-  tracks?: DJTrackSuggestion[];
-  chips?: string[];
-  applied?: AppliedToolCall;
-}
-
-interface DJTrackSuggestion {
+interface ToolHit {
   id: string;
   title: string;
   artist: string;
-  duration: string;
-  accent: string;
+  album?: string;
+  durationMs?: number;
+  bpm?: number;
 }
 
-const SEED_MESSAGES: Message[] = [
-  {
-    id: 'intro',
-    role: 'dj',
-    text: "Hey — I'm your Halftone DJ. I've been listening to what you play and I think I know where to take you next. Right now I'm thinking late-night, a little melancholy, some space to breathe.",
-    timestamp: new Date(Date.now() - 120_000),
-    tracks: [
-      {
-        id: 't1',
-        title: 'Motion Picture Soundtrack',
-        artist: 'Radiohead',
-        duration: '7:01',
-        accent: '#5B1A1A',
-      },
-      { id: 't2', title: 'Holocene', artist: 'Bon Iver', duration: '5:37', accent: '#1E3FFF' },
-      { id: 't3', title: 'Sorrow', artist: 'The National', duration: '5:07', accent: '#3B0F4A' },
-    ],
-    chips: ['More like this', 'Make it brighter', 'Add more piano', 'Go weirder'],
-  },
-];
-
-const DJ_LABEL = 'Owl Alpha';
-
-function DJBadge() {
-  return (
-    <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium"
-      style={{
-        fontFamily: 'var(--font-mono)',
-        background: 'var(--ink)',
-        color: 'var(--paper)',
-        letterSpacing: '0.08em',
-      }}
-    >
-      <Sparkles size={9} aria-hidden="true" />
-      DJ · {DJ_LABEL}
-    </span>
-  );
+interface SearchToolResult {
+  query: string;
+  tracks: ToolHit[];
+  degraded?: boolean;
 }
 
-function DJTrackCard({ track }: { track: DJTrackSuggestion }) {
-  return (
-    <div
-      className="flex items-center gap-3 w-full text-left py-2 px-3 hover:bg-[var(--bg-inset)] transition-colors group"
-      style={{ border: '1px solid var(--border)' }}
-    >
-      <button
-        type="button"
-        className="flex items-center gap-3 flex-1 min-w-0 text-left"
-        aria-label={`Play ${track.title} by ${track.artist}`}
-      >
-        <div
-          className="w-8 h-8 flex-shrink-0"
-          style={{ background: track.accent }}
-          aria-hidden="true"
-        />
-        <div className="flex-1 min-w-0">
-          <p
-            className="truncate font-medium text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-          >
-            {track.title}
-          </p>
-          <p
-            className="truncate text-[var(--text-tertiary)]"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-          >
-            {track.artist}
-          </p>
-        </div>
-      </button>
-      <span
-        className="text-[var(--text-tertiary)] flex-shrink-0"
-        style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-      >
-        {track.duration}
-      </span>
-      <WhyChip trackId={track.id} trackTitle={track.title} trackArtist={track.artist} />
-    </div>
-  );
+interface QueueDiffAdd {
+  trackId: string;
+  at?: 'next' | 'end';
 }
 
-function MessageBubble({
-  message,
-  onUndo,
-}: {
-  message: Message;
-  onUndo?: (messageId: string) => void;
-}) {
-  const isDJ = message.role === 'dj';
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
-      className={`flex gap-3 ${isDJ ? '' : 'flex-row-reverse'}`}
-    >
-      {isDJ && (
-        <div
-          className="w-7 h-7 flex-shrink-0 flex items-center justify-center mt-1"
-          style={{ background: 'var(--ink)', borderRadius: 0 }}
-          aria-hidden="true"
-        >
-          <Radio size={12} color="var(--paper)" />
-        </div>
-      )}
-
-      <div className={`flex-1 max-w-[84%] ${isDJ ? '' : 'flex flex-col items-end'}`}>
-        {isDJ && (
-          <div className="mb-1.5">
-            <DJBadge />
-          </div>
-        )}
-
-        <div
-          className="px-4 py-3"
-          style={{
-            background: isDJ ? 'var(--bg-surface)' : 'var(--ink)',
-            border: isDJ ? '1px solid var(--border)' : 'none',
-          }}
-        >
-          <p
-            className={isDJ ? 'text-[var(--text-primary)]' : ''}
-            style={{
-              fontFamily: 'var(--font-body)',
-              fontSize: '14px',
-              lineHeight: '1.55',
-              color: isDJ ? undefined : 'var(--paper)',
-            }}
-          >
-            {message.text}
-          </p>
-        </div>
-
-        {/* AI-4: Applied-to-queue footer. Renders when the DJ fired a
-            queue-mutation tool (rewrite_queue / add_to_queue /
-            take_me_somewhere). One-click undo flips the applied state. */}
-        {message.applied && (
-          <AppliedFooter applied={message.applied} onUndo={() => onUndo?.(message.id)} />
-        )}
-
-        {message.tracks && message.tracks.length > 0 && (
-          <div className="mt-3 space-y-1.5 w-full">
-            {message.tracks.map((track) => (
-              <DJTrackCard key={track.id} track={track} />
-            ))}
-          </div>
-        )}
-
-        {message.chips && message.chips.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {message.chips.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                className="px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--ink)] transition-colors"
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
-                  border: '1px solid var(--border-strong)',
-                }}
-                aria-label={`Steer DJ: ${chip}`}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <p
-          className="mt-1.5 text-[var(--text-tertiary)]"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-        >
-          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </p>
-      </div>
-    </motion.div>
-  );
+interface RewriteQueueInput {
+  diff?: { add?: QueueDiffAdd[]; remove?: string[] };
+  filter?: string;
+  action?: 'replace' | 'after-current';
 }
 
-function AppliedFooter({
-  applied,
-  onUndo,
-}: {
-  applied: AppliedToolCall;
-  onUndo: () => void;
-}) {
-  const icon = applied.name === 'take_me_somewhere' ? Compass : Sparkles;
-  const Icon = icon;
-  return (
-    <div
-      className="mt-2 px-3 py-2 inline-flex items-center gap-3"
-      style={{
-        background: applied.undone ? 'var(--bg-inset)' : 'var(--ochre)',
-        color: 'var(--ink)',
-        border: '1px solid var(--border-strong)',
-      }}
-      data-testid={`applied-footer-${applied.name}`}
-    >
-      <Icon size={12} aria-hidden="true" />
-      <span
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.04em',
-        }}
-      >
-        {applied.undone ? `Reverted · ${applied.summary}` : `${applied.summary} ✓`}
-      </span>
-      {!applied.undone && (
-        <button
-          type="button"
-          onClick={onUndo}
-          className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: '10px',
-            letterSpacing: '0.04em',
-          }}
-          aria-label={`Undo ${applied.summary}`}
-        >
-          <Undo2 size={10} aria-hidden="true" />
-          Undo
-        </button>
-      )}
-    </div>
-  );
+interface AddToQueueInput {
+  trackIds: string[];
+  position?: 'next' | 'end';
 }
 
-function TypingIndicator() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      className="flex gap-3 items-center"
-    >
-      <div
-        className="w-7 h-7 flex-shrink-0 flex items-center justify-center"
-        style={{ background: 'var(--ink)' }}
-        aria-hidden="true"
-      >
-        <Radio size={12} color="var(--paper)" />
-      </div>
-      <div
-        className="px-4 py-3"
-        style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-        aria-label="DJ is typing"
-      >
-        <div className="flex gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <motion.div
-              key={i}
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: 'var(--text-tertiary)' }}
-              animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }}
-              transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY, delay: i * 0.15 }}
-            />
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  );
+interface PlayNowInput {
+  track_id: string;
 }
 
-/**
- * Minimal OpenRouter-compatible message shape for DJ conversation history.
- * Kept client-side in memory for the session duration and sent with each request
- * so the server can maintain conversation continuity.
- */
+interface ToolCallEvent {
+  type: 'tool_call';
+  name: string;
+  result: unknown;
+}
+
+interface TextDeltaEvent {
+  type: 'text_delta';
+  delta: string;
+}
+
+interface DoneEvent {
+  type: 'done';
+}
+
+interface ErrorEvent {
+  type: 'error';
+  message: string;
+}
+
+type SSEEvent = ToolCallEvent | TextDeltaEvent | DoneEvent | ErrorEvent;
+
+// ---------------------------------------------------------------------------
+// Shape of the OpenRouter-flavoured history we send back to the API
+// ---------------------------------------------------------------------------
+
 interface HistoryMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
-export default function DJRoute() {
-  const navigate = useNavigate();
-  const [messages, setMessages] = useState<Message[]>(SEED_MESSAGES);
-  const [input, setInput] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  /**
-   * djVoiceOn: true = browser TTS speaks each DJ message.
-   * Initialises to true if the browser supports SpeechSynthesis, false otherwise.
-   * Respects the user's explicit toggle; persists across the session only
-   * (full persistence lives in /settings/dj).
-   */
-  const [djVoiceOn, setDjVoiceOn] = useState<boolean>(() => isBrowserTTSSupported());
-  /**
-   * Conversation history for SSE streaming continuity.
-   * Sent to /api/dj/chat with each utterance so the server can maintain context.
-   * Stored in session memory only — no persistence.
-   */
-  const [conversationHistory, setConversationHistory] = useState<HistoryMessage[]>([]);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 
-  // Preload voice list on mount so the first utterance picks a warm voice
+function isToolResult<T>(result: unknown, key: keyof T): result is T {
+  return Boolean(result && typeof result === 'object' && key in (result as object));
+}
+
+function describeApplied(name: string, count: number): string {
+  switch (name) {
+    case 'rewrite_queue':
+      return count > 0 ? `Queue rewritten · ${count} tracks` : 'Queue rewritten';
+    case 'add_to_queue':
+      return count === 1 ? 'Added 1 track to the queue' : `Added ${count} tracks to the queue`;
+    case 'play_now':
+      return 'Playing now';
+    case 'take_me_somewhere':
+      return count > 0 ? `Charted a ${count}-stop path` : 'Charted a path';
+    default:
+      return 'Queue updated';
+  }
+}
+
+function followUpChips(applied: AppliedToolCall | null): string[] {
+  if (applied) return ['Different angle', 'Take me deeper', 'Why these?', 'Surprise me'];
+  return ['Make it brighter', 'Slow it down', 'Go weirder', 'Surprise me'];
+}
+
+// ---------------------------------------------------------------------------
+// Route
+// ---------------------------------------------------------------------------
+
+export default function DJRoute() {
+  const messages = useDJStore((s) => s.messages);
+  const isStreaming = useDJStore((s) => s.isStreaming);
+  const voiceOn = useDJStore((s) => s.voiceOn);
+  const appendMessage = useDJStore((s) => s.appendMessage);
+  const patchMessage = useDJStore((s) => s.patchMessage);
+  const markUndone = useDJStore((s) => s.markUndone);
+  const setStreaming = useDJStore((s) => s.setStreaming);
+  const setVoiceOn = useDJStore((s) => s.setVoiceOn);
+
+  const { tracks: catalog } = useCatalog();
+  const catalogIndex = useMemo(() => {
+    const map = new Map<string, CatalogTrack>();
+    for (const t of catalog) map.set(t.id, t);
+    return map;
+  }, [catalog]);
+
+  const [input, setInput] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [showScrollLatest, setShowScrollLatest] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const lastUserUtteranceRef = useRef<string>('');
+
+  // Hide voice toggle until we know the platform; SSR returns false safely.
+  const [ttsSupported, setTtsSupported] = useState(false);
   useEffect(() => {
-    if ('speechSynthesis' in window) {
-      // Trigger async voice list load; selectDJVoice() will cache on first call
-      if (window.speechSynthesis.getVoices().length > 0) {
-        selectDJVoice();
-      }
-    }
+    setTtsSupported(isBrowserTTSSupported());
   }, []);
 
-  // Stop speech when the route unmounts
+  // Auto-scroll behaviour ----------------------------------------------------
+  // Track the previous "size signature" of the conversation. When it grows
+  // (new message or streaming token) we snap to the bottom unless the user
+  // has scrolled away. Using a ref + render-time compare avoids the biome
+  // exhaustive-deps complaint about composite/derived dependencies.
+  const prevSignatureRef = useRef('');
+  const tailMsg = messages[messages.length - 1];
+  const signature = `${messages.length}:${tailMsg?.id ?? ''}:${tailMsg?.text.length ?? 0}`;
+  if (signature !== prevSignatureRef.current) {
+    prevSignatureRef.current = signature;
+    if (!showScrollLatest) {
+      queueMicrotask(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      });
+    }
+  }
+
+  // Track whether the user has scrolled away from the latest message.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setShowScrollLatest(distance > 220);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Stop browser TTS when the route unmounts.
   useEffect(() => {
     return () => {
       stopDJSpeech();
+      abortRef.current?.abort();
     };
   }, []);
 
-  const scrollToBottom = () => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  // -------------------------------------------------------------------------
+  // Voice toggle wiring — flipping off also halts any in-flight utterance
+  // -------------------------------------------------------------------------
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isTyping]);
+  const handleToggleVoice = useCallback(() => {
+    const next = !voiceOn;
+    if (!next) stopDJSpeech();
+    setVoiceOn(next);
+  }, [voiceOn, setVoiceOn]);
 
-  /**
-   * Mirror the server-side DJ tool planner: detect which queue-mutation
-   * tool the utterance most likely triggered. Once the WS planner is wired
-   * the server's `tool_call` events populate this directly; this heuristic
-   * keeps the "Applied to queue ✓" footer visible in demo mode.
-   */
-  const inferAppliedTool = (utterance: string): AppliedToolCall | null => {
-    const lower = utterance.toLowerCase();
-    if (
-      lower.includes('queue these') ||
-      lower.includes('add these') ||
-      lower.includes('queue them')
-    ) {
-      return {
-        id: `applied-${Date.now()}`,
-        name: 'add_to_queue',
-        summary: 'Added 3 tracks to your queue',
-        undone: false,
-      };
-    }
-    if (
-      lower.includes('take me') ||
-      lower.includes('path to') ||
-      lower.includes('journey to') ||
-      lower.includes('end at')
-    ) {
-      return {
-        id: `applied-${Date.now()}`,
-        name: 'take_me_somewhere',
-        summary: 'Charted a 10-stop path through the catalog',
-        undone: false,
-      };
-    }
-    if (
-      lower.includes('fewer') ||
-      lower.includes('more energy') ||
-      lower.includes('faster') ||
-      lower.includes('slow') ||
-      lower.includes('drop the') ||
-      lower.includes('pick up')
-    ) {
-      return {
-        id: `applied-${Date.now()}`,
-        name: 'rewrite_queue',
-        summary: 'Filtered the queue with your steering request',
-        undone: false,
-      };
-    }
-    return null;
-  };
+  // -------------------------------------------------------------------------
+  // Tool resolution — convert tool_call SSE events into UI patches + playback
+  // -------------------------------------------------------------------------
 
-  /**
-   * Mark an applied tool call as undone. The server-side undo fires the
-   * inverse diff via the /dj/ws channel; this UI handler flips the local
-   * state so the footer shows "Reverted ↶" instead of "Applied to queue ✓".
-   */
-  const handleUndo = (messageId: string) => {
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === messageId && m.applied ? { ...m, applied: { ...m.applied, undone: true } } : m,
-      ),
-    );
-  };
+  const applyToolCall = useCallback(
+    (
+      djMsgId: string,
+      event: ToolCallEvent,
+      collected: { tracks: CatalogTrack[]; applied: AppliedToolCall | null },
+    ) => {
+      const { name, result } = event;
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
-    if (!trimmed || isTyping) return;
-
-    // Cancel any in-flight request
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    const userMsg: Message = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      text: trimmed,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    setInput('');
-    setIsTyping(true);
-
-    // Optimistic tool inference for the "Applied to queue" footer
-    const applied = inferAppliedTool(trimmed);
-
-    // Create a placeholder DJ message that will be filled by streaming
-    const djMsgId = `dj-${Date.now()}`;
-    const djPlaceholder: Message = {
-      id: djMsgId,
-      role: 'dj',
-      text: '',
-      timestamp: new Date(),
-      applied: applied ?? undefined,
-    };
-    setMessages((prev) => [...prev, djPlaceholder]);
-
-    // Build new history for this request
-    const newHistory: HistoryMessage[] = [
-      ...conversationHistory,
-      { role: 'user', content: trimmed },
-    ];
-
-    try {
-      const base = explainApiBase();
-      const resp = await fetch(`${base}/dj/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'text/event-stream',
-        },
-        body: JSON.stringify({
-          utterance: trimmed,
-          context: {
-            history: newHistory.slice(-20), // send last 20 turns max
+      // search_catalog / vector_search — render an inline search result block
+      if (name === 'search_catalog' || name === 'vector_search') {
+        if (!isToolResult<SearchToolResult>(result, 'tracks')) return;
+        const resolved = result.tracks
+          .map((t) => catalogIndex.get(t.id))
+          .filter((t): t is CatalogTrack => t !== undefined);
+        patchMessage(djMsgId, {
+          search: {
+            id: `search-${Date.now()}`,
+            query: result.query,
+            tracks: resolved,
           },
-        }),
-        signal: controller.signal,
-      });
-
-      if (!resp.ok || !resp.body) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let fullResponse = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        // Parse SSE lines
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
-
-          let event: {
-            type: string;
-            delta?: string;
-            name?: string;
-            result?: unknown;
-            message?: string;
-          };
-          try {
-            event = JSON.parse(trimmedLine.slice(6)) as typeof event;
-          } catch {
-            continue;
-          }
-
-          if (event.type === 'text_delta' && event.delta) {
-            fullResponse += event.delta;
-            const currentText = fullResponse;
-            setMessages((prev) =>
-              prev.map((m) => (m.id === djMsgId ? { ...m, text: currentText } : m)),
-            );
-          } else if (event.type === 'done') {
-            break;
-          } else if (event.type === 'error') {
-            throw new Error(event.message ?? 'Streaming error');
-          }
-        }
-      }
-
-      // Add chips based on what was said
-      const finalChips = applied
-        ? ['Sounds good', 'Different angle', 'Take me somewhere new', 'Why these?']
-        : ['Perfect, queue these', 'Too slow, pick up the pace', 'More 2000s indie', 'Surprise me'];
-
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === djMsgId
-            ? {
-                ...m,
-                text: fullResponse || 'Playing something for the late night.',
-                chips: finalChips,
-              }
-            : m,
-        ),
-      );
-
-      if (djVoiceOn && fullResponse) {
-        speakDJ(fullResponse);
-      }
-
-      // Update conversation history with the new exchange
-      setConversationHistory([...newHistory, { role: 'assistant', content: fullResponse }]);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        // Cancelled — clean up the placeholder
-        setMessages((prev) => prev.filter((m) => m.id !== djMsgId));
+        });
         return;
       }
 
-      // Fallback: show a static response so the UI never breaks
-      const fallbackText = applied
-        ? applied.name === 'take_me_somewhere'
-          ? 'Charted you a path — ten stops, gradual key shifts, ends where you asked. Hit play and ride it.'
-          : applied.name === 'add_to_queue'
-            ? "Queued. They'll come up in order; the third one's the keeper."
-            : "Pulled the queue around your steering — here's how it flows now."
-        : "Good call. Here's a stretch that should feel like golden-hour light through a dusty window.";
-
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === djMsgId
-            ? {
-                ...m,
-                text: fallbackText,
-                chips: applied
-                  ? ['Sounds good', 'Different angle']
-                  : ['Perfect, queue these', 'Surprise me'],
-              }
-            : m,
-        ),
-      );
-      if (djVoiceOn) speakDJ(fallbackText);
-    } finally {
-      setIsTyping(false);
-      if (abortControllerRef.current === controller) {
-        abortControllerRef.current = null;
+      // play_now — fire playback immediately
+      if (name === 'play_now') {
+        if (!isToolResult<{ applied: PlayNowInput }>(result, 'applied')) return;
+        const trackId = result.applied.track_id;
+        const resolved = catalogIndex.get(trackId);
+        if (resolved) {
+          usePlayerStore.getState().playTrack(resolved);
+          collected.applied = {
+            id: `applied-${Date.now()}`,
+            name: 'play_now',
+            summary: describeApplied('play_now', 1),
+            tracks: [resolved],
+            undone: false,
+          };
+        }
+        return;
       }
-    }
-  };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      void handleSend();
-    }
-  };
+      // add_to_queue — append the resolved tracks
+      if (name === 'add_to_queue') {
+        if (!isToolResult<{ applied: AddToQueueInput }>(result, 'applied')) return;
+        const ids = result.applied.trackIds ?? [];
+        const resolved = ids
+          .map((id) => catalogIndex.get(id))
+          .filter((t): t is CatalogTrack => t !== undefined);
+        if (resolved.length === 0) return;
+        const store = usePlayerStore.getState();
+        for (const t of resolved) store.addTrackToQueue(t);
+        collected.applied = {
+          id: `applied-${Date.now()}`,
+          name: 'add_to_queue',
+          summary: describeApplied('add_to_queue', resolved.length),
+          tracks: resolved,
+          undone: false,
+        };
+        return;
+      }
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(e.target.value);
-    // Auto-resize textarea
-    const el = textareaRef.current;
-    if (el) {
-      el.style.height = 'auto';
-      el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
-    }
-  };
+      // rewrite_queue — start the first resolved track with the rest as queue
+      if (name === 'rewrite_queue') {
+        if (!isToolResult<{ applied: RewriteQueueInput }>(result, 'applied')) return;
+        const adds = result.applied.diff?.add ?? [];
+        const resolved = adds
+          .map((a) => catalogIndex.get(a.trackId))
+          .filter((t): t is CatalogTrack => t !== undefined);
+        if (resolved.length === 0) return;
+        const [head, ...rest] = resolved;
+        if (head) usePlayerStore.getState().playTrack(head, { queue: rest });
+        collected.applied = {
+          id: `applied-${Date.now()}`,
+          name: 'rewrite_queue',
+          summary: describeApplied('rewrite_queue', resolved.length),
+          tracks: resolved,
+          undone: false,
+        };
+      }
+    },
+    [catalogIndex, patchMessage],
+  );
+
+  // -------------------------------------------------------------------------
+  // Undo handler — restore the playerStore to its pre-tool state
+  // -------------------------------------------------------------------------
+
+  const handleUndo = useCallback(
+    (messageId: string) => {
+      const msg = useDJStore.getState().messages.find((m) => m.id === messageId);
+      if (!msg?.applied) return;
+
+      const store = usePlayerStore.getState();
+      const trackIds = new Set(msg.applied.tracks.map((t) => t.id));
+
+      // add_to_queue → strip the added tracks back out of trackQueue
+      if (msg.applied.name === 'add_to_queue') {
+        const remaining = store.trackQueue.filter((t) => !trackIds.has(t.id));
+        usePlayerStore.setState({ trackQueue: remaining });
+      }
+
+      // rewrite_queue / play_now → can't fully restore prior state (no snapshot),
+      // but we can clear the queue we just laid down so it stops auto-advancing.
+      if (msg.applied.name === 'rewrite_queue' || msg.applied.name === 'play_now') {
+        const remaining = store.trackQueue.filter((t) => !trackIds.has(t.id));
+        usePlayerStore.setState({ trackQueue: remaining });
+      }
+
+      markUndone(messageId);
+    },
+    [markUndone],
+  );
+
+  // -------------------------------------------------------------------------
+  // Send a user utterance and stream the DJ response
+  // -------------------------------------------------------------------------
+
+  const sendUtterance = useCallback(
+    async (utterance: string) => {
+      const trimmed = utterance.trim();
+      if (!trimmed || isStreaming) return;
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      lastUserUtteranceRef.current = trimmed;
+      setError(null);
+
+      const userMsgId = `user-${Date.now()}`;
+      const djMsgId = `dj-${Date.now() + 1}`;
+
+      appendMessage({
+        id: userMsgId,
+        role: 'user',
+        text: trimmed,
+        timestamp: Date.now(),
+      });
+      appendMessage({
+        id: djMsgId,
+        role: 'dj',
+        text: '',
+        timestamp: Date.now(),
+        streaming: true,
+      });
+      setStreaming(true);
+
+      // Build history for OpenRouter — assistant rows are the previous DJ
+      // utterances; we strip empty placeholders.
+      const history: HistoryMessage[] = useDJStore
+        .getState()
+        .messages.filter((m) => m.id !== djMsgId && m.text.trim().length > 0)
+        .map<HistoryMessage>((m) => ({
+          role: m.role === 'dj' ? 'assistant' : 'user',
+          content: m.text,
+        }));
+
+      // Player context — pass the current queue head so the DJ knows what is on.
+      const player = usePlayerStore.getState();
+      const queueRefs = player.trackQueue.slice(0, 8).map((t) => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+      }));
+
+      const collected: { tracks: CatalogTrack[]; applied: AppliedToolCall | null } = {
+        tracks: [],
+        applied: null,
+      };
+      let fullText = '';
+
+      try {
+        const base = explainApiBase();
+        const resp = await fetch(`${base}/dj/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'text/event-stream',
+          },
+          body: JSON.stringify({
+            utterance: trimmed,
+            context: {
+              history: history.slice(-20),
+              tracks: queueRefs,
+              currentIndex: 0,
+            },
+          }),
+          signal: controller.signal,
+        });
+
+        if (!resp.ok || !resp.body) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          // SSE: events are separated by blank lines; each line starts "data: "
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            const t = line.trim();
+            if (!t || !t.startsWith('data: ')) continue;
+            let parsed: SSEEvent;
+            try {
+              parsed = JSON.parse(t.slice(6)) as SSEEvent;
+            } catch {
+              continue;
+            }
+
+            if (parsed.type === 'text_delta') {
+              fullText += parsed.delta;
+              patchMessage(djMsgId, { text: fullText, streaming: true });
+            } else if (parsed.type === 'tool_call') {
+              applyToolCall(djMsgId, parsed, collected);
+            } else if (parsed.type === 'error') {
+              throw new Error(parsed.message);
+            } else if (parsed.type === 'done') {
+              break;
+            }
+          }
+        }
+
+        const finalText =
+          fullText.trim().length > 0
+            ? fullText
+            : collected.applied
+              ? 'Queued. Let me know how it lands.'
+              : "I'm listening — tell me the room you're in.";
+
+        patchMessage(djMsgId, {
+          text: finalText,
+          streaming: false,
+          applied: collected.applied ?? undefined,
+          chips: followUpChips(collected.applied),
+        });
+
+        if (useDJStore.getState().voiceOn && finalText) {
+          speakDJ(finalText);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          // Aborted by a fresh send — drop the placeholder silently.
+          patchMessage(djMsgId, { streaming: false });
+          return;
+        }
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        setError(msg);
+        patchMessage(djMsgId, { text: '', streaming: false });
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        setStreaming(false);
+      }
+    },
+    [appendMessage, applyToolCall, isStreaming, patchMessage, setStreaming],
+  );
+
+  // -------------------------------------------------------------------------
+  // Composer wiring
+  // -------------------------------------------------------------------------
+
+  const handleSend = useCallback(() => {
+    const text = input.trim();
+    if (!text) return;
+    setInput('');
+    void sendUtterance(text);
+  }, [input, sendUtterance]);
+
+  const handleChip = useCallback(
+    (chip: string) => {
+      if (isStreaming) {
+        setInput(chip);
+        textareaRef.current?.focus();
+        return;
+      }
+      setInput('');
+      void sendUtterance(chip);
+    },
+    [isStreaming, sendUtterance],
+  );
+
+  const handleRetry = useCallback(() => {
+    const last = lastUserUtteranceRef.current;
+    if (!last) return;
+    setError(null);
+    void sendUtterance(last);
+  }, [sendUtterance]);
+
+  const handlePlayTrack = useCallback((track: CatalogTrack) => {
+    usePlayerStore.getState().playTrack(track);
+  }, []);
+
+  const handleQueueTrack = useCallback((track: CatalogTrack) => {
+    usePlayerStore.getState().addTrackToQueue(track);
+  }, []);
+
+  const handleScrollToLatest = useCallback(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, []);
+
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+
+  const hasMessages = messages.length > 0;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col" style={{ background: 'var(--bg-primary)' }}>
-      {/* Header */}
-      <div
-        className="flex items-center gap-3 px-4 md:px-6 py-4 flex-shrink-0"
-        style={{ borderBottom: '1px solid var(--border)' }}
-      >
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex-shrink-0"
-          aria-label="Go back"
-        >
-          <ChevronLeft size={18} />
-        </button>
+      <DJHeader voiceOn={ttsSupported && voiceOn} onToggleVoice={handleToggleVoice} />
 
+      {/* Conversation scroll area — wraps the messages list with the centered
+          Linear/Raycast column. */}
+      <div className="relative flex-1 min-h-0">
         <div
-          className="w-8 h-8 flex items-center justify-center flex-shrink-0"
-          style={{ background: 'var(--ink)' }}
-          aria-hidden="true"
+          ref={scrollRef}
+          className="absolute inset-0 overflow-y-auto"
+          role="log"
+          aria-live="polite"
+          aria-label="DJ conversation"
         >
-          <Radio size={14} color="var(--paper)" />
+          <div className="max-w-[760px] mx-auto px-6">
+            {!hasMessages ? (
+              <DJHero onChip={handleChip} />
+            ) : (
+              <div className="py-8 space-y-8">
+                <AnimatePresence initial={false}>
+                  {messages.map((message) => (
+                    <DJMessage
+                      key={message.id}
+                      message={message}
+                      onChip={handleChip}
+                      onUndo={handleUndo}
+                      onPlayTrack={handlePlayTrack}
+                      onQueueTrack={handleQueueTrack}
+                    />
+                  ))}
+                </AnimatePresence>
+                {error && <DJErrorState message={error} onRetry={handleRetry} />}
+                <div ref={bottomRef} aria-hidden="true" />
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <h1
-            className="italic text-[var(--text-primary)] leading-none"
-            style={{
-              fontFamily:
-                'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
-              fontSize: '22px',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            The DJ
-          </h1>
-          <p
-            className="text-[var(--text-tertiary)] mt-0.5 uppercase"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em' }}
-          >
-            Steered by you, not the label · {DJ_LABEL}
-          </p>
-        </div>
-
-        {isBrowserTTSSupported() && (
-          <button
-            type="button"
-            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label={djVoiceOn ? 'Mute DJ voice' : 'Unmute DJ voice'}
-            aria-pressed={djVoiceOn}
-            onClick={() => {
-              if (djVoiceOn) stopDJSpeech();
-              setDjVoiceOn((v) => !v);
-            }}
-          >
-            {djVoiceOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-          aria-label="Clear conversation"
-          onClick={() => setMessages([])}
-        >
-          <X size={16} />
-        </button>
+        <DJScrollToLatest visible={showScrollLatest} onClick={handleScrollToLatest} />
       </div>
 
-      {/* Context banner */}
+      {/* Composer — bordered top, sits flush with the player bar above it. */}
       <div
-        className="px-4 md:px-6 py-2.5 flex-shrink-0"
         style={{
-          background: 'var(--ochre)',
-          borderBottom: '1px solid var(--border)',
+          borderTop: '1px solid var(--border)',
+          background: 'var(--bg-primary)',
         }}
       >
-        <p
-          className="text-[var(--ink)]"
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: '10px',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
-          }}
-        >
-          Based on your listening — late night · melancholy · indie
-        </p>
-      </div>
-
-      {/* Messages */}
-      <div
-        className="flex-1 overflow-y-auto px-4 md:px-6 py-6 space-y-6"
-        role="log"
-        aria-label="DJ conversation"
-        aria-live="polite"
-      >
-        <AnimatePresence mode="sync">
-          {messages.map((message) => (
-            <MessageBubble key={message.id} message={message} onUndo={handleUndo} />
-          ))}
-          {isTyping && <TypingIndicator key="typing" />}
-        </AnimatePresence>
-        <div ref={bottomRef} aria-hidden="true" />
-      </div>
-
-      {/* Input */}
-      <div
-        className="flex-shrink-0 px-4 md:px-6 py-4"
-        style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-primary)' }}
-      >
-        {/* Quick steer pills */}
-        <div className="flex gap-2 mb-3 overflow-x-auto pb-1 -mx-1 px-1">
-          {[
-            'More energy',
-            'Slow it down',
-            'Add strings',
-            'Go obscure',
-            'Something happy',
-            'Different era',
-          ].map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => setInput(suggestion)}
-              className="flex-shrink-0 px-3 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors whitespace-nowrap"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
-                border: '1px solid var(--border)',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {suggestion}
-            </button>
-          ))}
+        <div className="max-w-[760px] mx-auto">
+          <DJComposer
+            ref={textareaRef}
+            value={input}
+            onChange={setInput}
+            onSend={handleSend}
+            busy={isStreaming}
+            onChip={handleChip}
+          />
         </div>
-
-        <div className="flex gap-3 items-end">
-          <div className="flex-1 relative" style={{ border: '1px solid var(--border-strong)' }}>
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Tell the DJ what you want…"
-              rows={1}
-              className="w-full resize-none bg-transparent px-3 py-2.5 text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none"
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '14px',
-                lineHeight: '1.5',
-              }}
-              aria-label="Message to DJ"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => void handleSend()}
-            disabled={!input.trim() || isTyping}
-            className="w-9 h-9 flex items-center justify-center flex-shrink-0 transition-opacity disabled:opacity-30"
-            style={{ background: 'var(--ink)' }}
-            aria-label="Send message"
-          >
-            <ArrowUp size={14} color="var(--paper)" />
-          </button>
-        </div>
-
-        <p
-          className="mt-2 text-center text-[var(--text-tertiary)]"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', letterSpacing: '0.06em' }}
-        >
-          DJ recommendations are based on your taste — never paid promotion
-        </p>
       </div>
     </div>
   );
