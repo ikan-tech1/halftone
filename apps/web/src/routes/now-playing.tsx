@@ -330,11 +330,18 @@ export default function NowPlayingRoute() {
             onClick={() => {
               const title = currentTrack?.title ?? station?.name ?? 'Halftone';
               const url = window.location.href;
-              navigator.clipboard.writeText(url).then(() => {
-                pushToast({ message: `"${title}" link copied`, description: 'Share it with a friend', tone: 'success' });
-              }).catch(() => {
-                pushToast({ message: 'Link copied', tone: 'success' });
-              });
+              navigator.clipboard
+                .writeText(url)
+                .then(() => {
+                  pushToast({
+                    message: `"${title}" link copied`,
+                    description: 'Share it with a friend',
+                    tone: 'success',
+                  });
+                })
+                .catch(() => {
+                  pushToast({ message: 'Link copied', tone: 'success' });
+                });
             }}
             className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Share track"

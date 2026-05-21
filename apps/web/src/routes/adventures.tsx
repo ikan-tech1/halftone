@@ -8,6 +8,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Compass, Loader2, Play, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { usePlayerStore } from '../stores/playerStore';
 import { cn } from '../utils/cn';
 import { explainApiBase } from '../utils/explain-api-base';
 
@@ -56,6 +58,8 @@ const DEMO_PATH: PathStep[] = [
 ];
 
 export default function AdventuresRoute() {
+  const navigate = useNavigate();
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const [step, setStep] = useState<Step>('pick-start');
   const [startTrack, setStartTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
   const [endTrack, setEndTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
@@ -515,6 +519,10 @@ export default function AdventuresRoute() {
                 </div>
                 <button
                   type="button"
+                  onClick={() => {
+                    togglePlay();
+                    navigate('/now-playing');
+                  }}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg)] font-semibold"
                   aria-label="Play adventure"
                   style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
