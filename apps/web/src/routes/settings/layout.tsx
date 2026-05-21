@@ -95,6 +95,34 @@ export default function SettingsLayout() {
         </h1>
       </div>
 
+      {/* Mobile tab strip — separate row above the content so it never
+          competes with the content for horizontal space. */}
+      <div
+        className="lg:hidden flex-shrink-0 w-full overflow-x-auto"
+        style={{ borderBottom: '1px solid var(--border)' }}
+        data-testid="settings-mobile-tabs"
+      >
+        <div className="flex min-w-max">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              className={({ isActive }) =>
+                [
+                  'flex-shrink-0 px-3 py-2.5 transition-colors whitespace-nowrap',
+                  isActive
+                    ? 'border-b-2 border-[var(--ink)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)]',
+                ].join(' ')
+              }
+              style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      </div>
+
       <div className="flex-1 min-h-0 flex">
         {/* Desktop sidebar nav */}
         <nav
@@ -117,34 +145,12 @@ export default function SettingsLayout() {
           </div>
         </nav>
 
-        {/* Mobile tab strip */}
+        {/* Content — single column on mobile so cards render below the
+            tab strip rather than getting pushed off-screen by it. */}
         <div
-          className="lg:hidden flex-shrink-0 w-full overflow-x-auto"
-          style={{ borderBottom: '1px solid var(--border)' }}
+          className="flex-1 min-w-0 overflow-y-auto"
+          data-testid="settings-content"
         >
-          <div className="flex min-w-max">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  [
-                    'flex-shrink-0 px-3 py-2.5 transition-colors whitespace-nowrap',
-                    isActive
-                      ? 'border-b-2 border-[var(--ink)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)]',
-                  ].join(' ')
-                }
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0 overflow-y-auto">
           <Outlet />
         </div>
       </div>
