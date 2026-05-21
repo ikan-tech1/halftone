@@ -102,7 +102,13 @@ interface TrackCardProps {
   queueTracks: CatalogTrack[];
 }
 
-function TrackCard({ track, shelfIdx, cardIdx, shelfName, queueTracks }: TrackCardProps): ReactNode {
+function TrackCard({
+  track,
+  shelfIdx,
+  cardIdx,
+  shelfName,
+  queueTracks,
+}: TrackCardProps): ReactNode {
   const playTrack = usePlayerStore((s) => s.playTrack);
   const navigate = useNavigate();
   const bg = track.accentColor ?? shelfColor(shelfName, cardIdx);
@@ -147,8 +153,7 @@ function TrackCard({ track, shelfIdx, cardIdx, shelfName, queueTracks }: TrackCa
         className="absolute inset-0"
         aria-hidden="true"
         style={{
-          backgroundImage:
-            'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
           backgroundSize: '16px 16px',
         }}
       />
@@ -168,10 +173,7 @@ function TrackCard({ track, shelfIdx, cardIdx, shelfName, queueTracks }: TrackCa
         >
           {track.title}
         </p>
-        <p
-          className="ht-mono text-white opacity-65 mt-0.5 truncate"
-          style={{ fontSize: '10px' }}
-        >
+        <p className="ht-mono text-white opacity-65 mt-0.5 truncate" style={{ fontSize: '10px' }}>
           {track.artist}
         </p>
       </div>
@@ -344,8 +346,7 @@ function HeroSection(): ReactNode {
           className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
-            backgroundImage:
-              'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
             backgroundSize: '20px 20px',
           }}
         />
@@ -415,10 +416,7 @@ export default function HomeRoute() {
   const [djPulse] = useState(true);
 
   // Build a trackMap once for shelf lookups
-  const trackMap = useMemo(
-    () => new Map(tracks.map((t) => [t.id, t])),
-    [tracks],
-  );
+  const trackMap = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
 
   // Resolve tracks for each shelf config
   const shelfData = useMemo(

@@ -402,7 +402,10 @@ export default function LibraryRoute() {
             ) : (
               <div className="space-y-6">
                 {historyByDay.map((group) => (
-                  <div key={group.label}>
+                  <div
+                    key={group.label}
+                    data-testid={`history-day-${group.label.replace(/\s+/g, '-')}`}
+                  >
                     <p
                       className="ht-mono text-[var(--text-tertiary)] uppercase mb-2"
                       style={{ fontSize: '10px', letterSpacing: '0.08em' }}

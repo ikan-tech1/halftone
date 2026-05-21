@@ -493,6 +493,7 @@ export default function PlaylistDetailRoute() {
             <h1
               className="font-bold group-hover:opacity-70 transition-opacity"
               style={{ fontFamily: 'var(--font-body)', fontSize: '24px', letterSpacing: '-0.02em' }}
+              data-testid="playlist-detail-name"
             >
               {playlist.name}
             </h1>
