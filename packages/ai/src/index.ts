@@ -1,11 +1,15 @@
 /**
- * @halftone/ai — Claude API wrapper, prompts, intent classifier, DJ planner, explainer.
+ * @halftone/ai — public API
  *
- * OWNED BY TEAM 5 — DO NOT EDIT.
- * See BUILD_PLAN.md Team 5 for the full deliverables and acceptance gate.
- *
- * HALFTONE-TEAM-5: Implement per ARCHITECTURE.md §4 and 04-ai-features.md.
- * Use the claude-api skill (prompt caching, model routing, streaming).
+ * Anthropic SDK wrapper + prompts + intent classifier + DJ planner + explainer.
+ * See ARCHITECTURE.md §4.6 and packages/ai/src/ for full source.
  */
 
-export const AI_PLACEHOLDER = 'halftone-ai-stub-v0';
+export * from './client';
+export * from './intent/classifier';
+export * from './explainer/why';
+export * from './planner/dj-planner';
+export * from './prompts/search';
+export * from './prompts/dj';
+export * from './prompts/explain';
+export { MODELS } from './client';

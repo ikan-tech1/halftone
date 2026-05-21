@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "halftone-ingest"
+version = "0.1.0"
+description = "Halftone GPU ingest pipelines — Modal apps for Essentia/librosa, MERT, CLAP, Whisper, Demucs, Chromaprint"
+requires-python = ">=3.11"
+dependencies = [
+    "modal>=0.73.0",
+    "torch>=2.3.0",
+    "torchaudio>=2.3.0",
+    "transformers>=4.44.0",
+    "librosa>=0.10.2",
+    "soundfile>=0.12.1",
+    "numpy>=1.26.4",
+    "httpx>=0.27.0",
+    "faster-whisper>=1.0.3",
+    "demucs>=4.0.1",
+    "accelerate>=0.33.0",
+    "boto3>=1.34.0",
+    "psycopg2-binary>=2.9.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.modal]
+# Deploy all pipelines: modal deploy services/ingest/pipelines/*/app.py

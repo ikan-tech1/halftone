@@ -1,4 +1,18 @@
-const CACHE_VERSION = 'eashan-radio-v3';
+/**
+ * Halftone service worker.
+ *
+ * Strategy:
+ *   - App shell (HTML, JS, CSS): network-first, fallback to cached shell
+ *   - Album art / images:         cache-first, background revalidate
+ *   - Same-origin assets:         cache-first, network fallback
+ *   - Audio/stream media:         always network (never cache)
+ *   - API calls:                  always network (never cache)
+ *
+ * Cached routes (offline shell): /, /search, /library, /now-playing,
+ *   /adventures, /dj, /concerts, /settings/sources
+ */
+
+const CACHE_VERSION = 'halftone-v1';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const ART_CACHE = `${CACHE_VERSION}-art`;
@@ -6,10 +20,8 @@ const ART_CACHE = `${CACHE_VERSION}-art`;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/offline.html',
   '/manifest.json',
   '/favicon.svg',
-  '/icons.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,10 +47,16 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-function isStationArt(url) {
-  // Heuristic: the app generates station art via canvas/blob URLs or images
-  // served from same-origin /assets/.
-  return /\/assets\/.+\.(png|jpg|jpeg|webp|svg)$/.test(url.pathname);
+function isAlbumArt(url) {
+  return (
+    /\/assets\/.+\.(png|jpg|jpeg|webp|avif|svg)$/.test(url.pathname) ||
+    url.hostname.includes('discogs.com') ||
+    url.hostname.includes('musicbrainz.org') ||
+    url.hostname.includes('coverartarchive.org') ||
+    url.hostname.includes('lastfm') ||
+    url.hostname.includes('spotifycdn.com') ||
+    url.hostname.includes('mzstatic.com')
+  );
 }
 
 function isStreamMedia(request) {
@@ -46,7 +64,16 @@ function isStreamMedia(request) {
     request.destination === 'audio' ||
     request.destination === 'video' ||
     request.url.includes('/stream') ||
-    request.url.match(/\.(mp3|aac|ogg|m3u8)(\?.*)?$/i)
+    request.url.match(/\.(mp3|aac|ogg|flac|m3u8)(\?.*)?$/i) !== null
+  );
+}
+
+function isApiCall(url) {
+  return (
+    url.pathname.startsWith('/api/') ||
+    url.hostname.includes('openrouter.ai') ||
+    url.hostname.includes('claude.ai') ||
+    url.hostname.includes('api.anthropic.com')
   );
 }
 
@@ -56,11 +83,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept stream/audio media — always go to network.
+  // Never intercept audio streams or API calls.
   if (isStreamMedia(req)) return;
-  if (url.origin !== self.location.origin && !isStationArt(url)) return;
+  if (isApiCall(url)) return;
+  if (url.origin !== self.location.origin && !isAlbumArt(url)) return;
 
-  // Navigation: network-first, fallback to cached shell, then offline page.
+  // Navigation: network-first, fallback to cached shell.
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -74,12 +102,24 @@ self.addEventListener('fetch', (event) => {
             cached ||
             caches.match('/index.html').then((shell) =>
               shell ||
-              caches.match('/offline.html').then((offline) =>
-                offline ||
-                new Response(
-                  '<!doctype html><title>Offline</title><body style="background:#030305;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh"><h1>You\'re offline</h1></body>',
-                  { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-                ),
+              new Response(
+                '<!doctype html>' +
+                '<html lang="en">' +
+                '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+                '<title>Halftone — Offline</title>' +
+                '<style>' +
+                'body{margin:0;background:#F4EFE6;color:#0B0A07;font-family:"Söhne",system-ui,sans-serif;' +
+                'display:grid;place-items:center;min-height:100vh;text-align:center;padding:2rem}' +
+                'h1{font-size:2rem;letter-spacing:-.03em;margin-bottom:.5rem}' +
+                'p{color:#555;font-size:.875rem;max-width:28rem}' +
+                '</style></head>' +
+                '<body>' +
+                '<div>' +
+                '<h1>You\'re offline</h1>' +
+                '<p>Halftone needs a connection to load. Come back when you\'re online and the app will pick up where you left off.</p>' +
+                '</div>' +
+                '</body></html>',
+                { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
               ),
             ),
           ),
@@ -88,11 +128,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Station art: cache-first with background refresh.
-  if (isStationArt(url)) {
+  // Album art: cache-first with background revalidate (stale-while-revalidate).
+  if (isAlbumArt(url)) {
     event.respondWith(
       caches.match(req).then((cached) => {
-        const network = fetch(req)
+        const networkFetch = fetch(req)
           .then((res) => {
             if (res && res.status === 200) {
               const copy = res.clone();
@@ -101,16 +141,16 @@ self.addEventListener('fetch', (event) => {
             return res;
           })
           .catch(() => cached);
-        return cached || network;
+        return cached || networkFetch;
       }),
     );
     return;
   }
 
-  // Same-origin assets: cache-first with network fallback that backfills cache.
+  // Same-origin assets (JS/CSS/fonts): cache-first, network fallback.
   event.respondWith(
     caches.match(req).then((cached) => {
-      const network = fetch(req)
+      const networkFetch = fetch(req)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
@@ -118,8 +158,8 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached || caches.match('/offline.html'));
-      return cached || network;
+        .catch(() => cached ?? new Response('', { status: 503 }));
+      return cached || networkFetch;
     }),
   );
 });

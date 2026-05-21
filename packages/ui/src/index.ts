@@ -1,12 +1,20 @@
 /**
- * @halftone/ui — design system: tokens, primitives, motion, layout, components.
+ * @halftone/ui — Halftone design system.
  *
- * OWNED BY TEAM 2 — DO NOT EDIT.
- * See BUILD_PLAN.md Team 2 for the full deliverables and acceptance gate.
+ * Editorial Riso tokens, primitives, motion, layout, components.
+ * Read packages/ui/README.md or the .storybook output for usage.
  *
- * HALFTONE-TEAM-2: Implement per DESIGN_MANIFESTO.md — PP Editorial New,
- * PP Neue Machina, Söhne, PP Fraktion Mono, the 8-token color system,
- * Tailwind 4 plugin, Radix primitives, framer-motion, Storybook.
+ * v0 tokens published: 2026-05-21 (color + typography + spacing + motion).
  */
 
-export const UI_PLACEHOLDER = 'halftone-ui-stub-v0';
+export * from './tokens/index.ts';
+export * from './utils/index.ts';
+export * from './primitives/index.ts';
+export * from './motion/index.ts';
+export * from './layout/index.ts';
+export * from './brand/index.ts';
+export * from './components/index.ts';
+export * from './types/index.ts';
+
+/** Surface the schema version on the package root for diagnostics. */
+export { TOKEN_SCHEMA_VERSION as VERSION } from './tokens/index.ts';

@@ -1,8 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { RouterProvider } from 'react-router-dom';
+import './styles/halftone.css';
 import './styles/index.css';
-import App from './App';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
+import { router } from './router';
 
 // Patch the global Audio constructor so every <audio> element Howler creates
 // has crossOrigin set BEFORE its src is assigned. This is required for the
@@ -37,7 +39,7 @@ if (!flag.__audioPatched) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <RouterProvider router={router} />
     </ErrorBoundary>
   </StrictMode>,
 );

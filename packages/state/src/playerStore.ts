@@ -304,8 +304,8 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       initAudioContext: () => {
-        // HALFTONE-TEAM-3: AudioGraph.getInstance().resume()
-        void AudioGraph.getInstance().resume();
+        // HALFTONE-TEAM-3: AudioGraph.get().resume()
+        void AudioGraph.get().resume();
       },
     }),
     {

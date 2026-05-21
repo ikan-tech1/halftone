@@ -1,0 +1,38 @@
+{
+  "name": "@halftone/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --persist",
+    "deploy": "wrangler deploy",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:prod": "wrangler deploy --env production",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --reporter=github ./src",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.55.1",
+    "@hono/zod-validator": "^0.8.0",
+    "@neondatabase/serverless": "^0.10.4",
+    "better-auth": "^1.6.11",
+    "drizzle-orm": "^0.41.0",
+    "hono": "^4.12.21",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@cloudflare/workers-types": "^4.20241022.0",
+    "@types/node": "^22.0.0",
+    "drizzle-kit": "^0.30.6",
+    "typescript": "~6.0.2",
+    "vitest": "^3.0.0",
+    "wrangler": "^3.91.0"
+  }
+}

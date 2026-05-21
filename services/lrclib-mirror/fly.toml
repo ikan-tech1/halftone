@@ -1,0 +1,59 @@
+# LRCLIB self-hosted mirror — Fly.io configuration.
+#
+# LRCLIB is MIT-licensed. Source: https://github.com/tranxuanthang/lrclib
+# Data is CC0 (public domain). Self-hosting is allowed and encouraged.
+#
+# Deploy:
+#   cd services/lrclib-mirror
+#   fly launch --no-deploy  # first time, creates the app
+#   fly secrets set LRCLIB_INSTANCE_URL=https://lrclib.halftone.fm
+#   fly deploy
+#
+# After deploy, set in the API worker (services/api):
+#   LRCLIB_BASE_URL=https://lrclib.halftone.fm
+# The LrclibClient singleton reads this via lrclibClient.setBaseUrl().
+#
+# App name: halftone-lrclib
+# Region: iad (US East — same region as Cloudflare Workers for low latency)
+
+app = "halftone-lrclib"
+primary_region = "iad"
+
+[build]
+  # We run the official LRCLIB Docker image.
+  # The image is built from the MIT-licensed source — no license concerns.
+  image = "ghcr.io/tranxuanthang/lrclib:latest"
+
+[env]
+  PORT = "8080"
+  # LRCLIB uses SQLite internally; data persists to the volume below.
+  DATABASE_PATH = "/data/lrclib.db"
+
+[[mounts]]
+  source = "lrclib_data"
+  destination = "/data"
+  # 10 GB volume — LRCLIB database grows as users submit lyrics.
+  # Resize with: fly volumes extend <volume-id> --size 20
+  initial_size = "10gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 200
+    soft_limit = 150
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+# Health check — LRCLIB's /health endpoint
+[[services.tcp_checks]]
+  interval = "15s"
+  timeout = "2s"
+  grace_period = "5s"

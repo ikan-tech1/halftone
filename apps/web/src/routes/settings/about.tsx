@@ -1,0 +1,194 @@
+/**
+ * Settings › About — /settings/about
+ * Version, keyboard shortcuts, open source licenses, feedback.
+ */
+
+import { motion } from 'framer-motion';
+import { ExternalLink, Github } from 'lucide-react';
+
+const APP_VERSION = '0.1.0';
+const BUILD_DATE = '2026-05-21';
+
+const SHORTCUT_GROUPS: Array<{
+  category: string;
+  items: Array<{ keys: string[]; label: string }>;
+}> = [
+  {
+    category: 'Playback',
+    items: [
+      { keys: ['Space'], label: 'Play / Pause' },
+      { keys: ['←'], label: 'Previous track' },
+      { keys: ['→'], label: 'Next track' },
+      { keys: ['M'], label: 'Mute / Unmute' },
+    ],
+  },
+  {
+    category: 'Navigation',
+    items: [
+      { keys: ['/'], label: 'Focus search' },
+      { keys: ['⌘', 'K'], label: 'Command palette' },
+      { keys: ['Q'], label: 'Toggle queue' },
+      { keys: ['L'], label: 'Toggle library' },
+      { keys: ['V'], label: 'Toggle visualizer' },
+    ],
+  },
+  {
+    category: 'Library',
+    items: [
+      { keys: ['J'], label: 'Scroll down' },
+      { keys: ['K'], label: 'Scroll up' },
+    ],
+  },
+];
+
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd
+      className="inline-flex items-center justify-center px-1.5 py-0.5 min-w-[22px]"
+      style={{
+        fontFamily: 'var(--font-mono)',
+        fontSize: '10px',
+        background: 'var(--bg-inset)',
+        border: '1px solid var(--border-strong)',
+        color: 'var(--text-primary)',
+        borderRadius: 0,
+      }}
+    >
+      {children}
+    </kbd>
+  );
+}
+
+export default function AboutSettingsRoute() {
+  return (
+    <div className="px-4 md:px-8 py-6 max-w-xl">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28 }}
+      >
+        <h2
+          className="font-bold text-[var(--text-primary)] mb-1"
+          style={{ fontFamily: 'var(--font-body)', fontSize: '20px', letterSpacing: '-0.02em' }}
+        >
+          About
+        </h2>
+
+        {/* App info */}
+        <div
+          className="flex items-center gap-4 p-4 mb-6"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          {/* Halftone dot logo mark */}
+          <div
+            className="w-12 h-12 flex-shrink-0"
+            style={{
+              background: 'var(--ink)',
+              backgroundImage: 'radial-gradient(circle, var(--paper) 2px, transparent 2px)',
+              backgroundSize: '8px 8px',
+            }}
+            aria-label="Halftone logo"
+          />
+          <div>
+            <p
+              className="font-bold text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-body)', fontSize: '16px', letterSpacing: '-0.01em' }}
+            >
+              Halftone
+            </p>
+            <p
+              className="text-[var(--text-tertiary)]"
+              style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
+            >
+              v{APP_VERSION} · {BUILD_DATE}
+            </p>
+          </div>
+        </div>
+
+        {/* Links */}
+        <div
+          className="space-y-0 mb-8"
+          style={{ border: '1px solid var(--border)' }}
+        >
+          {[
+            { label: 'GitHub', href: 'https://github.com/halftone-fm', icon: Github },
+            { label: 'Report a bug', href: '#', icon: ExternalLink },
+            { label: 'Privacy policy', href: '#', icon: ExternalLink },
+            { label: 'Terms of service', href: '#', icon: ExternalLink },
+          ].map((link) => {
+            const Icon = link.icon;
+            return (
+              <a
+                key={link.label}
+                href={link.href}
+                rel="noopener noreferrer"
+                target={link.href !== '#' ? '_blank' : undefined}
+                className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
+                style={{ borderBottom: '1px solid var(--border)', textDecoration: 'none' }}
+              >
+                <span
+                  className="font-medium text-[var(--text-primary)]"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                >
+                  {link.label}
+                </span>
+                <Icon size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+              </a>
+            );
+          })}
+        </div>
+
+        {/* Keyboard shortcuts */}
+        <section aria-label="Keyboard shortcuts">
+          <h3
+            className="font-semibold text-[var(--text-secondary)] mb-4"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+          >
+            Keyboard Shortcuts
+          </h3>
+
+          <div className="space-y-6">
+            {SHORTCUT_GROUPS.map((group) => (
+              <div key={group.category}>
+                <p
+                  className="font-medium text-[var(--text-secondary)] mb-2"
+                  style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.06em' }}
+                >
+                  {group.category}
+                </p>
+                <ul className="space-y-0" role="list">
+                  {group.items.map((shortcut) => (
+                    <li
+                      key={shortcut.label}
+                      className="flex items-center justify-between py-2"
+                      style={{ borderBottom: '1px solid var(--border)' }}
+                    >
+                      <span
+                        className="text-[var(--text-primary)]"
+                        style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                      >
+                        {shortcut.label}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {shortcut.keys.map((key) => (
+                          <Kbd key={key}>{key}</Kbd>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <p
+          className="mt-8 text-center text-[var(--text-tertiary)]"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em' }}
+        >
+          Made with care · fm.halftone.app
+        </p>
+      </motion.div>
+    </div>
+  );
+}

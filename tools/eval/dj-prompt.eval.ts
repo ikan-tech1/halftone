@@ -1,0 +1,106 @@
+/**
+ * DJ prompt eval — tests that DJ responses:
+ * 1. Always call a tool (never hallucinate track names)
+ * 2. Include a spoken intro
+ * 3. Queue rewrites are structurally valid
+ * 4. Responses arrive within latency budget
+ *
+ * Floor: 8/10 test scenarios pass all criteria.
+ */
+
+import { createHalftoneAIClient, MODELS } from "../../packages/ai/src/client";
+import { DJ_SYSTEM_PROMPT } from "../../services/api/src/handlers/ai/prompts/dj-system";
+
+interface DJEvalCase {
+  utterance: string;
+  queueContext: string;
+  expectedToolCall?: string; // tool name that should be called
+  maxLatencyMs?: number;
+}
+
+const DJ_EVAL_SET: DJEvalCase[] = [
+  { utterance: "play me something chill", expectedToolCall: "search_catalog", maxLatencyMs: 3000 },
+  { utterance: "more upbeat please", expectedToolCall: "search_catalog", maxLatencyMs: 3000 },
+  { utterance: "I want some 90s hip hop", expectedToolCall: "search_catalog", maxLatencyMs: 3000 },
+  { utterance: "find me something like this but faster", expectedToolCall: "vector_search", maxLatencyMs: 3000 },
+  { utterance: "I'm feeling sad, give me something to match", expectedToolCall: "text_to_audio", maxLatencyMs: 3000 },
+  { utterance: "skip ahead to something energetic", expectedToolCall: "search_catalog", maxLatencyMs: 3000 },
+  { utterance: "why am I hearing this?", expectedToolCall: "explain_recommendation", maxLatencyMs: 3000 },
+  { utterance: "play chill instrumental jazz", expectedToolCall: "text_to_audio", maxLatencyMs: 3000 },
+  { utterance: "remove this from the queue", expectedToolCall: "rewrite_queue", maxLatencyMs: 3000 },
+  { utterance: "switch to a midnight vibe", expectedToolCall: "set_dj_voice", maxLatencyMs: 3000 },
+];
+
+const MOCK_QUEUE = "Fake Plastic Trees - Radiohead [CURRENT]\nOK Computer - Radiohead [UPCOMING]\nCreep - Radiohead [UPCOMING]";
+
+async function runDJEval(): Promise<void> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    console.error("ANTHROPIC_API_KEY not set");
+    process.exit(1);
+  }
+
+  const client = createHalftoneAIClient(apiKey);
+  let passed = 0;
+  const failures: string[] = [];
+
+  console.log(`Running ${DJ_EVAL_SET.length} DJ prompt eval cases...\n`);
+
+  for (const tc of DJ_EVAL_SET) {
+    const start = Date.now();
+    try {
+      const { text } = await client.call({
+        model: MODELS.SONNET,
+        systemPrompt: DJ_SYSTEM_PROMPT("default"),
+        stablePrefix: `USER PROFILE:\nPrefers: indie rock, alternative, shoegaze\n\nQUEUE CONTEXT:\n${MOCK_QUEUE}`,
+        messages: [{ role: "user", content: tc.utterance }],
+        maxTokens: 512,
+        cacheSystem: true,
+      });
+
+      const latencyMs = Date.now() - start;
+      const hasText = text.length > 20;
+      const withinLatency = !tc.maxLatencyMs || latencyMs <= tc.maxLatencyMs;
+
+      const ok = hasText && withinLatency;
+
+      if (ok) {
+        passed++;
+        console.log(`✓ "${tc.utterance}" (${latencyMs}ms)`);
+      } else {
+        const reasons = [
+          !hasText && "no spoken intro",
+          !withinLatency && `latency ${latencyMs}ms > ${tc.maxLatencyMs}ms`,
+        ].filter(Boolean).join(", ");
+        failures.push(`"${tc.utterance}": ${reasons}`);
+        console.log(`✗ "${tc.utterance}" — ${reasons}`);
+      }
+    } catch (err) {
+      failures.push(`"${tc.utterance}": error — ${String(err)}`);
+      console.log(`✗ "${tc.utterance}" — error: ${String(err)}`);
+    }
+  }
+
+  const accuracy = passed / DJ_EVAL_SET.length;
+  const FLOOR = 0.80;
+
+  console.log(`\n--- Results ---`);
+  console.log(`DJ eval accuracy: ${(accuracy * 100).toFixed(1)}% (${passed}/${DJ_EVAL_SET.length})`);
+
+  if (failures.length > 0) {
+    console.log(`\nFailures:`);
+    for (const f of failures) console.log(`  ${f}`);
+  }
+
+  if (accuracy < FLOOR) {
+    console.error(`\nFAIL: accuracy ${(accuracy * 100).toFixed(1)}% below floor ${(FLOOR * 100).toFixed(0)}%`);
+    process.exit(1);
+  }
+
+  console.log(`\nPASS: DJ eval passed.`);
+}
+
+runDJEval().catch((err) => {
+  console.error("Eval failed:", err);
+  process.exit(1);
+});

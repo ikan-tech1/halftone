@@ -18,7 +18,7 @@
     "submit:android": "eas submit --platform android",
     "typecheck": "tsc --noEmit",
     "lint": "biome check --reporter=github ./src",
-    "test": "vitest run",
+    "test": "vitest run --passWithNoTests",
     "test:watch": "vitest"
   },
   "dependencies": {

@@ -1,11 +1,21 @@
 /**
- * @halftone/catalog — unified Track/Album/Artist model + provider abstraction.
+ * @halftone/catalog — unified Track model + provider abstraction.
  *
- * OWNED BY TEAM 6 — DO NOT EDIT.
- * See BUILD_PLAN.md Team 6 for the full deliverables and acceptance gate.
+ * Published contract for Teams 3/4/5/8. Import from here:
  *
- * HALFTONE-TEAM-6: Implement unified search, 8 provider adapters, and dedupe
- * per ARCHITECTURE.md §2.4 and FEATURES.md §P0.4.
+ *   import type { Track, Album, Artist, Capabilities, AudioFeatures } from '@halftone/catalog'
+ *   import { AppleProvider, SubsonicProvider, ... } from '@halftone/catalog'
+ *   import { unifiedSearch, deduplicateTracks } from '@halftone/catalog'
  */
 
-export const CATALOG_PLACEHOLDER = 'halftone-catalog-stub-v0';
+// Model schemas + types (Zod + TypeScript)
+export * from './model/index.js';
+
+// Provider interface + all 8 adapter implementations
+export * from './providers/index.js';
+
+// Unified search router
+export * from './search/index.js';
+
+// Deduplication engine
+export * from './dedupe/index.js';

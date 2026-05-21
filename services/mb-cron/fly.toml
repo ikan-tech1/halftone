@@ -1,0 +1,27 @@
+# MusicBrainz dump sync — Fly.io cron machine config.
+#
+# This runs sync-mb-dump.sh once a week as an ephemeral Fly machine.
+# Machine starts, runs the script, then stops (billable only while running).
+#
+# Deploy:
+#   cd services/mb-cron
+#   fly launch --no-deploy
+#   fly secrets set MB_DATABASE_URL="postgres://..."
+#   fly deploy
+#
+# Then schedule via Fly Machines cron:
+#   fly machine run --schedule "0 3 * * 0" --app halftone-mb-cron \
+#     ghcr.io/halftone/mb-cron:latest /opt/mb-cron/sync-mb-dump.sh
+
+app = "halftone-mb-cron"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"
+
+# No HTTP service — this is a one-shot cron machine.
+# The machine exits when the script finishes.

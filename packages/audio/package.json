@@ -1,7 +1,7 @@
 {
   "name": "@halftone/audio",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     ".": {
@@ -12,15 +12,14 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "biome check --reporter=github ./src",
-    "test": "echo 'No tests yet'",
-    "build": "echo 'Stub package — no build needed'"
+    "test": "vitest run",
+    "build": "echo 'Source package — no build step required'"
   },
-  "dependencies": {
-    "howler": "^2.2.4"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@types/howler": "^2.2.11",
-    "typescript": "~6.0.2"
+    "@vitest/coverage-v8": "^3.0.0",
+    "typescript": "~6.0.2",
+    "vitest": "^3.0.0"
   }
 }

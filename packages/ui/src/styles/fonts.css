@@ -1,0 +1,51 @@
+/**
+ * Halftone font loading.
+ *
+ * Pangram Pangram (PP Editorial New, PP Neue Machina, PP Fraktion Mono) and
+ * Klim Söhne are *licensed* faces; the production app self-hosts the woff2
+ * files. Until those licenses are wired into the build at apps/web, this file
+ * registers them as named families so the cascade falls back gracefully to
+ * the substitutes listed in `tokens.css`.
+ *
+ * Atkinson Hyperlegible is shipped as a Google font (SIL Open Font License)
+ * — eligible to load freely.
+ */
+
+/* Atkinson Hyperlegible — dyslexia-friendly body alternate. */
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap");
+
+/* When the brand fonts arrive from Pangram Pangram and Klim, the
+   apps/web build step copies them into `/fonts/` and the following blocks
+   pick them up. They're declared here (and not in apps/web) because every
+   downstream surface — Storybook, mobile webview, desktop Tauri — needs
+   the same registration. Loading fails open: cascade goes to Tiempos /
+   Inter / JetBrains Mono. */
+
+@font-face {
+  font-family: "PP Editorial New";
+  src: local("PP Editorial New"), local("Editorial New");
+  font-weight: 200 800;
+  font-style: normal italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PP Neue Machina";
+  src: local("PP Neue Machina"), local("Neue Machina");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Söhne";
+  src: local("Söhne"), local("Soehne");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PP Fraktion Mono";
+  src: local("PP Fraktion Mono"), local("Fraktion Mono");
+  font-weight: 300 700;
+  font-display: swap;
+}

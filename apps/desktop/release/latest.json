@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "notes": "Initial release of Halftone desktop app.\n\n- System tray with Now Playing controls\n- Global media key support (no app focus required)\n- Picture-in-Picture visualizer window\n- Drag-folder library scanning\n- Native menus (File, Edit, View, Playback, Window, Help)\n- Auto-update via this manifest",
+  "pub_date": "2026-05-21T00:00:00Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "",
+      "url": "https://github.com/halftoneapp/halftone/releases/download/v0.1.0/Halftone_0.1.0_aarch64.dmg"
+    },
+    "darwin-x86_64": {
+      "signature": "",
+      "url": "https://github.com/halftoneapp/halftone/releases/download/v0.1.0/Halftone_0.1.0_x64.dmg"
+    },
+    "linux-x86_64": {
+      "signature": "",
+      "url": "https://github.com/halftoneapp/halftone/releases/download/v0.1.0/halftone_0.1.0_amd64.AppImage"
+    },
+    "windows-x86_64": {
+      "signature": "",
+      "url": "https://github.com/halftoneapp/halftone/releases/download/v0.1.0/Halftone_0.1.0_x64-setup.msi"
+    },
+    "windows-aarch64": {
+      "signature": "",
+      "url": "https://github.com/halftoneapp/halftone/releases/download/v0.1.0/Halftone_0.1.0_arm64-setup.msi"
+    }
+  }
+}

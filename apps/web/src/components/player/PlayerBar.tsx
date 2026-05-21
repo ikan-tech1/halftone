@@ -1,7 +1,7 @@
 import { useSwipe } from '@halftone/util';
 import { usePrefersReducedMotion } from '@halftone/util';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlarmClock as AlarmIcon, BarChart3, Gauge, Minimize2, Waves } from 'lucide-react';
+import { AlarmClock as AlarmIcon, BarChart3, Gauge, Minimize2, PictureInPicture2, Waves } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getNextAlarm } from '../../hooks/useAlarm';
 import { useAlarmStore } from '../../stores/alarmStore';
@@ -439,6 +439,30 @@ export function PlayerBar() {
             <Minimize2 size={14} aria-hidden="true" />
           </button>
         </Tooltip>
+        {/* PiP visualizer button — Tauri desktop only */}
+        {typeof window !== 'undefined' &&
+          Boolean(
+            (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ ||
+              (window as unknown as Record<string, unknown>).__TAURI__,
+          ) && (
+            <Tooltip content="Pop out visualizer">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const { invoke } = await import('@tauri-apps/api/core');
+                    await invoke('open_pip_window');
+                  } catch (err) {
+                    console.warn('[PlayerBar] Could not open PiP window:', err);
+                  }
+                }}
+                aria-label="Open Picture-in-Picture visualizer"
+                className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+              >
+                <PictureInPicture2 size={14} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
       </div>
       {fadeActive && (
         <div

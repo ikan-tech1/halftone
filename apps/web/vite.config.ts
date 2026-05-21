@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { resolve } from 'node:path'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -10,6 +11,12 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: {
+        // Main app entry
+        main: resolve(__dirname, 'index.html'),
+        // Picture-in-Picture visualizer window (Tauri only)
+        pip: resolve(__dirname, 'pip.html'),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {

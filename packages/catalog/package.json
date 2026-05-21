@@ -3,12 +3,24 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "exports": { ".": { "types": "./src/index.ts", "import": "./src/index.ts" } },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "biome check --reporter=github ./src",
-    "test": "echo 'No tests yet'",
+    "test": "vitest run",
     "build": "echo 'Stub package — no build needed'"
   },
-  "devDependencies": { "@biomejs/biome": "^1.9.4", "typescript": "~6.0.2" }
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.7"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
 }

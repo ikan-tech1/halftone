@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Allow network access for streaming and API calls -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+
+  <!-- Allow reading user-selected files (music library folder scanning) -->
+  <key>com.apple.security.files.user-selected.read-only</key>
+  <true/>
+
+  <!-- Allow writing to user-selected locations (settings export, etc.) -->
+  <key>com.apple.security.files.user-selected.read-write</key>
+  <true/>
+
+  <!-- Allow access to Music app data for integration (optional, Phase 2) -->
+  <!-- <key>com.apple.security.assets.music.read-write</key> -->
+  <!-- <true/> -->
+
+  <!-- App Sandbox (required for Mac App Store; use hardened runtime for notarization) -->
+  <key>com.apple.security.app-sandbox</key>
+  <false/>
+
+  <!-- Hardened runtime: required for notarization outside the Mac App Store -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+</dict>
+</plist>

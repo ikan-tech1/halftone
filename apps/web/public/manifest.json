@@ -1,13 +1,13 @@
 {
   "name": "Halftone",
   "short_name": "Halftone",
-  "description": "A premium music experience — streams, albums, and beyond.",
+  "description": "Music, structured around you. A premium player with AI DJ, lyrics, and real reactive visualizer.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#030305",
-  "theme_color": "#a855f7",
+  "background_color": "#F4EFE6",
+  "theme_color": "#FF4D2E",
   "icons": [
     {
       "src": "/favicon.svg",
@@ -18,27 +18,38 @@
   ],
   "categories": ["music", "entertainment"],
   "lang": "en-US",
+  "id": "fm.halftone.app",
   "shortcuts": [
     {
-      "name": "Play random station",
-      "short_name": "Random",
-      "description": "Surprise me with a station",
-      "url": "/?action=random",
+      "name": "Search",
+      "short_name": "Search",
+      "description": "Search your music library",
+      "url": "/search",
       "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
     },
     {
-      "name": "Discover",
-      "short_name": "Discover",
-      "description": "Browse genres and moods",
-      "url": "/?section=discover",
+      "name": "AI DJ",
+      "short_name": "DJ",
+      "description": "Chat with your AI DJ",
+      "url": "/dj",
       "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
     },
     {
       "name": "Library",
       "short_name": "Library",
-      "description": "Your favorites and history",
-      "url": "/?section=library",
+      "description": "Your albums, artists, and playlists",
+      "url": "/library",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Now Playing",
+      "short_name": "Now Playing",
+      "description": "Full visualizer and track controls",
+      "url": "/now-playing",
       "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
     }
-  ]
+  ],
+  "screenshots": [],
+  "related_applications": [],
+  "prefer_related_applications": false
 }

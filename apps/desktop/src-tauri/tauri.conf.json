@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Halftone",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "identifier": "fm.halftone.app",
   "build": {
     "beforeDevCommand": "pnpm --filter @halftone/web dev",
@@ -12,11 +12,12 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Halftone",
         "width": 1280,
         "height": 800,
-        "minWidth": 1200,
-        "minHeight": 800,
+        "minWidth": 1024,
+        "minHeight": 700,
         "resizable": true,
         "fullscreen": false,
         "decorations": true,
@@ -25,11 +26,14 @@
         "skipTaskbar": false,
         "center": true,
         "shadow": true,
-        "titleBarStyle": "Overlay"
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "acceptFirstMouse": true,
+        "tabbingIdentifier": "halftone"
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' ipc: https://ipc.localhost asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss:; script-src 'self' 'wasm-unsafe-eval'"
     },
     "trayIcon": {
       "iconPath": "icons/icon.png",
@@ -50,27 +54,51 @@
     ],
     "category": "Music",
     "shortDescription": "Music, structured around you",
-    "longDescription": "Halftone is a music app for people who treat listening as a hobby. Lossless audio, a reactive visualizer, synced lyrics, and a conversational AI DJ — all in one."
+    "longDescription": "Halftone is a music app for people who treat listening as a hobby. Lossless audio, a reactive visualizer, synced lyrics, and a conversational AI DJ — all in one.",
+    "macOS": {
+      "entitlements": "entitlements.plist",
+      "exceptionDomain": "",
+      "frameworks": [],
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": null,
+      "providerShortName": null
+    },
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "certificateThumbprint": null,
+      "timestampUrl": ""
+    },
+    "linux": {
+      "deb": {
+        "depends": []
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "createUpdaterArtifacts": true
   },
   "plugins": {
-    "globalShortcut": {
-      "shortcuts": [
-        {
-          "shortcut": "MediaPlayPause",
-          "label": "Play/Pause"
-        },
-        {
-          "shortcut": "MediaNextTrack",
-          "label": "Next track"
-        },
-        {
-          "shortcut": "MediaPreviousTrack",
-          "label": "Previous track"
-        }
-      ]
+    "updater": {
+      "pubkey": "HALFTONE_UPDATER_PUBKEY",
+      "endpoints": [
+        "https://halftone-releases.vercel.app/release/latest.json",
+        "https://raw.githubusercontent.com/halftoneapp/halftone/main/apps/desktop/release/latest.json"
+      ],
+      "dialog": true,
+      "windows": {
+        "installMode": "passive"
+      }
     },
+    "globalShortcut": {},
     "autostart": {
       "allow": ["enabled"]
-    }
+    },
+    "notification": {},
+    "dialog": {},
+    "fs": {
+      "scope": ["$APPDATA/*", "$HOME/*", "$DOCUMENT/*", "$DESKTOP/*", "$DOWNLOAD/*"]
+    },
+    "process": {}
   }
 }

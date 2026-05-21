@@ -34,6 +34,8 @@ import { useAchievements } from './hooks/useAchievements';
 import { useAlarm } from './hooks/useAlarm';
 import { useAmbientSounds } from './hooks/useAmbientSounds';
 import { useListenTracker } from './hooks/useListenTracker';
+import { usePipBridge } from './hooks/usePipBridge';
+import { useTrayNowPlaying } from './hooks/useTrayNowPlaying';
 import { usePlayerStore } from './stores/playerStore';
 import { useUIStore } from './stores/uiStore';
 
@@ -58,6 +60,8 @@ function App() {
   useAmbientSounds();
   useAlarm();
   useAchievements();
+  usePipBridge();
+  useTrayNowPlaying();
 
   const tickSleepTimer = usePlayerStore((s) => s.tickSleepTimer);
   const sleepTimerRemaining = usePlayerStore((s) => s.sleepTimerRemaining);
