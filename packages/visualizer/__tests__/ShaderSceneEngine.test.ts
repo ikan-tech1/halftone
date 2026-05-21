@@ -6,6 +6,12 @@
  * #5: webglcontextlost recovery — reinit of active scene
  * #6: Butterchurn NaN-preset try/catch (tested via BarsScene render error guard)
  * #7: Preset blend timing race — first preset always blendTime=0
+ *
+ * Failure modes #1–#3 and #8 are covered in packages/audio/__tests__/AudioGraph.test.ts:
+ * #1: AudioContext creation failure (getUserMedia / AudioContext constructor throws)
+ * #2: AnalyserNode FFT size mismatch (default fftSize vs consumer expectation)
+ * #3: AudioGraph.get() singleton — second call returns same instance
+ * #8: AudioGraph teardown — all nodes disconnected, context closed on destroy()
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
