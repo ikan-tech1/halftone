@@ -15,7 +15,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { Mic, Pause, Play, Search, Sparkles, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
 import { useCatalog } from '../hooks/useCatalog';
@@ -107,6 +107,13 @@ export default function SearchRoute() {
   const [activeSource, setActiveSource] = useState('all');
   const [tab, setTab] = useState<ResultTab>('literal');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // '/' shortcut — focus search from anywhere in the app.
+  useEffect(() => {
+    const handler = () => { inputRef.current?.focus(); };
+    window.addEventListener('halftone:focus-search', handler);
+    return () => window.removeEventListener('halftone:focus-search', handler);
+  }, []);
 
   // Catalog-based search — always available, no backend required.
   const catalog = useCatalog(query);

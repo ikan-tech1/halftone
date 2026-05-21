@@ -40,6 +40,7 @@ import { Sidebar } from '../components/sidebar/Sidebar';
 import { NowPlayingView } from '../components/views/NowPlayingView';
 import { useLibraryStore } from '../stores/libraryStore';
 import { useUIStore } from '../stores/uiStore';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 
 const SettingsPanel = lazy(() =>
   import('../components/settings/SettingsPanel').then((m) => ({ default: m.SettingsPanel })),
@@ -54,6 +55,9 @@ export default function RootLayout() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const [commandOpen, setCommandOpen] = useState(false);
   const initLibrary = useLibraryStore((s) => s.initLibrary);
+
+  // Mount global keyboard shortcuts (Space, /, Q, L, M, T, etc.)
+  useKeyboardShortcuts();
 
   // Hydrate library from IDB once on mount.
   useEffect(() => {

@@ -29,24 +29,31 @@
 
 import { type Page, expect, test } from '@playwright/test';
 
+// These tests involve several sequential IDB operations + page navigations.
+// The global config timeout (30s) is too tight — override to 90s per test.
+test.setTimeout(90_000);
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /**
  * Dismiss the onboarding flow if it's visible.
- * The FirstTimeDetector shows on first visit; skip it via the "Skip welcome" button.
+ * The FirstTimeDetector delays 400ms before showing — we wait up to 1.5s for
+ * the button to appear, then click it if found. Safe to call even if onboarding
+ * never shows.
  */
 async function dismissOnboarding(page: Page): Promise<void> {
   try {
     const skipBtn = page.getByRole('button', { name: /Skip welcome/i });
-    // Only click if visible — don't wait too long
-    const isVisible = await skipBtn.isVisible().catch(() => false);
-    if (isVisible) {
-      await skipBtn.click();
-      // Brief settle time
-      await page.waitForTimeout(300);
-    }
+    // Wait up to 1.5s for the button to become visible (accounts for the 400ms delay)
+    await skipBtn.waitFor({ state: 'visible', timeout: 1500 });
+    await skipBtn.click();
+    // Wait for the dialog to fully close
+    await page.getByRole('dialog', { name: /Welcome to Halftone/i }).waitFor({
+      state: 'hidden',
+      timeout: 3000,
+    });
   } catch {
-    // Onboarding not shown — continue
+    // Onboarding not shown or already dismissed — continue
   }
 }
 
