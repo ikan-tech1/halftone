@@ -36,35 +36,38 @@ test.setTimeout(90_000);
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /**
- * Dismiss the onboarding flow if it's visible.
- * The FirstTimeDetector delays 400ms before showing — we wait up to 1.5s for
- * the button to appear, then click it if found. Safe to call even if onboarding
- * never shows.
+ * Suppress the onboarding flow by writing the completion flag to localStorage
+ * before any navigation. This is the cleanest approach: the FirstTimeDetector
+ * reads this key on mount and never shows the dialog.
+ *
+ * Must be called before page.goto() on fresh browser contexts.
+ * Also safe to call mid-session — if onboarding is already shown, this flag
+ * prevents it from re-appearing on the next page load.
  */
-async function dismissOnboarding(page: Page): Promise<void> {
-  try {
-    const skipBtn = page.getByRole('button', { name: /Skip welcome/i });
-    // Wait up to 1.5s for the button to become visible (accounts for the 400ms delay)
-    await skipBtn.waitFor({ state: 'visible', timeout: 1500 });
-    await skipBtn.click();
-    // Wait for the dialog to fully close
-    await page.getByRole('dialog', { name: /Welcome to Halftone/i }).waitFor({
-      state: 'hidden',
-      timeout: 3000,
-    });
-  } catch {
-    // Onboarding not shown or already dismissed — continue
-  }
+async function suppressOnboarding(page: Page): Promise<void> {
+  // Navigate to the origin first (needed to access localStorage)
+  await page.goto('/', { waitUntil: 'load' });
+  await page.evaluate(() => {
+    // Mirror the key + version from OnboardingFlow.tsx
+    localStorage.setItem('halftone-onboarded', '4');
+  });
 }
 
-/** Navigate to /library, dismiss onboarding, wait for route to render. */
+/** @deprecated Use suppressOnboarding + gotoLibrary instead */
+async function dismissOnboarding(page: Page): Promise<void> {
+  // No-op — onboarding is now suppressed via localStorage before navigation
+}
+
+/** Navigate to /library and wait for route to render. */
 async function gotoLibrary(page: Page) {
+  // Suppress onboarding via localStorage so the dialog never shows
+  await suppressOnboarding(page);
   await page.goto('/library', { waitUntil: 'load' });
-  // Give React a moment to hydrate
-  await page.waitForTimeout(600);
-  await dismissOnboarding(page);
   // Wait for the header to be visible — confirms the route rendered
-  await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('h1').filter({ hasText: 'Your Library' }).waitFor({
+    state: 'visible',
+    timeout: 15000,
+  });
 }
 
 // ── Gate 3 — Create Playlist ──────────────────────────────────────────────────
@@ -110,8 +113,10 @@ test.describe('Gate 3 — Create Playlist', () => {
 
     // Navigate back to library and confirm it's in the list
     await page.goto('/library', { waitUntil: 'load' });
-    await dismissOnboarding(page);
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('h1').filter({ hasText: 'Your Library' }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    });
 
     // The playlists tab should show "Test"
     const playlistEntry = page
@@ -160,8 +165,10 @@ test.describe('Gate 4 — Like persistence', () => {
 
     // Reload so the store re-hydrates from IDB
     await page.reload({ waitUntil: 'load' });
-    await dismissOnboarding(page);
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('h1').filter({ hasText: 'Your Library' }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    });
 
     // Check all 3 track ids are now in likedIds (read from store)
     const likedIds = await page.evaluate(async () => {
@@ -223,8 +230,10 @@ test.describe('Gate 5 — History recording', () => {
 
     // Reload so recentlyPlayed gets the new entry
     await page.reload({ waitUntil: 'load' });
-    await dismissOnboarding(page);
-    await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('h1').filter({ hasText: 'Your Library' }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    });
 
     // Navigate to Recent tab
     const recentTab = page.getByRole('tab', { name: /Recent/i });
@@ -306,31 +315,43 @@ test.describe('Gate 6 — Drag-reorder', () => {
     // Wait for track rows to appear
     const firstRow = page.getByTestId(`track-row-${trackIds[0]}`);
     const lastRow = page.getByTestId(`track-row-${trackIds[2]}`);
-    await expect(firstRow).toBeVisible({ timeout: 8000 });
+    await expect(firstRow).toBeVisible({ timeout: 15000 });
     await expect(lastRow).toBeVisible({ timeout: 5000 });
 
-    // Get bounding boxes for drag
-    const firstBox = await firstRow.boundingBox();
+    // @dnd-kit uses PointerSensor — drag must start on an element that has
+    // the dnd listeners attached. The drag handle button inside the row
+    // has {...listeners} from useSortable, so we target it specifically.
+    // The handle is aria-label="Drag to reorder" (first button in each row).
+    const firstHandle = firstRow.getByRole('button', { name: /Drag to reorder/i });
+    const firstHandleBox = await firstHandle.boundingBox();
     const lastBox = await lastRow.boundingBox();
 
-    expect(firstBox).not.toBeNull();
+    expect(firstHandleBox).not.toBeNull();
     expect(lastBox).not.toBeNull();
 
-    if (firstBox && lastBox) {
-      // Drag the first track row to the position of the last track row
-      const startX = firstBox.x + firstBox.width / 2;
-      const startY = firstBox.y + firstBox.height / 2;
-      const endX = lastBox.x + lastBox.width / 2;
-      const endY = lastBox.y + lastBox.height * 0.8;
+    if (firstHandleBox && lastBox) {
+      // Hover first so CSS opacity transition shows the handle
+      await firstRow.hover();
+      await page.waitForTimeout(200);
 
+      const startX = firstHandleBox.x + firstHandleBox.width / 2;
+      const startY = firstHandleBox.y + firstHandleBox.height / 2;
+      const endX = lastBox.x + lastBox.width / 2;
+      const endY = lastBox.y + lastBox.height * 0.75; // below midpoint of last row
+
+      // Simulate a smooth pointer drag (not just mouse — pointer events needed for dnd-kit)
       await page.mouse.move(startX, startY);
       await page.mouse.down();
-      await page.waitForTimeout(100); // Brief pause for DnD to activate
-      await page.mouse.move(endX, endY, { steps: 20 });
+      // Slight initial pause to trigger drag activation threshold
+      await page.waitForTimeout(300);
+      // Move slowly in steps so dnd-kit can track
+      await page.mouse.move(startX, startY - 5, { steps: 3 }); // tiny initial move to arm drag
+      await page.mouse.move(endX, endY, { steps: 30 }); // drag to destination
+      await page.waitForTimeout(100);
       await page.mouse.up();
 
-      // Give the store time to update
-      await page.waitForTimeout(500);
+      // Give the store + IDB write time to flush
+      await page.waitForTimeout(800);
 
       // Verify the order changed in IDB
       const newOrder = await page.evaluate(async (pid: string) => {
