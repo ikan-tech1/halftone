@@ -177,6 +177,12 @@ export function useKeyboardShortcuts(): void {
           }
           break;
         }
+        case '/': {
+          event.preventDefault();
+          // Focus the search input — dispatch a custom event that search.tsx picks up.
+          window.dispatchEvent(new CustomEvent('halftone:focus-search'));
+          break;
+        }
         case '?': {
           event.preventDefault();
           ui.setShowHelp(!ui.showHelp);

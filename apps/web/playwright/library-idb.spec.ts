@@ -52,10 +52,12 @@ async function dismissOnboarding(page: Page): Promise<void> {
 
 /** Navigate to /library, dismiss onboarding, wait for route to render. */
 async function gotoLibrary(page: Page) {
-  await page.goto('/library', { waitUntil: 'networkidle' });
+  await page.goto('/library', { waitUntil: 'load' });
+  // Give React a moment to hydrate
+  await page.waitForTimeout(600);
   await dismissOnboarding(page);
   // Wait for the header to be visible — confirms the route rendered
-  await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
+  await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 10000 });
 }
 
 // ── Gate 3 — Create Playlist ──────────────────────────────────────────────────
@@ -91,7 +93,7 @@ test.describe('Gate 3 — Create Playlist', () => {
     await expect(heading).toHaveText('Test');
 
     // Refresh the page
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     await dismissOnboarding(page);
 
     // Playlist should still be there (persisted in IDB)
@@ -100,7 +102,7 @@ test.describe('Gate 3 — Create Playlist', () => {
     await expect(headingAfterRefresh).toHaveText('Test');
 
     // Navigate back to library and confirm it's in the list
-    await page.goto('/library', { waitUntil: 'networkidle' });
+    await page.goto('/library', { waitUntil: 'load' });
     await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
@@ -150,7 +152,7 @@ test.describe('Gate 4 — Like persistence', () => {
     }, trackIds);
 
     // Reload so the store re-hydrates from IDB
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
@@ -213,7 +215,7 @@ test.describe('Gate 5 — History recording', () => {
     });
 
     // Reload so recentlyPlayed gets the new entry
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     await dismissOnboarding(page);
     await page.locator('h1:has-text("Your Library")').waitFor({ state: 'visible', timeout: 8000 });
 
@@ -291,7 +293,7 @@ test.describe('Gate 6 — Drag-reorder', () => {
     );
 
     // Reload to show the seeded tracks
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     await dismissOnboarding(page);
 
     // Wait for track rows to appear

@@ -613,7 +613,7 @@ export default function SearchRoute() {
               >
                 {tab === 'semantic'
                   ? 'No semantic matches yet — try the literal tab.'
-                  : 'Nothing here under that name.'}
+                  : `Nothing found for "${query}".`}
               </p>
               <p
                 className="text-[var(--text-tertiary)] mt-2"
@@ -621,7 +621,7 @@ export default function SearchRoute() {
               >
                 {tab === 'semantic'
                   ? 'Describe the sound: "lo-fi piano, raining outside"'
-                  : 'Try a misspelling, a producer, or a year.'}
+                  : 'Try a different word, or ask the DJ.'}
               </p>
             </motion.div>
           )}
