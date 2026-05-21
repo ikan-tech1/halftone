@@ -18,7 +18,7 @@ import { Mic, Pause, Play, Search, Sparkles, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
-import { type SeedTrack, useCatalog } from '../hooks/useCatalog';
+import { useCatalog } from '../hooks/useCatalog';
 import { type CatalogTrack, usePlayerStore } from '../stores/playerStore';
 import { useUIStore } from '../stores/uiStore';
 import { cn } from '../utils/cn';
@@ -100,9 +100,9 @@ export default function SearchRoute() {
   const navigate = useNavigate();
   const pushToast = useUIStore((s) => s.pushToast);
   const playTrack = usePlayerStore((s) => s.playTrack);
-  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
+
   const [query, setQuery] = useState('');
   const [activeSource, setActiveSource] = useState('all');
   const [tab, setTab] = useState<ResultTab>('literal');
@@ -110,6 +110,12 @@ export default function SearchRoute() {
 
   // Catalog-based search — always available, no backend required.
   const catalog = useCatalog(query);
+
+  function handlePlayCatalogTrack(track: CatalogTrack, allTracks: CatalogTrack[]) {
+    const queue = allTracks.filter((t) => t.id !== track.id).slice(0, 50);
+    playTrack(track, { queue });
+    navigate('/now-playing');
+  }
 
   // The NL search hook handles debounce, intent classification, splitting
   // into literal vs semantic, and session caching.
@@ -361,7 +367,131 @@ export default function SearchRoute() {
           </section>
         )}
 
-        {/* Search results */}
+        {/* Catalog track results — real playback from Internet Archive */}
+        {query && (
+          <section aria-label="Catalog results" className="mb-8">
+            {catalog.loading && (
+              <div className="space-y-3 mt-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex items-center gap-3 py-3">
+                    <div
+                      className="ht-skeleton w-10 h-10 flex-shrink-0"
+                      style={{ height: '40px' }}
+                    />
+                    <div className="flex-1 space-y-2">
+                      <div className="ht-skeleton h-3 w-48" style={{ height: '12px' }} />
+                      <div className="ht-skeleton h-3 w-32" style={{ height: '12px' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!catalog.loading && catalog.tracks.length > 0 && (
+              <>
+                <p
+                  className="ht-mono text-[var(--text-tertiary)] mb-4 mt-2"
+                  style={{ fontSize: '11px' }}
+                >
+                  {Math.min(catalog.tracks.length, 40)} tracks · Internet Archive CC
+                </p>
+                <ul className="divide-y divide-[var(--border)]">
+                  {catalog.tracks.slice(0, 40).map((track, i) => {
+                    const isCurrentTrack = currentTrack?.id === track.id;
+                    return (
+                      <motion.li
+                        key={track.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          delay: Math.min(i * 0.02, 0.4),
+                          duration: 0.28,
+                          ease: [0.16, 1.04, 0.32, 1.02],
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handlePlayCatalogTrack(track, catalog.tracks)}
+                          className={cn(
+                            'w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors text-left -mx-2 px-2 group',
+                            isCurrentTrack && 'bg-[var(--bg-inset)]',
+                          )}
+                          aria-label={`Play ${track.title} by ${track.artist}`}
+                          data-track-id={track.id}
+                        >
+                          {/* Artwork thumbnail */}
+                          <div
+                            className="w-10 h-10 flex-shrink-0 relative overflow-hidden bg-[var(--bg-inset)]"
+                            aria-hidden="true"
+                          >
+                            <img
+                              src={track.artworkUrl}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.opacity = '0';
+                              }}
+                            />
+                            {/* Play indicator overlay */}
+                            <div
+                              className={cn(
+                                'absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity',
+                                isCurrentTrack
+                                  ? 'opacity-100'
+                                  : 'opacity-0 group-hover:opacity-100',
+                              )}
+                            >
+                              {isCurrentTrack && isPlaying ? (
+                                <Pause size={12} fill="white" className="text-white" />
+                              ) : (
+                                <Play size={12} fill="white" className="text-white ml-0.5" />
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p
+                              className={cn(
+                                'truncate font-medium',
+                                isCurrentTrack
+                                  ? 'text-[var(--risograph-orange)]'
+                                  : 'text-[var(--text-primary)]',
+                              )}
+                              style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                            >
+                              {track.title}
+                            </p>
+                            <p
+                              className="ht-mono text-[var(--text-tertiary)] mt-0.5 truncate"
+                              style={{ fontSize: '11px' }}
+                            >
+                              {track.artist}
+                              {track.album && track.album !== track.title
+                                ? ` · ${track.album}`
+                                : ''}
+                            </p>
+                          </div>
+                          <span
+                            className="ht-mono text-[var(--text-tertiary)] flex-shrink-0 hidden sm:block"
+                            style={{ fontSize: '10px', letterSpacing: '0.04em' }}
+                          >
+                            {track.genre}
+                          </span>
+                        </button>
+                      </motion.li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            {!catalog.loading && query && catalog.tracks.length === 0 && (
+              <p className="ht-mono text-[var(--text-tertiary)] mt-4" style={{ fontSize: '12px' }}>
+                No catalog matches for "{query}"
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* NL / server-side search results */}
         <AnimatePresence mode="wait">
           {nl.loading && (
             <motion.div
@@ -406,7 +536,6 @@ export default function SearchRoute() {
                       <button
                         type="button"
                         onClick={() => {
-                          togglePlay();
                           pushToast({
                             message: `Playing ${result.title}`,
                             description: result.artist,
@@ -471,7 +600,7 @@ export default function SearchRoute() {
             </motion.div>
           )}
 
-          {!nl.loading && query && activeResults.length === 0 && (
+          {!nl.loading && query && activeResults.length === 0 && catalog.tracks.length === 0 && (
             <motion.div
               key="empty"
               initial={{ opacity: 0, y: 8 }}
