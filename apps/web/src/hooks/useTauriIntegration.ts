@@ -86,7 +86,9 @@ export function useTauriIntegration(): void {
         );
 
         // ---- Playback menu events ----
-        unsubs.push(await mod.listen('playback:toggle', () => usePlayerStore.getState().togglePlay()));
+        unsubs.push(
+          await mod.listen('playback:toggle', () => usePlayerStore.getState().togglePlay()),
+        );
         unsubs.push(await mod.listen('playback:next', () => usePlayerStore.getState().next()));
         unsubs.push(await mod.listen('playback:previous', () => usePlayerStore.getState().prev()));
         unsubs.push(
