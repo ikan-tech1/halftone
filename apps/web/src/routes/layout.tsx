@@ -2,9 +2,11 @@
  * Root layout — wraps all routes.
  *
  * Structurally Halftone, not Spotify. We use the `<AppShell>` from
- * `@halftone/ui` (full-width TopBar + Nav column + Main + full-width
- * MiniPlayer) rather than the legacy sidebar-list-bottom-player triplet
- * (banned per DESIGN_MANIFESTO.md §10).
+ * `@halftone/ui` (full-width TopBar + Main + full-width MiniPlayer) with
+ * the magazine-cover MagazineTopNav as the chrome. The legacy left
+ * Sidebar (with stations + emoji icons) is no longer the primary surface
+ * — it is reached on demand via the Stations sheet from the top bar, per
+ * DESIGN_MANIFESTO §10.5.
  *
  * The persistent panels (Queue, Saved, History, Settings, Stats, etc.) sit
  * as overlays alongside the shell — they portal themselves via Framer
@@ -13,7 +15,6 @@
  */
 
 import { AppShell } from '@halftone/ui/layout';
-import { Menu } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { HistoryPanel } from '../components/library/HistoryPanel';
@@ -21,6 +22,7 @@ import { ListeningTimelinePanel } from '../components/library/ListeningTimelineP
 import { SavedSongsPanel } from '../components/library/SavedSongsPanel';
 import { BottomNav } from '../components/mobile/BottomNav';
 import { OfflineIndicator } from '../components/mobile/OfflineIndicator';
+import { MagazineTopNav } from '../components/nav/MagazineTopNav';
 import { FirstTimeDetector } from '../components/onboarding/FirstTimeDetector';
 import { AlarmClock } from '../components/player/AlarmClock';
 import { AmbientMixer } from '../components/player/AmbientMixer';
@@ -45,47 +47,6 @@ const SettingsPanel = lazy(() =>
 const StatsPanel = lazy(() =>
   import('../components/stats/StatsPanel').then((m) => ({ default: m.StatsPanel })),
 );
-
-/**
- * TopBar — a slim brand strip with the menu trigger for mobile and the
- * skip-to-content link. We deliberately keep this calm: a glyph, a name,
- * one affordance. Per Manifesto §9, the chrome stays quiet so content can
- * shout.
- */
-function TopBar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
-  return (
-    <div className="flex items-center gap-3 px-4 sm:px-6 h-[56px]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:inline-flex focus:items-center focus:px-3 focus:py-1.5 focus:bg-[var(--ht-ink)] focus:text-[var(--ht-paper)]"
-      >
-        Skip to main content
-      </a>
-      <button
-        type="button"
-        onClick={onOpenSidebar}
-        aria-label="Open navigation"
-        className="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 text-[var(--ht-text)]"
-      >
-        <Menu size={18} aria-hidden="true" />
-      </button>
-      <div className="flex items-baseline gap-2">
-        <span
-          className="font-machine font-semibold text-[var(--ht-text)] tracking-tight"
-          style={{ fontSize: 'var(--ht-size-body)' }}
-        >
-          HALFTONE
-        </span>
-        <span
-          className="font-mono uppercase tracking-[0.18em] text-[var(--ht-text-muted)] hidden sm:inline"
-          style={{ fontSize: 'var(--ht-size-micro)' }}
-        >
-          music, structured around you
-        </span>
-      </div>
-    </div>
-  );
-}
 
 export default function RootLayout() {
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
@@ -139,13 +100,17 @@ export default function RootLayout() {
   return (
     <AppShell
       className="ht-grain"
-      topBar={<TopBar onOpenSidebar={() => setSidebarOpen(true)} />}
-      nav={<Sidebar />}
+      topBar={<MagazineTopNav onOpenStations={() => setSidebarOpen(true)} />}
       miniPlayer={<PlayerBar />}
     >
-      <div id="main-content" className="flex flex-col min-h-[calc(100vh-56px-88px)]">
+      <div id="main-content" className="flex flex-col min-h-[calc(100vh-64px-88px)]">
         <Outlet />
       </div>
+
+      {/* Stations overlay — the legacy Sidebar still ships, but only as
+          an on-demand sheet, not as the primary nav surface. The Sidebar
+          owns its own open/close state via `useUIStore.sidebarOpen`. */}
+      <Sidebar />
 
       {/* Persistent panels and overlays — portaled by the components */}
       <QueuePanel />

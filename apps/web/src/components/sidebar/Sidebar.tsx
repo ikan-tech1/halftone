@@ -99,29 +99,33 @@ export function Sidebar() {
     threshold: 60,
   });
 
+  // Per DESIGN_MANIFESTO §10.5, the sidebar is no longer the primary nav
+  // surface — MagazineTopNav owns that role. The Sidebar lives only as an
+  // on-demand stations drawer that slides in from the left when the user
+  // clicks "Stations" in the top nav. It is hidden at all viewports until
+  // `sidebarOpen` is true.
+  if (!sidebarOpen) return null;
+
   return (
     <>
-      {sidebarOpen && (
-        <button
-          type="button"
-          aria-label="Close sidebar"
-          onClick={() => setSidebarOpen(false)}
-          className="lg:hidden fixed inset-0 z-30 bg-black/60"
-        />
-      )}
+      <button
+        type="button"
+        aria-label="Close stations"
+        onClick={() => setSidebarOpen(false)}
+        className="fixed inset-0 z-30"
+        style={{ background: 'rgba(11, 10, 7, 0.55)', border: 'none' }}
+      />
       <aside
         ref={asideRef}
         className={cn(
-          // On md+ the AppShell renders this column in its own grid track —
-          // we collapse the fixed positioning there. On mobile this stays as
-          // a left-drawer overlay.
-          'md:relative md:inset-auto md:translate-x-0 md:w-full md:max-w-none md:h-full',
           'fixed inset-y-0 left-0 z-40 w-[85vw] max-w-[420px] flex flex-col h-full safe-pad-top',
           'bg-[var(--ht-surface-sunk)] border-r border-[var(--ht-rule)]',
           'transition-transform duration-300 ease-[var(--ht-ease-poster)]',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
+          'translate-x-0',
         )}
-        aria-label="Sidebar"
+        aria-label="Stations"
+        role="dialog"
+        aria-modal="true"
       >
         <header className="px-5 pt-5 pb-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
