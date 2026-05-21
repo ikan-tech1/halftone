@@ -12,13 +12,25 @@
  * For now we load the font files from ./assets/fonts/ — drop the licensed
  * .otf / .ttf files into that directory and the app will pick them up.
  * System font fallbacks are used until licenses are purchased.
+ *
+ * The splash screen must be kept up by the app root (expo-router _layout.tsx)
+ * by calling SplashScreen.preventAutoHideAsync() and hiding once this returns true.
  */
+import { useEffect, useRef, useState } from 'react';
 import { useFonts as useExpoFonts } from 'expo-font';
 
+/** How long we wait before giving up on fonts and showing the app anyway. */
+const FONT_TIMEOUT_MS = 3000;
+
+/**
+ * Returns `true` once fonts are loaded (or after a 3-second fallback timeout).
+ *
+ * The caller is responsible for holding the splash screen until this returns
+ * true — call SplashScreen.preventAutoHideAsync() in the root layout and hide
+ * once fontsReady is truthy.
+ */
 export function useFonts(): boolean {
-  // We attempt to load licensed fonts; if not present, Expo Font will
-  // gracefully fall back and the hook still returns true after first render.
-  const [fontsLoaded] = useExpoFonts({
+  const [fontsLoaded, fontError] = useExpoFonts({
     EditorialNew: require('../../assets/fonts/PPEditorialNew-Regular.otf'),
     EditorialNewItalic: require('../../assets/fonts/PPEditorialNew-Italic.otf'),
     NeueMachina: require('../../assets/fonts/PPNeueMachina-Regular.otf'),
@@ -29,6 +41,27 @@ export function useFonts(): boolean {
     FraktionMono: require('../../assets/fonts/PPFraktionMono-Regular.otf'),
   });
 
-  // Return true so the app always renders — fonts degrade gracefully
-  return true;
+  // Fallback: if fonts haven't resolved within FONT_TIMEOUT_MS, unblock the app
+  // so a missing/corrupt font file doesn't brick the launch.
+  const [timedOut, setTimedOut] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    timerRef.current = setTimeout(() => setTimedOut(true), FONT_TIMEOUT_MS);
+    return () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const ready = fontsLoaded || Boolean(fontError) || timedOut;
+
+  // Clear the timeout early when fonts resolve before deadline.
+  useEffect(() => {
+    if (ready && timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, [ready]);
+
+  return ready;
 }
