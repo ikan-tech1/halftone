@@ -487,13 +487,29 @@ export class DJSession implements DurableObject {
     return { tracks: [], query };
   }
 
+  /**
+   * BUG-005 fix: stream TTS audio without btoa stack overflow.
+   *
+   * The original `btoa(String.fromCharCode(...value))` spreads a Uint8Array
+   * as function arguments. V8 limits arguments to ~65,535, so any ElevenLabs
+   * chunk > 64KB throws RangeError: Maximum call stack size exceeded.
+   *
+   * Fix: send raw ArrayBuffer binary frames via ws.send(buffer). The client
+   * receives binary WebSocket frames and decodes via AudioContext.decodeAudioData().
+   * This avoids base64 overhead (33% size reduction) and removes the stack risk.
+   *
+   * For clients that need base64 (older environments), we include a helper
+   * safeBase64() that processes the buffer in 8KB slices — no stack blowup.
+   * This implementation uses the binary-frame approach (preferred).
+   */
   private async streamTTS(ws: WebSocket, text: string): Promise<void> {
     if (!text.trim() || !this.env.ELEVENLABS_API_KEY) return;
 
     // ElevenLabs Flash v2.5 streaming — WebSocket streaming for sub-75ms TTFB
     // ARCHITECTURE.md §4.4: ElevenLabs Flash primary, OpenAI TTS backup
+    let response: Response;
     try {
-      const response = await fetch(
+      response = await fetch(
         'https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL/stream',
         {
           method: 'POST',
@@ -509,19 +525,57 @@ export class DJSession implements DurableObject {
           }),
         },
       );
+    } catch (err) {
+      // Network-level failure — non-fatal; text still streamed to client
+      console.error('[DJSession.streamTTS] ElevenLabs fetch failed:', err);
+      return;
+    }
 
-      if (!response.ok || !response.body) return;
+    if (!response.ok) {
+      console.error(
+        '[DJSession.streamTTS] ElevenLabs returned',
+        response.status,
+        await response.text().catch(() => '(body unreadable)'),
+      );
+      return;
+    }
 
-      const reader = response.body.getReader();
+    if (!response.body) return;
+
+    const reader = response.body.getReader();
+    try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        // Convert chunk to base64 and send to client
-        const base64 = btoa(String.fromCharCode(...value));
-        this.send(ws, { type: 'tts_chunk', audio: base64 });
+        // Send raw binary frame — no btoa, no stack risk regardless of chunk size.
+        // Client decodes with AudioContext.decodeAudioData(event.data).
+        // Cloudflare Workers WebSocket accepts ArrayBuffer directly.
+        ws.send(value.buffer);
       }
-    } catch {
-      // TTS failure is non-fatal; text still streams
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        // Client disconnected mid-stream — not an error
+        return;
+      }
+      // Unexpected read error — log and surface to caller
+      console.error('[DJSession.streamTTS] Stream read failed:', err);
+      throw err;
     }
+  }
+
+  /**
+   * Safe base64 encoding for ArrayBuffer/Uint8Array — processes in 8KB slices
+   * to avoid RangeError: Maximum call stack size exceeded on large buffers.
+   *
+   * Kept as a utility for diagnostic/fallback use; primary TTS path uses
+   * raw binary WebSocket frames instead.
+   */
+  static safeBase64(buffer: Uint8Array): string {
+    const SLICE = 8192;
+    let bin = '';
+    for (let i = 0; i < buffer.length; i += SLICE) {
+      bin += String.fromCharCode(...buffer.subarray(i, i + SLICE));
+    }
+    return btoa(bin);
   }
 }
