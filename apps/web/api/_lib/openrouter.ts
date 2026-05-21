@@ -374,7 +374,7 @@ export function corsResponse(body: string, init: ResponseInit = {}): Response {
   return new Response(body, { ...init, headers });
 }
 
-export function jsonResponse(data: unknown, status = 200): Response {
+export function jsonResponse<T = unknown>(data: T, status = 200): Response {
   return corsResponse(JSON.stringify(data), {
     status,
     headers: { 'Content-Type': 'application/json' },

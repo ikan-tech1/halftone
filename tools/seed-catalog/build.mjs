@@ -292,8 +292,57 @@ async function main() {
 
   console.log(`\n[build-catalog] ${allEntries.length} entries collected`);
 
-  // Write output
-  const json = JSON.stringify(allEntries, null, 2);
+  // --- Normalize to CatalogTrack format (remove legacy fields) ---
+  const tracks = allEntries.map((t) => ({
+    id: t.id,
+    iaIdentifier: t.iaItem ?? t.id.replace(/^ia-/, '').replace(/-[0-9a-f]+$/, ''),
+    title: t.title,
+    artist: t.artist,
+    album: t.album,
+    genre: t.genre,
+    durationMs: t.durationMs,
+    streamUrl: t.streamUrl,
+    artworkUrl: t.artworkUrl,
+    year: t.year ?? null,
+    description: undefined,
+    license: 'cc',
+  }));
+
+  // --- Build shelves ---
+  const GENRE_TO_SHELF = {
+    ambient: 'Late-Night Instrumentals',
+    electronic: 'Electronic Soundscapes',
+    jazz: 'Magazine-Cover Jazz',
+    folk: 'Folk Forward',
+    classical: 'Post-Rock Cathedrals',
+    rock: 'Electric Underground',
+  };
+
+  const shelves = {};
+  for (const t of tracks) {
+    const shelfName = GENRE_TO_SHELF[t.genre] ?? "Today's Halftone";
+    if (!shelves[shelfName]) shelves[shelfName] = [];
+    shelves[shelfName].push(t.id);
+  }
+
+  // "Today's Halftone" — pick up to 2 from each shelf
+  const todayIds = [];
+  for (const ids of Object.values(shelves)) {
+    if (todayIds.length >= 12) break;
+    const picks = ids.slice(0, 2).filter((id) => !todayIds.includes(id));
+    todayIds.push(...picks);
+  }
+  shelves["Today's Halftone"] = todayIds.slice(0, 12);
+
+  const catalogFile = {
+    version: 2,
+    fetchedAt: new Date().toISOString(),
+    totalTracks: tracks.length,
+    shelves,
+    tracks,
+  };
+
+  const json = JSON.stringify(catalogFile, null, 2);
   await fs.writeFile(OUT, json, 'utf8');
 
   const bytes = Buffer.byteLength(json, 'utf8');
@@ -302,6 +351,10 @@ async function main() {
   console.log('\nGenre breakdown:');
   for (const [g, n] of Object.entries(genreCounts).sort((a, b) => b[1] - a[1])) {
     console.log(`  ${g}: ${n}`);
+  }
+  console.log('\nShelves:');
+  for (const [name, ids] of Object.entries(shelves)) {
+    console.log(`  "${name}": ${ids.length} tracks`);
   }
 }
 

@@ -2,6 +2,7 @@ import { usePrefersReducedMotion } from '@halftone/util';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useUIStore } from '../../stores/uiStore';
 import { cn } from '../../utils/cn';
@@ -21,12 +22,14 @@ function clampPosition(x: number, y: number): { x: number; y: number } {
 }
 
 export function MiniPlayer() {
+  const navigate = useNavigate();
   const miniMode = useUIStore((s) => s.miniMode);
   const setMiniMode = useUIStore((s) => s.setMiniMode);
   const miniPosition = useUIStore((s) => s.miniPosition);
   const setMiniPosition = useUIStore((s) => s.setMiniPosition);
 
   const station = usePlayerStore((s) => s.currentStation);
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
@@ -34,6 +37,9 @@ export function MiniPlayer() {
   const toggleMute = usePlayerStore((s) => s.toggleMute);
   const volume = usePlayerStore((s) => s.volume);
   const setVolume = usePlayerStore((s) => s.setVolume);
+
+  // True if anything is loaded in the player
+  const hasContent = !!(station || currentTrack);
 
   const dragOriginRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(
     null,
@@ -117,7 +123,34 @@ export function MiniPlayer() {
           role="region"
           aria-label="Mini player"
         >
-          {station ? (
+          {currentTrack ? (
+            <>
+              {currentTrack.artworkUrl ? (
+                <img
+                  src={currentTrack.artworkUrl}
+                  alt={currentTrack.title}
+                  className="w-10 h-10 object-cover rounded shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <div
+                  className="relative w-10 h-10 rounded flex items-center justify-center text-xl shrink-0"
+                  style={{ background: 'var(--bg-inset)' }}
+                  aria-hidden="true"
+                >
+                  ♪
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="font-display text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {currentTrack.title}
+                </p>
+                <p className="text-[10px] text-[var(--text-secondary)] truncate">
+                  {isBuffering ? 'Buffering…' : currentTrack.artist}
+                </p>
+              </div>
+            </>
+          ) : station ? (
             <>
               <div
                 className="relative w-10 h-10 rounded-[10px] flex items-center justify-center text-xl shrink-0"
@@ -140,7 +173,7 @@ export function MiniPlayer() {
             </>
           ) : (
             <div className="flex-1 text-[11px] text-[var(--text-tertiary)] font-mono uppercase tracking-wider px-2">
-              Ready · pick a station
+              Ready · pick a track
             </div>
           )}
           <div className="flex items-center gap-0.5" data-no-drag>
@@ -148,7 +181,7 @@ export function MiniPlayer() {
               <button
                 type="button"
                 onClick={togglePlay}
-                disabled={!station}
+                disabled={!hasContent}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors disabled:opacity-40"
               >
@@ -191,7 +224,10 @@ export function MiniPlayer() {
             <Tooltip content="Expand player">
               <button
                 type="button"
-                onClick={() => setMiniMode(false)}
+                onClick={() => {
+                  setMiniMode(false);
+                  navigate('/now-playing');
+                }}
                 aria-label="Expand player"
                 className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
               >
