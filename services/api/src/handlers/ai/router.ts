@@ -44,6 +44,12 @@ export type AIEnv = {
   OPENROUTER_API_KEY: string;
   OPENROUTER_BASE_URL: string;
   OPENROUTER_MODEL_OWL_ALPHA: string;
+  /**
+   * KV namespace for persisted cost/circuit-breaker state (H-4 fix).
+   * Optional: if not bound (e.g., unit tests), the circuit-breaker falls back
+   * to in-memory state for that isolate.
+   */
+  KV?: KVNamespace;
 };
 
 // ---------------------------------------------------------------------------
@@ -73,25 +79,75 @@ export interface RouteSpec {
 }
 
 // ---------------------------------------------------------------------------
-// Cost circuit-breaker state (per-isolate, resets on cold start)
+// Cost circuit-breaker — KV-backed (H-4 fix)
+//
+// Original design used module-level `let _dailyTokensEstimate = 0`.
+// In Cloudflare Workers, each isolate has its own module scope — state never
+// accumulates across isolates, so the circuit-breaker never fired under load.
+//
+// Fix: persist the daily token counter to KV with a UTC-date key and 36h TTL.
+// Each request lifecycle:
+//   1. Read the KV counter once at function entry (cached in request-local var).
+//   2. After the Claude call, write-back via waitUntil() (non-blocking).
+//
+// Circuit opens when the KV counter exceeds CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS.
+// The $150/day panic threshold maps to ~50M tokens at Sonnet pricing.
 // ---------------------------------------------------------------------------
 
 type CircuitState = 'closed' | 'open';
 
-let _dailyTokensEstimate = 0;
-let _circuitState: CircuitState = 'closed';
-const CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS = 10_000_000; // rough proxy; real cost cron handles $
+/** Rough token proxy for circuit-breaker (~50M tokens ≈ $150/day at Sonnet) */
+const CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS = 50_000_000;
 
-export function recordTokenUsage(usage: Anthropic.Usage) {
-  _dailyTokensEstimate += usage.input_tokens + (usage.output_tokens ?? 0);
-  if (_dailyTokensEstimate > CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS) {
-    _circuitState = 'open';
-  }
+/** KV key for today's token counter. TTL: 36h (survives midnight UTC roll). */
+function dailyTokenKey(): string {
+  return `cost:tokens:${new Date().toISOString().slice(0, 10)}`;
 }
 
-function effectiveTier(requested: ModelTier): ModelTier {
-  // Circuit-breaker: downgrade Sonnet → Haiku when spend exceeds 110% baseline
-  if (_circuitState === 'open' && requested === 'planning') {
+/**
+ * Read today's accumulated token count from KV.
+ * Returns 0 on miss (first request of the day) or if KV is not bound.
+ */
+export async function readDailyTokens(env: AIEnv): Promise<number> {
+  if (!env.KV) return 0;
+  const raw = await env.KV.get(dailyTokenKey(), { type: 'text' });
+  return raw ? Number(raw) : 0;
+}
+
+/**
+ * Write-back the updated token count to KV (call via waitUntil).
+ * Key TTL: 36 hours — avoids losing the count on midnight isolate resets.
+ */
+export async function writeDailyTokens(env: AIEnv, totalTokens: number): Promise<void> {
+  if (!env.KV) return;
+  await env.KV.put(dailyTokenKey(), String(totalTokens), {
+    expirationTtl: 60 * 60 * 36,
+  });
+}
+
+/**
+ * Compute circuit state from a token count.
+ * Exported so cost-monitor.ts can call it to check the live circuit state.
+ */
+export function computeCircuitState(totalTokens: number): CircuitState {
+  return totalTokens > CIRCUIT_DOWNGRADE_THRESHOLD_TOKENS ? 'open' : 'closed';
+}
+
+/**
+ * Legacy recordTokenUsage — kept for backward compatibility with callers
+ * that don't have access to a waitUntil context (e.g., streaming generator).
+ * KV write-back is handled by callClaude / streamClaude using executionCtx.
+ *
+ * @deprecated Use writeDailyTokens(env, count) via waitUntil instead.
+ */
+export function recordTokenUsage(_usage: Anthropic.Usage): void {
+  // No-op: KV write-back is now handled in callClaude/streamClaude
+  // This stub remains to avoid breaking any external callers.
+}
+
+function effectiveTier(requested: ModelTier, circuitState: CircuitState): ModelTier {
+  // Circuit-breaker: downgrade Sonnet → Haiku when spend exceeds daily threshold
+  if (circuitState === 'open' && requested === 'planning') {
     return 'reactive';
   }
   return requested;
@@ -140,8 +196,13 @@ function buildMessages(spec: RouteSpec): {
 export async function callClaude(
   env: AIEnv,
   spec: RouteSpec,
+  ctx?: ExecutionContext,
 ): Promise<{ text: string; usage: Anthropic.Usage }> {
-  const tier = effectiveTier(spec.tier);
+  // Read KV-backed token count to determine circuit state for this request
+  const currentTokens = await readDailyTokens(env);
+  const circuitState = computeCircuitState(currentTokens);
+
+  const tier = effectiveTier(spec.tier, circuitState);
   const model = TIER_MODEL[tier];
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -162,7 +223,16 @@ export async function callClaude(
 
   const response = await client.messages.create(params);
 
-  recordTokenUsage(response.usage);
+  // Write-back the updated token count to KV (non-blocking via waitUntil)
+  const newTotal =
+    currentTokens + response.usage.input_tokens + (response.usage.output_tokens ?? 0);
+  const writeBack = writeDailyTokens(env, newTotal);
+  if (ctx) {
+    ctx.waitUntil(writeBack);
+  } else {
+    // No ExecutionContext available (e.g., Durable Object context) — fire and forget
+    writeBack.catch((err) => console.error('[callClaude] KV write-back failed:', err));
+  }
 
   const text = response.content
     .filter((b): b is Anthropic.TextBlock => b.type === 'text')
@@ -179,12 +249,17 @@ export async function callClaude(
 export async function* streamClaude(
   env: AIEnv,
   spec: RouteSpec,
+  ctx?: ExecutionContext,
 ): AsyncGenerator<
   | { type: 'text'; delta: string }
   | { type: 'usage'; usage: Anthropic.Usage }
   | { type: 'tool_use'; block: Anthropic.ToolUseBlock }
 > {
-  const tier = effectiveTier(spec.tier);
+  // Read KV-backed token count to determine circuit state for this request
+  const currentTokens = await readDailyTokens(env);
+  const circuitState = computeCircuitState(currentTokens);
+
+  const tier = effectiveTier(spec.tier, circuitState);
   const model = TIER_MODEL[tier];
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -235,7 +310,17 @@ export async function* streamClaude(
   }
 
   const finalMessage = await stream.finalMessage();
-  recordTokenUsage(finalMessage.usage);
+
+  // Write-back updated token count to KV (non-blocking)
+  const newTotal =
+    currentTokens + finalMessage.usage.input_tokens + (finalMessage.usage.output_tokens ?? 0);
+  const writeBack = writeDailyTokens(env, newTotal);
+  if (ctx) {
+    ctx.waitUntil(writeBack);
+  } else {
+    writeBack.catch((err) => console.error('[streamClaude] KV write-back failed:', err));
+  }
+
   yield { type: 'usage', usage: finalMessage.usage };
 }
 
