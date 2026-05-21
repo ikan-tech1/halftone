@@ -14,9 +14,13 @@
  */
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Mic, Search, Sparkles, X } from 'lucide-react';
+import { Mic, Pause, Play, Search, Sparkles, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
+import { type SeedTrack, useCatalog } from '../hooks/useCatalog';
+import { type CatalogTrack, usePlayerStore } from '../stores/playerStore';
+import { useUIStore } from '../stores/uiStore';
 import { cn } from '../utils/cn';
 import { type NLSearchResult, useNLSearch } from '../utils/use-nl-search';
 
@@ -93,10 +97,19 @@ const MOCK_SEMANTIC_RESULTS: NLSearchResult[] = [
 type ResultTab = 'literal' | 'semantic';
 
 export default function SearchRoute() {
+  const navigate = useNavigate();
+  const pushToast = useUIStore((s) => s.pushToast);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
   const [query, setQuery] = useState('');
   const [activeSource, setActiveSource] = useState('all');
   const [tab, setTab] = useState<ResultTab>('literal');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Catalog-based search — always available, no backend required.
+  const catalog = useCatalog(query);
 
   // The NL search hook handles debounce, intent classification, splitting
   // into literal vs semantic, and session caching.
@@ -169,6 +182,13 @@ export default function SearchRoute() {
           )}
           <button
             type="button"
+            onClick={() => {
+              pushToast({
+                message: 'Voice search coming soon',
+                description: 'Hum-to-search will be available in the next release.',
+                tone: 'info',
+              });
+            }}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--risograph-orange)] transition-colors p-1"
             aria-label="Hum to search"
           >
@@ -385,6 +405,15 @@ export default function SearchRoute() {
                     <div className="w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors text-left group -mx-2 px-2">
                       <button
                         type="button"
+                        onClick={() => {
+                          togglePlay();
+                          pushToast({
+                            message: `Playing ${result.title}`,
+                            description: result.artist,
+                            tone: 'info',
+                          });
+                          navigate('/now-playing');
+                        }}
                         className="flex items-center gap-3 flex-1 min-w-0 text-left"
                         aria-label={`Play ${result.title} by ${result.artist}`}
                       >

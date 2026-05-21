@@ -3,7 +3,25 @@
   "outputDirectory": "apps/web/dist",
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
+  "functions": {
+    "apps/web/api/**/*.ts": {
+      "runtime": "edge"
+    }
+  },
   "rewrites": [
+    { "source": "/api/dj/chat", "destination": "/apps/web/api/dj/chat.ts" },
+    { "source": "/api/playlist/title", "destination": "/apps/web/api/playlist/title.ts" },
+    { "source": "/api/playlist/cover", "destination": "/apps/web/api/playlist/cover.ts" },
+    { "source": "/api/explain", "destination": "/apps/web/api/explain.ts" },
+    { "source": "/api/search", "destination": "/apps/web/api/search.ts" },
+    { "source": "/api/adventure", "destination": "/apps/web/api/adventure.ts" },
+    { "source": "/api/lyrics", "destination": "/apps/web/api/lyrics.ts" },
+    { "source": "/api/lyrics/:trackId/qa", "destination": "/apps/web/api/lyrics/[trackId]/qa.ts" },
+    { "source": "/api/recommendations", "destination": "/apps/web/api/recommendations.ts" },
+    { "source": "/api/cards", "destination": "/apps/web/api/cards.ts" },
+    { "source": "/api/concerts", "destination": "/apps/web/api/concerts.ts" },
+    { "source": "/api/agents/cratedigger", "destination": "/apps/web/api/agents/cratedigger.ts" },
+    { "source": "/api/agents/release-radar", "destination": "/apps/web/api/agents/release-radar.ts" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

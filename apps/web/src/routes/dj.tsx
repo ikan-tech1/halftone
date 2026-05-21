@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
 import { isBrowserTTSSupported, selectDJVoice, speakDJ, stopDJSpeech } from '../utils/dj-tts';
+import { explainApiBase } from '../utils/explain-api-base';
 
 /**
  * AppliedToolCall — UI-visible record of a queue mutation the DJ fired.
@@ -320,6 +321,16 @@ function TypingIndicator() {
   );
 }
 
+/**
+ * Minimal OpenRouter-compatible message shape for DJ conversation history.
+ * Kept client-side in memory for the session duration and sent with each request
+ * so the server can maintain conversation continuity.
+ */
+interface HistoryMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export default function DJRoute() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Message[]>(SEED_MESSAGES);
@@ -332,8 +343,15 @@ export default function DJRoute() {
    * (full persistence lives in /settings/dj).
    */
   const [djVoiceOn, setDjVoiceOn] = useState<boolean>(() => isBrowserTTSSupported());
+  /**
+   * Conversation history for SSE streaming continuity.
+   * Sent to /api/dj/chat with each utterance so the server can maintain context.
+   * Stored in session memory only — no persistence.
+   */
+  const [conversationHistory, setConversationHistory] = useState<HistoryMessage[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Preload voice list on mount so the first utterance picks a warm voice
   useEffect(() => {
@@ -424,9 +442,14 @@ export default function DJRoute() {
     );
   };
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const trimmed = input.trim();
-    if (!trimmed) return;
+    if (!trimmed || isTyping) return;
+
+    // Cancel any in-flight request
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     const userMsg: Message = {
       id: `user-${Date.now()}`,
@@ -439,59 +462,157 @@ export default function DJRoute() {
     setInput('');
     setIsTyping(true);
 
+    // Optimistic tool inference for the "Applied to queue" footer
     const applied = inferAppliedTool(trimmed);
 
-    setTimeout(() => {
-      setIsTyping(false);
-      const djResponse: Message = {
-        id: `dj-${Date.now()}`,
-        role: 'dj',
-        text: applied
-          ? applied.name === 'take_me_somewhere'
-            ? 'Charted you a path — ten stops, gradual key shifts, ends where you asked. Hit play and ride it.'
-            : applied.name === 'add_to_queue'
-              ? "Queued. They'll come up in order; the third one's the keeper."
-              : "Pulled the queue around your steering — here's how it flows now."
-          : "Good call. Here's a stretch that should feel like golden-hour light through a dusty window.",
-        timestamp: new Date(),
-        tracks: [
-          { id: 'r1', title: 'Lua', artist: 'Bright Eyes', duration: '3:48', accent: '#E2A93B' },
-          {
-            id: 'r2',
-            title: 'First Day of My Life',
-            artist: 'Bright Eyes',
-            duration: '3:27',
-            accent: '#C8FF00',
+    // Create a placeholder DJ message that will be filled by streaming
+    const djMsgId = `dj-${Date.now()}`;
+    const djPlaceholder: Message = {
+      id: djMsgId,
+      role: 'dj',
+      text: '',
+      timestamp: new Date(),
+      applied: applied ?? undefined,
+    };
+    setMessages((prev) => [...prev, djPlaceholder]);
+
+    // Build new history for this request
+    const newHistory: HistoryMessage[] = [
+      ...conversationHistory,
+      { role: 'user', content: trimmed },
+    ];
+
+    try {
+      const base = explainApiBase();
+      const resp = await fetch(`${base}/dj/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify({
+          utterance: trimmed,
+          context: {
+            history: newHistory.slice(-20), // send last 20 turns max
           },
-          {
-            id: 'r3',
-            title: 'Lua (Live)',
-            artist: 'Bright Eyes',
-            duration: '4:02',
-            accent: '#FF4D2E',
-          },
-        ],
-        chips: applied
-          ? ['Sounds good', 'Different angle', 'Take me somewhere new', 'Why these?']
-          : [
-              'Perfect, queue these',
-              'Too slow, pick up the pace',
-              'More 2000s indie',
-              'Surprise me',
-            ],
-        applied: applied ?? undefined,
-      };
-      setMessages((prev) => [...prev, djResponse]);
-      if (djVoiceOn) {
-        speakDJ(djResponse.text);
+        }),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok || !resp.body) {
+        throw new Error(`HTTP ${resp.status}`);
       }
-    }, 1800);
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullResponse = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // Parse SSE lines
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine || !trimmedLine.startsWith('data: ')) continue;
+
+          let event: {
+            type: string;
+            delta?: string;
+            name?: string;
+            result?: unknown;
+            message?: string;
+          };
+          try {
+            event = JSON.parse(trimmedLine.slice(6)) as typeof event;
+          } catch {
+            continue;
+          }
+
+          if (event.type === 'text_delta' && event.delta) {
+            fullResponse += event.delta;
+            const currentText = fullResponse;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === djMsgId ? { ...m, text: currentText } : m)),
+            );
+          } else if (event.type === 'done') {
+            break;
+          } else if (event.type === 'error') {
+            throw new Error(event.message ?? 'Streaming error');
+          }
+        }
+      }
+
+      // Add chips based on what was said
+      const finalChips = applied
+        ? ['Sounds good', 'Different angle', 'Take me somewhere new', 'Why these?']
+        : ['Perfect, queue these', 'Too slow, pick up the pace', 'More 2000s indie', 'Surprise me'];
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === djMsgId
+            ? {
+                ...m,
+                text: fullResponse || 'Playing something for the late night.',
+                chips: finalChips,
+              }
+            : m,
+        ),
+      );
+
+      if (djVoiceOn && fullResponse) {
+        speakDJ(fullResponse);
+      }
+
+      // Update conversation history with the new exchange
+      setConversationHistory([...newHistory, { role: 'assistant', content: fullResponse }]);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        // Cancelled — clean up the placeholder
+        setMessages((prev) => prev.filter((m) => m.id !== djMsgId));
+        return;
+      }
+
+      // Fallback: show a static response so the UI never breaks
+      const fallbackText = applied
+        ? applied.name === 'take_me_somewhere'
+          ? 'Charted you a path — ten stops, gradual key shifts, ends where you asked. Hit play and ride it.'
+          : applied.name === 'add_to_queue'
+            ? "Queued. They'll come up in order; the third one's the keeper."
+            : "Pulled the queue around your steering — here's how it flows now."
+        : "Good call. Here's a stretch that should feel like golden-hour light through a dusty window.";
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === djMsgId
+            ? {
+                ...m,
+                text: fallbackText,
+                chips: applied
+                  ? ['Sounds good', 'Different angle']
+                  : ['Perfect, queue these', 'Surprise me'],
+              }
+            : m,
+        ),
+      );
+      if (djVoiceOn) speakDJ(fallbackText);
+    } finally {
+      setIsTyping(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      void handleSend();
     }
   };
 
@@ -663,8 +784,8 @@ export default function DJRoute() {
           </div>
           <button
             type="button"
-            onClick={handleSend}
-            disabled={!input.trim()}
+            onClick={() => void handleSend()}
+            disabled={!input.trim() || isTyping}
             className="w-9 h-9 flex items-center justify-center flex-shrink-0 transition-opacity disabled:opacity-30"
             style={{ background: 'var(--ink)' }}
             aria-label="Send message"
