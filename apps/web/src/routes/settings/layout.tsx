@@ -147,10 +147,7 @@ export default function SettingsLayout() {
 
         {/* Content — single column on mobile so cards render below the
             tab strip rather than getting pushed off-screen by it. */}
-        <div
-          className="flex-1 min-w-0 overflow-y-auto"
-          data-testid="settings-content"
-        >
+        <div className="flex-1 min-w-0 overflow-y-auto" data-testid="settings-content">
           <Outlet />
         </div>
       </div>

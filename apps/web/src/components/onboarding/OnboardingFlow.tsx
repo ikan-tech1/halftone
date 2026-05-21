@@ -26,8 +26,8 @@ import { usePrefersReducedMotion } from '@halftone/util';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Tooltip } from '../shared/Tooltip';
 import { DotMark } from '../nav/MagazineTopNav';
+import { Tooltip } from '../shared/Tooltip';
 
 const ONBOARDING_KEY = 'halftone-onboarded';
 const ONBOARDING_VERSION = '4';
@@ -171,8 +171,7 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
     onClose();
   };
 
-  const nextLabel =
-    step === 'hero' ? 'Begin' : step === 'source' ? 'Continue' : 'Listen';
+  const nextLabel = step === 'hero' ? 'Begin' : step === 'source' ? 'Continue' : 'Listen';
 
   return (
     <AnimatePresence>
@@ -237,18 +236,10 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
             <AnimatePresence mode="wait">
               {step === 'hero' && <HeroStep key="hero" />}
               {step === 'source' && (
-                <SourceStep
-                  key="source"
-                  selected={selectedSource}
-                  onSelect={setSelectedSource}
-                />
+                <SourceStep key="source" selected={selectedSource} onSelect={setSelectedSource} />
               )}
               {step === 'season' && (
-                <SeasonStep
-                  key="season"
-                  selected={selectedSeason}
-                  onSelect={setSelectedSeason}
-                />
+                <SeasonStep key="season" selected={selectedSeason} onSelect={setSelectedSeason} />
               )}
             </AnimatePresence>
           </main>
@@ -347,8 +338,8 @@ function HeroStep() {
             lineHeight: 1.55,
           }}
         >
-          Halftone reads like a magazine and sounds like the record store at
-          the corner. Connect a source. Pick a paper. Listen.
+          Halftone reads like a magazine and sounds like the record store at the corner. Connect a
+          source. Pick a paper. Listen.
         </p>
       </div>
 
@@ -359,23 +350,18 @@ function HeroStep() {
         {/* Riso-style two-color tile that doubles as the curator hero —
             no rendered cover art is necessary; the editorial composition
             is the content. */}
-        <div
-          className="absolute inset-0"
-          style={{ background: 'var(--ht-accent)' }}
-        />
+        <div className="absolute inset-0" style={{ background: 'var(--ht-accent)' }} />
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage:
-              'radial-gradient(circle, rgba(11,10,7,0.18) 1.5px, transparent 1.5px)',
+            backgroundImage: 'radial-gradient(circle, rgba(11,10,7,0.18) 1.5px, transparent 1.5px)',
             backgroundSize: '14px 14px',
           }}
         />
         <div
           className="absolute inset-0 flex items-end justify-start p-8"
           style={{
-            background:
-              'linear-gradient(180deg, transparent 40%, rgba(11,10,7,0.55) 100%)',
+            background: 'linear-gradient(180deg, transparent 40%, rgba(11,10,7,0.55) 100%)',
           }}
         >
           <div>
@@ -457,8 +443,8 @@ function SourceStep({
           lineHeight: 1.55,
         }}
       >
-        Pick one to start. You can connect more in Settings later. Internet
-        radio is always on as a discovery surface.
+        Pick one to start. You can connect more in Settings later. Internet radio is always on as a
+        discovery surface.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
@@ -587,8 +573,8 @@ function SeasonStep({
           lineHeight: 1.55,
         }}
       >
-        The canvas the app sits on. Adaptive lets the album choose. Time of
-        day will skew it later — you can override anytime.
+        The canvas the app sits on. Adaptive lets the album choose. Time of day will skew it later —
+        you can override anytime.
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">

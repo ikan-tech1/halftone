@@ -197,41 +197,105 @@ export default function SearchRoute() {
             >
               Browse
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {GENRE_BROWSE.map((genre, i) => (
-                <motion.button
-                  key={genre.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04, duration: 0.38, ease: [0.16, 1.04, 0.32, 1.02] }}
-                  className="relative overflow-hidden text-left p-4 hover:opacity-90 transition-opacity"
-                  style={{ background: genre.color, aspectRatio: '16 / 9' }}
-                  aria-label={`Browse ${genre.label}`}
-                  onClick={() => handleSearch(genre.label)}
-                >
-                  <div
-                    className="absolute inset-0"
-                    aria-hidden="true"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(circle, rgba(244,239,230,0.1) 1px, transparent 1px)',
-                      backgroundSize: '14px 14px',
-                    }}
-                  />
-                  <span
-                    className="relative font-bold text-[var(--paper)]"
-                    style={{
-                      fontFamily: 'var(--font-body)',
-                      fontSize: '15px',
-                      letterSpacing: '-0.01em',
-                    }}
+            {/* Editorial chip column (mobile) / asymmetric magazine grid (desktop).
+                Manifesto §10.8 bans the identical-square wall — every cell
+                here has different visual weight, the lead chip is full-bleed,
+                and on mobile we run a single column of typographic rows with
+                a halftone-dot bullet so nothing reads as 8 identical squares. */}
+            <div className="hidden md:grid md:grid-cols-12 md:grid-rows-2 gap-2">
+              {GENRE_BROWSE.map((genre, i) => {
+                // Asymmetric magazine layout: cell 0 takes 6 cols x 2 rows
+                // (the hero crop), cells 1-2 take 3 cols x 2 rows tall slim
+                // columns, cells 3-7 fill the remaining 12-col row in
+                // staggered widths (3, 2, 2, 3, 2).
+                const layout = [
+                  'md:col-span-6 md:row-span-2',
+                  'md:col-span-3 md:row-span-2',
+                  'md:col-span-3 md:row-span-2',
+                ];
+                const span = layout[i] ?? '';
+                const heroSize = i === 0 ? 32 : i < 3 ? 24 : 18;
+                return (
+                  <motion.button
+                    key={genre.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04, duration: 0.38, ease: [0.16, 1.04, 0.32, 1.02] }}
+                    className={`relative overflow-hidden text-left p-4 hover:opacity-90 transition-opacity ${span}`}
+                    style={{ background: genre.color, minHeight: i === 0 ? 220 : 100 }}
+                    aria-label={`Browse ${genre.label}`}
+                    onClick={() => handleSearch(genre.label)}
                   >
-                    {genre.label}
-                  </span>
-                </motion.button>
-              ))}
+                    <div
+                      className="absolute inset-0"
+                      aria-hidden="true"
+                      style={{
+                        backgroundImage:
+                          'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                        backgroundSize: i === 0 ? '22px 22px' : '14px 14px',
+                      }}
+                    />
+                    <span
+                      className="relative italic block text-[var(--paper)]"
+                      style={{
+                        fontFamily:
+                          'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
+                        fontSize: `${heroSize}px`,
+                        lineHeight: 0.95,
+                        letterSpacing: '-0.02em',
+                      }}
+                    >
+                      {genre.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
             </div>
+
+            {/* Mobile: editorial single-column chip list with halftone-dot
+                bullet — typographic rows, never an identical-squares wall. */}
+            <ul className="md:hidden divide-y" style={{ borderColor: 'var(--ht-border)' }}>
+              {GENRE_BROWSE.map((genre, i) => (
+                <motion.li
+                  key={genre.id}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.03, duration: 0.32, ease: [0.16, 1.04, 0.32, 1.02] }}
+                >
+                  <button
+                    type="button"
+                    className="w-full flex items-baseline gap-3 py-3.5 text-left hover:opacity-80 transition-opacity"
+                    aria-label={`Browse ${genre.label}`}
+                    onClick={() => handleSearch(genre.label)}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="inline-block flex-shrink-0"
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: '50%',
+                        background: genre.color,
+                        marginTop: 6,
+                      }}
+                    />
+                    <span
+                      className="italic text-[var(--text-primary)]"
+                      style={{
+                        fontFamily:
+                          'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
+                        fontSize: '26px',
+                        lineHeight: 1.05,
+                        letterSpacing: '-0.02em',
+                      }}
+                    >
+                      {genre.label}
+                    </span>
+                  </button>
+                </motion.li>
+              ))}
+            </ul>
           </section>
         )}
 

@@ -275,7 +275,7 @@ export function DiscoverView() {
                       }}
                       aria-hidden="true"
                     >
-                      🔥 Trending
+                      TRENDING
                     </span>
                     <span className="absolute bottom-3 left-3 right-3 text-left" aria-hidden="true">
                       <span className="block font-display text-sm font-bold text-white drop-shadow truncate">
@@ -389,7 +389,22 @@ export function DiscoverView() {
                     }}
                     aria-hidden="true"
                   >
-                    <span className="relative">🛰️</span>
+                    <span
+                      className="relative inline-block"
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: '50%',
+                        background: 'var(--ht-accent)',
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="relative font-mono uppercase text-[var(--paper)]"
+                      style={{ fontSize: '9px', letterSpacing: '0.12em' }}
+                    >
+                      ON
+                    </span>
                     <span
                       className="absolute inset-0 rounded-full"
                       style={{

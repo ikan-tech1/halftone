@@ -1,6 +1,6 @@
 /**
  * DJ route — /dj
- * Conversational AI DJ: a persistent chat surface where Halftone's DJ persona
+ * Conversational DJ: a persistent chat surface where Halftone's DJ persona
  * curates music, explains connections, and takes steering requests.
  */
 
@@ -257,7 +257,7 @@ export default function DJRoute() {
     setIsTyping(true);
 
     // Simulate DJ response — real implementation connects to @halftone/ai
-    // HALFTONE-TEAM-5: wire to AI DJ endpoint
+    // HALFTONE-TEAM-5: wire to DJ endpoint
     setTimeout(() => {
       setIsTyping(false);
       const djResponse: Message = {
@@ -336,16 +336,21 @@ export default function DJRoute() {
 
         <div className="flex-1 min-w-0">
           <h1
-            className="font-bold text-[var(--text-primary)] leading-none"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}
+            className="italic text-[var(--text-primary)] leading-none"
+            style={{
+              fontFamily:
+                'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
+              fontSize: '22px',
+              letterSpacing: '-0.02em',
+            }}
           >
-            AI DJ
+            The DJ
           </h1>
           <p
-            className="text-[var(--text-tertiary)] mt-0.5"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.04em' }}
+            className="text-[var(--text-tertiary)] mt-0.5 uppercase"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em' }}
           >
-            Powered by {DJ_LABEL}
+            Steered by you, not the label · {DJ_LABEL}
           </p>
         </div>
 
