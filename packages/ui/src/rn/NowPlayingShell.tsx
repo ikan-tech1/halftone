@@ -9,6 +9,7 @@ import { type ReactNode, createElement } from 'react';
 import type { TrackSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
+import type { ViewStyle, TextStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -39,7 +40,7 @@ export function NowPlayingShell({
         backgroundColor: color.role.surface,
         position: 'relative',
         overflow: 'hidden',
-      } as any,
+      } as ViewStyle,
       accessibilityLabel: 'Now playing',
     },
     visualizer &&
@@ -54,7 +55,7 @@ export function NowPlayingShell({
             right: 0,
             bottom: 0,
             opacity: 0.85,
-          } as any,
+          } as ViewStyle,
         },
         visualizer,
       ),
@@ -65,7 +66,7 @@ export function NowPlayingShell({
           paddingTop: space[16],
           paddingHorizontal: space[6],
           flex: 1,
-        } as any,
+        } as ViewStyle,
       },
       onClose &&
         createElement(
@@ -75,9 +76,9 @@ export function NowPlayingShell({
             accessibilityRole: 'button',
             accessibilityLabel: 'Close Now Playing',
             hitSlop: 12,
-            style: { alignSelf: 'flex-start', marginBottom: space[6] } as any,
+            style: { alignSelf: 'flex-start', marginBottom: space[6] } as ViewStyle,
           },
-          createElement(Text, { style: { color: color.role.textMuted, fontSize: 20 } as any }, '⌃'),
+          createElement(Text, { style: { color: color.role.textMuted, fontSize: 20 } as TextStyle }, '⌃'),
         ),
       createElement(
         Text,
@@ -89,7 +90,7 @@ export function NowPlayingShell({
             textTransform: 'uppercase',
             color: color.role.caption,
             marginBottom: space[2],
-          } as any,
+          } as TextStyle,
         },
         `Now playing  ${track.musicalKey ?? ''}  ${track.bpm ? `${Math.round(track.bpm)} BPM` : ''}`.trim(),
       ),
@@ -105,7 +106,7 @@ export function NowPlayingShell({
             letterSpacing: -1.5,
             color: color.role.text,
             marginLeft: -8,
-          } as any,
+          } as TextStyle,
         },
         track.title,
       ),
@@ -117,12 +118,12 @@ export function NowPlayingShell({
             fontSize: 18,
             color: color.role.text,
             marginTop: space[3],
-          } as any,
+          } as TextStyle,
         },
         track.artistName,
       ),
-      createElement(View, { style: { marginTop: space[8] } as any }, transport),
-      createElement(View, { style: { marginTop: space[6], flex: 1 } as any }, panel),
+      createElement(View, { style: { marginTop: space[8] } as ViewStyle }, transport),
+      createElement(View, { style: { marginTop: space[6], flex: 1 } as ViewStyle }, panel),
     ),
   );
 }

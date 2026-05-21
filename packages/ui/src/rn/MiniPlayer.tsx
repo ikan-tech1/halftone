@@ -9,6 +9,7 @@ import { createElement } from 'react';
 import type { TrackSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
+import type { ViewStyle, TextStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -45,7 +46,7 @@ export function MiniPlayer({
         backgroundColor: color.role.surfaceLift,
         borderTopWidth: 1,
         borderTopColor: color.role.rule,
-      } as any,
+      } as ViewStyle,
     },
     // Left-edge accent bar
     createElement(View, {
@@ -56,7 +57,7 @@ export function MiniPlayer({
         bottom: 0,
         width: 3,
         backgroundColor: color.role.accent,
-      } as any,
+      } as ViewStyle,
     }),
     createElement(
       Pressable,
@@ -64,21 +65,21 @@ export function MiniPlayer({
         onPress: onExpand,
         accessibilityRole: 'button',
         accessibilityLabel: 'Expand Now Playing',
-        style: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: space[3] } as any,
+        style: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: space[3] } as ViewStyle,
       },
       track?.coverUrl
         ? createElement(Image, {
             source: { uri: track.coverUrl },
             resizeMode: 'cover',
             accessibilityLabel: `${track.title ?? 'Track'} cover`,
-            style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as any,
+            style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as ViewStyle,
           })
         : createElement(View, {
-            style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as any,
+            style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as ViewStyle,
           }),
       createElement(
         View,
-        { style: { flex: 1, minWidth: 0, flexDirection: 'column' } as any },
+        { style: { flex: 1, minWidth: 0, flexDirection: 'column' } as ViewStyle },
         createElement(
           Text,
           {
@@ -88,7 +89,7 @@ export function MiniPlayer({
               fontWeight: '500',
               fontSize: 15,
               color: color.role.text,
-            } as any,
+            } as TextStyle,
           },
           track?.title ?? 'Nothing playing',
         ),
@@ -100,7 +101,7 @@ export function MiniPlayer({
               fontFamily: font.family.body,
               fontSize: 13,
               color: color.role.textMuted,
-            } as any,
+            } as TextStyle,
           },
           track?.artistName ?? 'Press play on anything.',
         ),
@@ -113,14 +114,14 @@ export function MiniPlayer({
               backgroundColor: color.role.rule,
               borderRadius: 1,
               overflow: 'hidden',
-            } as any,
+            } as ViewStyle,
           },
           createElement(View, {
             style: {
               width: `${Math.max(0, Math.min(1, progress)) * 100}%`,
               height: '100%',
               backgroundColor: color.house.cobalt,
-            } as any,
+            } as ViewStyle,
           }),
         ),
       ),
@@ -132,9 +133,9 @@ export function MiniPlayer({
         accessibilityRole: 'button',
         accessibilityLabel: 'Previous track',
         hitSlop: 12,
-        style: { padding: space[2] } as any,
+        style: { padding: space[2] } as ViewStyle,
       },
-      createElement(Text, { style: { fontSize: 18, color: color.role.text } as any }, '‹'),
+      createElement(Text, { style: { fontSize: 18, color: color.role.text } as TextStyle }, '‹'),
     ),
     createElement(
       Pressable,
@@ -150,11 +151,11 @@ export function MiniPlayer({
           backgroundColor: color.role.accent,
           alignItems: 'center',
           justifyContent: 'center',
-        } as any,
+        } as ViewStyle,
       },
       createElement(
         Text,
-        { style: { fontSize: 16, color: color.role.accentText, fontWeight: '700' } as any },
+        { style: { fontSize: 16, color: color.role.accentText, fontWeight: '700' } as TextStyle },
         playing ? '❚❚' : '►',
       ),
     ),
@@ -165,9 +166,9 @@ export function MiniPlayer({
         accessibilityRole: 'button',
         accessibilityLabel: 'Next track',
         hitSlop: 12,
-        style: { padding: space[2] } as any,
+        style: { padding: space[2] } as ViewStyle,
       },
-      createElement(Text, { style: { fontSize: 18, color: color.role.text } as any }, '›'),
+      createElement(Text, { style: { fontSize: 18, color: color.role.text } as TextStyle }, '›'),
     ),
   );
 }

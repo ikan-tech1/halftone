@@ -10,6 +10,7 @@ import { createElement } from 'react';
 import type { TrackSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
+import type { ViewStyle, TextStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -44,24 +45,24 @@ export function TrackRow({ track, active, playing, onPlay, onLongPress, testID }
         paddingHorizontal: space[3],
         backgroundColor: active ? color.role.surfaceSunk : 'transparent',
         borderRadius: 2,
-      } as any,
+      } as ViewStyle,
     },
     track.coverUrl
       ? createElement(Image, {
           source: { uri: track.coverUrl },
           resizeMode: 'cover',
           accessibilityLabel: `${track.albumName ?? track.title} cover`,
-          style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as any,
+          style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as ViewStyle,
         })
       : createElement(View, {
-          style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as any,
+          style: { width: 48, height: 48, backgroundColor: color.role.surfaceSunk } as ViewStyle,
         }),
     createElement(
       View,
-      { style: { flex: 1, minWidth: 0, flexDirection: 'column', gap: 2 } as any },
+      { style: { flex: 1, minWidth: 0, flexDirection: 'column', gap: 2 } as ViewStyle },
       createElement(
         View,
-        { style: { flexDirection: 'row', alignItems: 'baseline', gap: 6 } as any },
+        { style: { flexDirection: 'row', alignItems: 'baseline', gap: 6 } as ViewStyle },
         createElement(
           Text,
           {
@@ -71,7 +72,7 @@ export function TrackRow({ track, active, playing, onPlay, onLongPress, testID }
               fontSize: 28,
               lineHeight: 28,
               color: active ? color.role.accent : color.role.text,
-            } as any,
+            } as TextStyle,
           },
           firstLetter,
         ),
@@ -85,7 +86,7 @@ export function TrackRow({ track, active, playing, onPlay, onLongPress, testID }
               fontWeight: '500',
               fontSize: 17,
               color: color.role.text,
-            } as any,
+            } as TextStyle,
           },
           rest,
         ),
@@ -98,7 +99,7 @@ export function TrackRow({ track, active, playing, onPlay, onLongPress, testID }
             fontFamily: font.family.body,
             fontSize: 14,
             color: color.role.textMuted,
-          } as any,
+          } as TextStyle,
         },
         track.artistName,
       ),

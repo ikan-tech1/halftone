@@ -9,6 +9,7 @@
 import { type ReactNode, createElement } from 'react';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
+import type { ViewStyle, TextStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -31,7 +32,7 @@ export function BottomTabsLayout({ children }: RNBottomTabsLayoutProps) {
         backgroundColor: color.role.surfaceLift,
         borderTopWidth: 1,
         borderTopColor: color.role.rule,
-      } as any,
+      } as ViewStyle,
     },
     children,
   );
@@ -59,11 +60,11 @@ export function BottomTab({ icon, label, active, onPress }: RNBottomTabProps) {
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: space[2],
-      } as any,
+      } as ViewStyle,
     },
     createElement(
       View,
-      { style: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' } as any },
+      { style: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' } as ViewStyle },
       icon,
     ),
     createElement(
@@ -76,7 +77,7 @@ export function BottomTab({ icon, label, active, onPress }: RNBottomTabProps) {
           letterSpacing: 0.4,
           marginTop: 2,
           color: active ? color.role.text : color.role.textMuted,
-        } as any,
+        } as TextStyle,
       },
       label,
     ),
@@ -87,7 +88,7 @@ export function BottomTab({ icon, label, active, onPress }: RNBottomTabProps) {
           height: 2,
           backgroundColor: color.role.accent,
           marginTop: 2,
-        } as any,
+        } as ViewStyle,
       }),
   );
 }

@@ -9,14 +9,100 @@
  * the runtime require of 'react-native' resolves to their app's copy.
  */
 
+// ─── Style types (subset of react-native StyleSheet shapes) ──────────────────
+// These cover every property used in the @halftone/ui RN components so we can
+// cast inline style objects as `ViewStyle` / `TextStyle` rather than `as any`.
+
+export type ViewStyle = {
+  flex?: number;
+  flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+  alignSelf?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'auto';
+  justifyContent?:
+    | 'flex-start'
+    | 'flex-end'
+    | 'center'
+    | 'space-between'
+    | 'space-around'
+    | 'space-evenly';
+  /** Accepts number (px) or CSS string token from rnTokens.space */
+  padding?: number | string;
+  /** Accepts number (px) or CSS string token from rnTokens.space */
+  paddingHorizontal?: number | string;
+  /** Accepts number (px) or CSS string token from rnTokens.space */
+  paddingVertical?: number | string;
+  paddingTop?: number | string;
+  paddingBottom?: number | string;
+  paddingLeft?: number | string;
+  paddingRight?: number | string;
+  margin?: number | string;
+  marginHorizontal?: number | string;
+  marginVertical?: number | string;
+  marginTop?: number | string;
+  marginBottom?: number | string;
+  marginLeft?: number | string;
+  marginRight?: number | string;
+  width?: number | string;
+  height?: number | string;
+  minWidth?: number | string;
+  maxWidth?: number | string;
+  minHeight?: number | string;
+  maxHeight?: number | string;
+  backgroundColor?: string;
+  borderRadius?: number;
+  borderWidth?: number;
+  borderTopWidth?: number;
+  borderColor?: string;
+  borderTopColor?: string;
+  position?: 'absolute' | 'relative';
+  top?: number | string;
+  left?: number | string;
+  right?: number | string;
+  bottom?: number | string;
+  opacity?: number;
+  transform?: Array<{
+    translateX?: number;
+    translateY?: number;
+    scale?: number;
+    rotate?: string;
+  }>;
+  overflow?: 'hidden' | 'visible' | 'scroll';
+  /** Accepts number (px) or CSS string token from rnTokens.space */
+  gap?: number | string;
+};
+
+export type TextStyle = ViewStyle & {
+  fontSize?: number;
+  fontWeight?:
+    | '100'
+    | '200'
+    | '300'
+    | '400'
+    | '500'
+    | '600'
+    | '700'
+    | '800'
+    | '900'
+    | 'bold'
+    | 'normal';
+  fontFamily?: string;
+  fontStyle?: 'normal' | 'italic';
+  color?: string;
+  letterSpacing?: number;
+  lineHeight?: number;
+  textAlign?: 'left' | 'right' | 'center';
+  textTransform?: 'uppercase' | 'lowercase' | 'capitalize' | 'none';
+};
+
 import type { ComponentType, ReactNode } from 'react';
 
+/** @deprecated Use ViewStyle/TextStyle directly. Kept for StyleSheet.create compat. */
 export interface RNStyle {
-  [key: string]: string | number | undefined;
+  [key: string]: unknown;
 }
 
 export interface RNViewProps {
-  style?: RNStyle | RNStyle[];
+  style?: ViewStyle | TextStyle | (ViewStyle | TextStyle)[];
   accessibilityLabel?: string;
   accessibilityRole?: string;
   accessibilityState?: { selected?: boolean; busy?: boolean; disabled?: boolean };

@@ -6,6 +6,7 @@ import { createElement } from 'react';
 import type { AlbumSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
+import type { ViewStyle, TextStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -25,21 +26,21 @@ export function AlbumCard({ album, size = 160, onPress, testID }: RNAlbumCardPro
       onPress,
       accessibilityRole: 'button',
       accessibilityLabel: `${album.title} by ${album.artistName}`,
-      style: { width: size } as any,
+      style: { width: size } as ViewStyle,
     },
     album.coverUrl
       ? createElement(Image, {
           source: { uri: album.coverUrl },
           resizeMode: 'cover',
           accessibilityLabel: `${album.title} cover`,
-          style: { width: size, height: size, backgroundColor: color.role.surfaceSunk } as any,
+          style: { width: size, height: size, backgroundColor: color.role.surfaceSunk } as ViewStyle,
         })
       : createElement(View, {
-          style: { width: size, height: size, backgroundColor: color.house.ochre } as any,
+          style: { width: size, height: size, backgroundColor: color.house.ochre } as ViewStyle,
         }),
     createElement(
       View,
-      { style: { marginTop: space[3], flexDirection: 'column', gap: space[1] } as any },
+      { style: { marginTop: space[3], flexDirection: 'column', gap: space[1] } as ViewStyle },
       createElement(
         Text,
         {
@@ -49,7 +50,7 @@ export function AlbumCard({ album, size = 160, onPress, testID }: RNAlbumCardPro
             fontWeight: '600',
             fontSize: 16,
             color: color.role.text,
-          } as any,
+          } as TextStyle,
         },
         album.title,
       ),
@@ -61,7 +62,7 @@ export function AlbumCard({ album, size = 160, onPress, testID }: RNAlbumCardPro
             fontFamily: font.family.body,
             fontSize: 13,
             color: color.role.textMuted,
-          } as any,
+          } as TextStyle,
         },
         album.artistName,
       ),
