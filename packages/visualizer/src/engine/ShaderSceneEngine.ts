@@ -13,6 +13,7 @@
 import { extractPalette } from '../palette/vibrant.ts';
 import { BarsScene } from '../scenes/bars.ts';
 import { GenerativeFluidScene } from '../scenes/generative-fluid.ts';
+import { IdleAmbientScene } from '../scenes/idle-ambient.ts';
 import { KaleidoscopeScene } from '../scenes/kaleidoscope.ts';
 import { KineticLyricTypeScene } from '../scenes/kinetic-lyric-type.ts';
 import { LiveVjScene } from '../scenes/live-vj.ts';
@@ -39,7 +40,31 @@ const ALL_SCENES: Scene[] = [
   new GenerativeFluidScene(),
   new KineticLyricTypeScene(),
   new LiveVjScene(),
+  // Scene 9 — registered last so it does not appear in the scene picker.
+  // The engine swaps to it automatically when audio is idle.
+  new IdleAmbientScene(),
 ];
+
+// ─── Idle detection constants ─────────────────────────────────────────────────
+
+/**
+ * Energy threshold below which the frame counts as "silent".
+ * bass + mid + treb all below this for IDLE_FRAMES_REQUIRED consecutive frames
+ * → swap to IdleAmbientScene.
+ */
+const IDLE_ENERGY_THRESHOLD = 0.05;
+
+/**
+ * Consecutive silent frames before we consider audio truly idle.
+ * At 60fps this is ~1 second. Prevents flicker on brief pauses.
+ */
+const IDLE_FRAMES_REQUIRED = 60;
+
+/**
+ * Consecutive loud frames before restoring the user's chosen scene.
+ * A short burst (one drum hit) should not immediately exit idle.
+ */
+const ACTIVE_FRAMES_REQUIRED = 6;
 
 /** Null/silence features used before audio attach */
 const SILENCE_FEATURES: AudioFeatures = {
@@ -68,6 +93,18 @@ export class ShaderSceneEngine implements VisualizerEngine {
   private _reducedMotion = false;
   private _ro: ResizeObserver | null = null;
   private _vizCtx: VisualizerContext | null = null;
+
+  // ─── Idle detection ────────────────────────────────────────────────────────
+  /** The scene the user last explicitly chose (or 'bars' at startup). */
+  private _userScene = 'bars';
+  /** Whether we're currently showing the idle scene. */
+  private _isIdle = false;
+  /** Guard: prevent concurrent _activateScene() calls during reinit. */
+  private _reinitPending = false;
+  /** Consecutive frames below the idle energy threshold. */
+  private _silentFrames = 0;
+  /** Consecutive frames above the active threshold (for restoring user scene). */
+  private _activeFrames = 0;
 
   constructor() {
     for (const s of ALL_SCENES) {
@@ -110,13 +147,28 @@ export class ShaderSceneEngine implements VisualizerEngine {
     this._ro = new ResizeObserver(() => this._handleResize());
     this._ro.observe(canvas);
 
-    // Default scene: bars (also the reduced-motion safe scene).
-    await this._activateScene('bars');
+    // Default scene: idle-ambient. The engine will automatically restore
+    // the user's chosen scene when audio energy is detected.
+    // Per spec: "make sure the canvas paints SOMETHING from frame 1".
+    this._isIdle = true;
+    this._userScene = this._reducedMotion ? 'bars' : 'bars';
+    await this._activateScene('idle-ambient');
   }
 
   async setScene(sceneId: string, _blendMs?: number): Promise<void> {
     // In reduced-motion mode, always use bars.
     const targetId = this._reducedMotion ? 'bars' : sceneId;
+    // Remember the user's explicit choice so idle detection can restore it.
+    if (targetId !== 'idle-ambient') {
+      this._userScene = targetId;
+    }
+    // An explicit setScene() call always switches immediately, even if we are
+    // currently in idle mode — this exits idle and shows the requested scene.
+    // Idle detection will re-engage if audio remains silent for IDLE_FRAMES_REQUIRED frames.
+    if (targetId !== 'idle-ambient') {
+      this._isIdle = false;
+      this._silentFrames = 0;
+    }
     await this._activateScene(targetId);
   }
 
@@ -217,19 +269,71 @@ export class ShaderSceneEngine implements VisualizerEngine {
     const scene = this._activeScene;
     if (!scene || !this._canvas) return;
 
+    // A-5: Check for idle/active transition before rendering.
+    this._checkIdleSwitch();
+
     this._vizCtx = this._buildContext();
     try {
       scene.render(this._vizCtx);
     } catch {
-      // Scene render error — switch to bars.
-      void this._activateScene('bars');
+      // Scene render error — switch to bars. Guard against concurrent reinit.
+      if (!this._reinitPending) {
+        void this._activateScene('bars');
+      }
     }
   }
 
   private async _reinitActive(): Promise<void> {
+    if (this._reinitPending) return;
+    this._reinitPending = true;
     const id = this._activeScene?.id ?? 'bars';
     this._activeScene = null;
-    await this._activateScene(id);
+    try {
+      await this._activateScene(id);
+    } finally {
+      this._reinitPending = false;
+    }
+  }
+
+  /**
+   * A-5: Detect audio idle/active transitions and swap scenes accordingly.
+   *
+   * - If audio energy < IDLE_ENERGY_THRESHOLD for IDLE_FRAMES_REQUIRED frames,
+   *   swap to idle-ambient.
+   * - If audio energy exceeds threshold for ACTIVE_FRAMES_REQUIRED frames
+   *   while we are in idle, restore _userScene with a brief crossfade.
+   */
+  private _checkIdleSwitch(): void {
+    if (this._reinitPending) return;
+
+    const { bass, mid, treb } = this._features;
+    const energy = bass + mid + treb;
+
+    if (energy < IDLE_ENERGY_THRESHOLD) {
+      this._silentFrames = Math.min(IDLE_FRAMES_REQUIRED + 1, this._silentFrames + 1);
+      this._activeFrames = 0;
+    } else {
+      this._activeFrames = Math.min(ACTIVE_FRAMES_REQUIRED + 1, this._activeFrames + 1);
+      this._silentFrames = 0;
+    }
+
+    if (!this._isIdle && this._silentFrames >= IDLE_FRAMES_REQUIRED) {
+      // Transition → idle.
+      this._isIdle = true;
+      this._reinitPending = true;
+      void this._activateScene('idle-ambient').finally(() => {
+        this._reinitPending = false;
+      });
+    } else if (this._isIdle && this._activeFrames >= ACTIVE_FRAMES_REQUIRED) {
+      // Transition → active user scene.
+      this._isIdle = false;
+      this._silentFrames = 0;
+      this._reinitPending = true;
+      const target = this._reducedMotion ? 'bars' : this._userScene;
+      void this._activateScene(target).finally(() => {
+        this._reinitPending = false;
+      });
+    }
   }
 
   private _handleResize(): void {

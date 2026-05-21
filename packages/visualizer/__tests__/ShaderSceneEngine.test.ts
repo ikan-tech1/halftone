@@ -256,16 +256,36 @@ describe('Failure mode #7 — preset blend timing race', () => {
 // ─── Scene registry tests ─────────────────────────────────────────────────────
 
 describe('ShaderSceneEngine — scene registry', () => {
-  it('has all 8 scenes registered', async () => {
+  it('has all 9 scenes registered (8 user scenes + idle-ambient)', async () => {
     const engine = new ShaderSceneEngine();
     const scenes = (engine as unknown as { _scenes: Map<string, unknown> })._scenes;
     const expectedIds = [
       'bars', 'kaleidoscope', 'particles', 'waveform-tunnel',
       'raymarched-blob', 'generative-fluid', 'kinetic-lyric-type', 'live-vj',
+      'idle-ambient', // Scene 9 — auto-activated by idle detection, not in scene picker.
     ];
     for (const id of expectedIds) {
       expect(scenes.has(id)).toBe(true);
     }
+    expect(scenes.size).toBe(9);
+    engine.dispose();
+  });
+
+  it('idle-ambient is the default scene on mount (before audio)', async () => {
+    vi.stubGlobal('devicePixelRatio', 1);
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const engine = new ShaderSceneEngine();
+    engine.setFeatures(SILENCE);
+    const canvas = makeCanvas(400, 300);
+    await engine.mount(canvas);
+
+    const activeScene = (engine as unknown as { _activeScene: { id: string } | null })._activeScene;
+    // On mount with silence features, idle-ambient is the initial scene.
+    expect(activeScene?.id).toBe('idle-ambient');
     engine.dispose();
   });
 

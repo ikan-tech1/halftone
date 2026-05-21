@@ -36,6 +36,8 @@ export { RaymarchedBlobScene } from './scenes/raymarched-blob.ts';
 export { GenerativeFluidScene } from './scenes/generative-fluid.ts';
 export { KineticLyricTypeScene } from './scenes/kinetic-lyric-type.ts';
 export { LiveVjScene } from './scenes/live-vj.ts';
+// Scene 9 — not in the scene picker; auto-activated by idle detection.
+export { IdleAmbientScene } from './scenes/idle-ambient.ts';
 
 // Palette.
 export { extractPalette } from './palette/vibrant.ts';
