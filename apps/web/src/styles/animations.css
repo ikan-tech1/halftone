@@ -33,11 +33,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The legacy eashan-radio shell ran inside a fixed 100vh frame with
+   overflow:hidden on the root containers. That made sense for a single-
+   screen radio player but BREAKS a real music app where the home, library,
+   search, etc. all need to scroll. Removed overflow:hidden so content
+   below the fold (shelves, history, search results) is reachable. */
 html,
-body,
-#root {
-  height: 100%;
-  overflow: hidden;
+body {
+  min-height: 100%;
   background: var(--ht-surface);
   color: var(--ht-text);
   font-family: var(--ht-font-body);
@@ -45,6 +48,12 @@ body,
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100%;
+  background: var(--ht-surface);
+  color: var(--ht-text);
 }
 
 html[data-font-size="small"] {
