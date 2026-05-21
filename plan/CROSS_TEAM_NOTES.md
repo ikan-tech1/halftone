@@ -128,3 +128,114 @@ Two paths to converge:
 
 Surfaces can opt-out per track by passing `{ source: 'archive', capabilities:
 { canScrobble: false } }` for podcasts, recovery streams, etc.
+
+---
+
+## Wave B1 (Home) → Wave B2 (Search) or whoever owns search.tsx
+
+**File**: `apps/web/src/routes/search.tsx`
+
+Two pre-existing TypeScript errors blocking `pnpm --filter @halftone/web typecheck`. NOT introduced by Wave B1 — present at task dispatch.
+
+```
+src/routes/search.tsx(483,20): error TS2345: Argument of type 'CatalogTrack' is not assignable
+  to parameter of type 'Track'. Property 'sources' is missing in type 'CatalogTrack' but
+  required in type 'Track'.
+src/routes/search.tsx(692,45): error TS7053: Element implicitly has an 'any' type because
+  expression of type 'SourceFilter' can't be used to index type 'Record<...>'.
+  Property 'all' does not exist on type ...
+```
+
+Wave B1 verified its own files type-clean (zero errors in `src/routes/home.tsx`, `src/routes/home.css`, `src/components/home/*`). The search.tsx errors block whole-project `typecheck` but are out of B1 scope.
+
+**Action**: Search-rebuild owner needs to update `Track` typing or coerce `CatalogTrack → Track` shape at the call site.
+
+---
+
+## Wave B7 (Concerts) → Wave B3 (Library)
+
+**File**: `apps/web/src/components/library/RecentTab.tsx` (untracked)
+
+Pre-existing TypeScript error blocks whole-project typecheck. NOT introduced by Wave B7:
+
+```
+src/components/library/RecentTab.tsx(17,10): error TS2724:
+  '"../../utils/relativeTime"' has no exported member named 'formatRelativeTime'.
+  Did you mean 'getRelativeTime'?
+```
+
+Wave B7 (concerts) verified its own files type-clean: zero errors in
+`src/routes/concerts.tsx` and `src/components/concerts/**`. The library
+RecentTab error blocks `pnpm --filter @halftone/web typecheck` but is out
+of B7 scope.
+
+**Action**: Library agent — rename `formatRelativeTime` import to
+`getRelativeTime` (line 17), or add an alias export to
+`apps/web/src/utils/relativeTime.ts`.
+
+---
+
+## Wave B2 (Search) → Wave B3 (Library), Wave B7 (Concerts), Wave A4 (Top nav)
+
+Search rebuild verified type-clean for its own files (zero TS errors in
+`src/routes/search.tsx` and `src/components/search/**`) and reduced its lint
+output to warnings only. However, `pnpm --filter @halftone/web lint` and
+`pnpm --filter @halftone/web build` are still red because of pre-existing
+format/import errors in other surface owners' files:
+
+- `src/components/library/RecentTab.tsx` — TS2724 `formatRelativeTime` (B3)
+- `src/components/concerts/*.tsx` — biome format errors (B7)
+- `src/components/library/{LibraryHeader,LikedTab,ArtistsTab,RecentTab,PlaylistsTab,AlbumsTab}.tsx`
+  — biome format / organizeImports / useImportType errors (B3)
+- `src/components/player/PlayerBar.tsx`, `src/components/settings/EditorialSettings.tsx`,
+  `src/routes/concerts.tsx`, `src/routes/settings/{audio,index}.tsx` — biome
+  format errors
+
+**Action**: each surface owner runs
+`npx biome check --write ./<their-files>` to clear formatter/import errors.
+
+Search-surface scope notes:
+- The spec lists a LYRICS source (LRCLIB reverse lookup) under §4.4. The
+  federated `/api/search` route does not yet wire LRCLIB into `bySource.lyrics`
+  — the Search UI renders a one-line note on that tab. Wave A1 or a dedicated
+  AI wave should add lyrics search to the edge function.
+- Search has been migrated off `useFederatedSearch` (legacy) onto `useNLSearch`
+  + `unifiedToCatalogTrack` so every row becomes a CatalogTrack the playerStore
+  understands. The old hook still works, but only the legacy `useYouTubeSearch`
+  remains as a redundant code path — safe to delete after a follow-up sweep.
+- Search relies on `usePlayerStore.addTrackToQueue` (existing) rather than a
+  brand-new `enqueue` method, which the dispatch brief mentioned. If a future
+  wave renames the action, the search +Queue button is the call site.
+
+---
+
+## Wave B5 (DJ) → Lead
+
+DJ rebuild verified type-clean and lint-clean for its own scope:
+- `src/routes/dj.tsx`
+- `src/stores/djStore.ts`
+- `src/components/dj/*.{ts,tsx}` (10 new files)
+
+The whole-project `pnpm --filter @halftone/web build` still fails because of
+the pre-existing `RecentTab.tsx` TS2724 (`formatRelativeTime` missing) and
+the pre-existing `search.tsx` errors already noted above. None of these
+were introduced by Wave B5.
+
+Wave B5 scope notes for future waves:
+- Undo for `rewrite_queue` / `play_now` performs a *best-effort* rollback: it
+  strips the freshly added tracks from `trackQueue` but cannot restore the
+  previously playing track because `playerStore` does not snapshot prior
+  state. A future Wave (or a small `playerStore` extension) could add a
+  `snapshotForUndo()` / `restoreSnapshot()` pair so DJ rewrites are fully
+  reversible.
+- The DJ uses the existing `addTrackToQueue` action and the `queue` option
+  on `playTrack`. No new playerStore mutations were added.
+- Voice input uses the browser SpeechRecognition API; Safari (which lacks
+  it natively) shows a disabled mic with an "unavailable" tooltip — matches
+  the spec's graceful-degrade requirement.
+- DJ TTS continues to use `utils/dj-tts.ts` (SpeechSynthesis). The voice
+  toggle now lives in the DJ store and persists across reloads.
+- The dev server (Vite) was already alive when Wave B5 started and crashed
+  some time during the task (likely due to the pre-existing build errors
+  in RecentTab). Per the brief, the agent did not restart it — verification
+  fell back to per-file `tsc --noEmit` and `biome check`.
