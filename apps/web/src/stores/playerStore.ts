@@ -564,7 +564,7 @@ export const usePlayerStore = create<PlayerStore>()(
               set({
                 isBuffering: false,
                 isPlaying: false,
-                lastError: `Playback blocked. Tap play again.`,
+                lastError: 'Playback blocked. Tap play again.',
               });
             }
             console.warn('[playTrack] play error:', err);
