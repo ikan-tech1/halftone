@@ -26,11 +26,16 @@ import { VolumeSlider } from './VolumeSlider';
 
 export function PlayerBar() {
   const station = usePlayerStore((s) => s.currentStation);
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const trackPositionMs = usePlayerStore((s) => s.trackPositionMs);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const fallbackNotice = usePlayerStore((s) => s.fallbackNotice);
   const nowPlaying = usePlayerStore((s) => s.nowPlaying);
   const sleepTimerRemaining = usePlayerStore((s) => s.sleepTimerRemaining);
+
+  // Track mode: show catalog track info instead of station info.
+  const isTrackMode = !!currentTrack && !station;
   const volumeNormalization = usePlayerStore((s) => s.volumeNormalizationEnabled);
   const next = usePlayerStore((s) => s.next);
   const prev = usePlayerStore((s) => s.prev);
@@ -100,23 +105,31 @@ export function PlayerBar() {
   const fadeActive =
     sleepTimerRemaining !== null && sleepTimerRemaining <= 30 && sleepTimerRemaining > 0;
 
-  const statusLabel = !station
-    ? 'Ready'
-    : fallbackNotice
-      ? fallbackNotice
-      : isBuffering
-        ? 'Buffering'
-        : isPlaying
-          ? 'Live'
-          : 'Paused';
+  const statusLabel = isTrackMode
+    ? isPlaying
+      ? (currentTrack.genre ?? 'Playing')
+      : 'Paused'
+    : !station
+      ? 'Ready'
+      : fallbackNotice
+        ? fallbackNotice
+        : isBuffering
+          ? 'Buffering'
+          : isPlaying
+            ? 'Live'
+            : 'Paused';
 
-  const statusColor = !station
-    ? 'var(--text-tertiary)'
-    : isBuffering
-      ? 'var(--ht-ochre)'
-      : isPlaying
-        ? 'var(--ht-acid-lime)'
-        : 'var(--text-secondary)';
+  const statusColor = isTrackMode
+    ? isPlaying
+      ? 'var(--ht-acid-lime)'
+      : 'var(--text-secondary)'
+    : !station
+      ? 'var(--text-tertiary)'
+      : isBuffering
+        ? 'var(--ht-ochre)'
+        : isPlaying
+          ? 'var(--ht-acid-lime)'
+          : 'var(--text-secondary)';
 
   const qualityTier = !station
     ? null
@@ -129,6 +142,12 @@ export function PlayerBar() {
             color: 'var(--ht-ochre)',
             tip: `Low quality · ${station.bitrate} kbps`,
           };
+
+  // Format mm:ss for track progress
+  function formatMs(ms: number): string {
+    const s = Math.floor(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
 
   if (miniMode) return null;
 
@@ -190,7 +209,95 @@ export function PlayerBar() {
         />
       )}
       <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1 sm:flex-[2]">
-        {station ? (
+        {isTrackMode ? (
+          /* ── Catalog track mode ── */
+          <>
+            <button
+              type="button"
+              onClick={() => setNowPlayingExpanded(true)}
+              className="relative w-16 h-16 shrink-0 overflow-hidden"
+              style={{ background: '#0a0a10' }}
+              aria-label={`Open ${currentTrack.title}`}
+            >
+              {currentTrack.artworkUrl && (
+                <img
+                  src={currentTrack.artworkUrl}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div
+                className="font-display text-[16px] font-semibold text-[var(--text-primary)] truncate"
+                aria-live="polite"
+                aria-atomic="true"
+                style={{ letterSpacing: '-0.015em' }}
+              >
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={currentTrack.id}
+                    initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="block truncate"
+                  >
+                    {currentTrack.title}
+                    <span className="text-[var(--text-secondary)] font-normal">
+                      {' · '}
+                      {currentTrack.artist}
+                    </span>
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span
+                  className="inline-block w-1.5 h-1.5 rounded-full"
+                  style={{ background: statusColor }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="text-[12px] text-[var(--text-secondary)] truncate hidden sm:block"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  {currentTrack.genre ?? statusLabel}
+                </span>
+                {currentTrack.durationMs > 0 && (
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)] flex-shrink-0"
+                    style={{ fontSize: '11px' }}
+                    aria-label={`${formatMs(trackPositionMs)} of ${formatMs(currentTrack.durationMs)}`}
+                  >
+                    {formatMs(trackPositionMs)} / {formatMs(currentTrack.durationMs)}
+                  </span>
+                )}
+              </div>
+              {currentTrack.durationMs > 0 && (
+                <div
+                  className="mt-1 w-full h-0.5 bg-[var(--border-strong)] overflow-hidden"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round((trackPositionMs / currentTrack.durationMs) * 100)}
+                >
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${Math.min(100, (trackPositionMs / currentTrack.durationMs) * 100)}%`,
+                      background: 'var(--text-primary)',
+                      transition: 'width 0.25s linear',
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </>
+        ) : station ? (
           <>
             <div className="relative shrink-0">
               {/* Pulsing glow ring when playing — station-colored. */}

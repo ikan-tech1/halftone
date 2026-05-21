@@ -5,6 +5,9 @@
 
 import { motion } from 'framer-motion';
 import { Download, LogOut, Upload, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useLibraryStore } from '../../stores/libraryStore';
+import { useUIStore } from '../../stores/uiStore';
 
 const MOCK_ACCOUNT = {
   name: 'Eashan Gupta',
@@ -16,6 +19,54 @@ const MOCK_ACCOUNT = {
 };
 
 export default function AccountSettingsRoute() {
+  const navigate = useNavigate();
+  const pushToast = useUIStore((s) => s.pushToast);
+  const recentlyPlayed = useLibraryStore((s) => s.recentlyPlayed);
+  const likedIds = useLibraryStore((s) => s.likedIds);
+
+  function handleExport() {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      recentlyPlayed,
+      likedIds: Array.from(likedIds),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `halftone-history-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({
+      message: 'History exported',
+      description: 'Saved to your Downloads folder',
+      tone: 'success',
+    });
+  }
+
+  function handleImport() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = () => {
+      pushToast({
+        message: 'Import received',
+        description: 'History import coming in Phase 2',
+        tone: 'info',
+      });
+    };
+    input.click();
+  }
+
+  function handleSignOut() {
+    pushToast({
+      message: 'Signed out',
+      description: 'Your local data remains on this device',
+      tone: 'info',
+    });
+    navigate('/');
+  }
+
   return (
     <div className="px-4 md:px-8 py-6 max-w-xl">
       <motion.div
@@ -76,6 +127,13 @@ export default function AccountSettingsRoute() {
           </div>
           <button
             type="button"
+            onClick={() =>
+              pushToast({
+                message: 'Edit profile',
+                description: 'Profile editing coming soon',
+                tone: 'info',
+              })
+            }
             className="flex-shrink-0 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             style={{
               fontFamily: 'var(--font-body)',
@@ -132,6 +190,7 @@ export default function AccountSettingsRoute() {
 
           <button
             type="button"
+            onClick={handleExport}
             className="w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors"
             style={{ borderBottom: '1px solid var(--border)' }}
             aria-label="Export listening history as JSON"
@@ -159,6 +218,7 @@ export default function AccountSettingsRoute() {
 
           <button
             type="button"
+            onClick={handleImport}
             className="w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors"
             style={{ borderBottom: '1px solid var(--border)' }}
             aria-label="Import listening history"
@@ -189,6 +249,7 @@ export default function AccountSettingsRoute() {
         <section aria-label="Sign out" className="mt-8">
           <button
             type="button"
+            onClick={handleSignOut}
             className="flex items-center gap-2 px-4 py-2.5 text-[#dc2626] hover:bg-[var(--bg-inset)] transition-colors"
             style={{
               fontFamily: 'var(--font-body)',

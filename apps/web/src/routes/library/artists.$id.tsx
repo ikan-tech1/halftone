@@ -5,6 +5,8 @@
 import { motion } from 'framer-motion';
 import { ChevronLeft, Disc3, Play } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { usePlayerStore } from '../../stores/playerStore';
+import { useUIStore } from '../../stores/uiStore';
 
 const MOCK_TOP_TRACKS = [
   { id: '1', title: 'Be the Cowboy', album: 'Be the Cowboy', duration: '2:32' },
@@ -23,6 +25,7 @@ const MOCK_ALBUMS = [
 export default function ArtistDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
 
   const artistName = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Artist';
 
@@ -70,6 +73,10 @@ export default function ArtistDetailRoute() {
 
         <button
           type="button"
+          onClick={() => {
+            togglePlay();
+            navigate('/now-playing');
+          }}
           className="flex items-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg)] font-semibold mt-5"
           aria-label={`Play ${artistName}`}
           style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
@@ -98,6 +105,10 @@ export default function ArtistDetailRoute() {
               >
                 <button
                   type="button"
+                  onClick={() => {
+                    togglePlay();
+                    navigate('/now-playing');
+                  }}
                   className="w-full flex items-center gap-3 py-2.5 hover:bg-[var(--bg-inset)] transition-colors -mx-2 px-2 group"
                   aria-label={`Play track ${i + 1}: ${track.title}`}
                 >
@@ -158,6 +169,7 @@ export default function ArtistDetailRoute() {
               >
                 <button
                   type="button"
+                  onClick={() => navigate(`/library/albums/${album.id}`)}
                   className="w-full text-left group"
                   aria-label={`Open album: ${album.title}`}
                 >

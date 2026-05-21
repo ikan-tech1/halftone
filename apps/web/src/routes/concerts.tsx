@@ -6,7 +6,9 @@
 
 import { motion } from 'framer-motion';
 import { Calendar, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useUIStore } from '../stores/uiStore';
 
 interface Concert {
   id: string;
@@ -92,7 +94,15 @@ const MOCK_CONCERTS: Concert[] = [
   },
 ];
 
-function ConcertCard({ concert, index }: { concert: Concert; index: number }) {
+function ConcertCard({
+  concert,
+  index,
+  onTickets,
+}: {
+  concert: Concert;
+  index: number;
+  onTickets: (concert: Concert) => void;
+}) {
   return (
     <motion.article
       initial={{ opacity: 0, y: 12 }}
@@ -102,6 +112,7 @@ function ConcertCard({ concert, index }: { concert: Concert; index: number }) {
     >
       <button
         type="button"
+        onClick={() => onTickets(concert)}
         className="w-full text-left group"
         aria-label={`View ${concert.artist} at ${concert.venue} on ${concert.date}`}
       >
@@ -207,10 +218,23 @@ function ConcertCard({ concert, index }: { concert: Concert; index: number }) {
   );
 }
 
+const FILTER_TABS = ['All', 'This week', 'This month', 'Free', 'Sold out'] as const;
+type FilterTab = (typeof FILTER_TABS)[number];
+
 export default function ConcertsRoute() {
   const navigate = useNavigate();
+  const pushToast = useUIStore((s) => s.pushToast);
+  const [activeFilter, setActiveFilter] = useState<FilterTab>('All');
 
   const topMatch = MOCK_CONCERTS.reduce((best, c) => (c.match > best.match ? c : best));
+
+  function handleTickets(concert: Concert) {
+    pushToast({
+      message: `${concert.artist} · ${concert.venue}`,
+      description: `${concert.date} · ${concert.price} — real ticket links coming soon`,
+      tone: 'info',
+    });
+  }
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
@@ -275,6 +299,7 @@ export default function ConcertsRoute() {
 
           <button
             type="button"
+            onClick={() => handleTickets(topMatch)}
             className="relative w-full text-left p-5"
             aria-label={`Top match: ${topMatch.artist} at ${topMatch.venue} on ${topMatch.date}`}
           >
@@ -357,31 +382,35 @@ export default function ConcertsRoute() {
         role="tablist"
         aria-label="Concert filters"
       >
-        {['All', 'This week', 'This month', 'Free', 'Sold out'].map((tab, i) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={i === 0}
-            className="flex-shrink-0 px-3 py-1.5 transition-colors"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '11px',
-              background: i === 0 ? 'var(--ink)' : 'transparent',
-              color: i === 0 ? 'var(--paper)' : 'var(--text-secondary)',
-              border: i === 0 ? 'none' : '1px solid var(--border)',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {tab}
-          </button>
-        ))}
+        {FILTER_TABS.map((tab) => {
+          const isActive = activeFilter === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveFilter(tab)}
+              className="flex-shrink-0 px-3 py-1.5 transition-colors"
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '11px',
+                background: isActive ? 'var(--ink)' : 'transparent',
+                color: isActive ? 'var(--paper)' : 'var(--text-secondary)',
+                border: isActive ? 'none' : '1px solid var(--border)',
+                letterSpacing: '0.04em',
+              }}
+            >
+              {tab}
+            </button>
+          );
+        })}
       </div>
 
       {/* Concert list */}
       <div className="px-4 md:px-6 pb-32 space-y-3">
         {MOCK_CONCERTS.map((concert, i) => (
-          <ConcertCard key={concert.id} concert={concert} index={i} />
+          <ConcertCard key={concert.id} concert={concert} index={i} onTickets={handleTickets} />
         ))}
       </div>
 

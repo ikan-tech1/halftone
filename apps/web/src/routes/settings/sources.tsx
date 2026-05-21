@@ -7,6 +7,7 @@
 import { motion } from 'framer-motion';
 import { Check, ChevronRight, ExternalLink, Music, Server, Wifi } from 'lucide-react';
 import { useState } from 'react';
+import { useUIStore } from '../../stores/uiStore';
 
 interface Source {
   id: string;
@@ -55,13 +56,20 @@ const SOURCES: Source[] = [
   },
 ];
 
-function SourceRow({ source }: { source: Source }) {
+function SourceRow({
+  source,
+  onConnect,
+}: {
+  source: Source;
+  onConnect: (source: Source) => void;
+}) {
   const [hovering, setHovering] = useState(false);
   const Icon = source.icon;
 
   return (
     <button
       type="button"
+      onClick={() => onConnect(source)}
       className="w-full flex items-center gap-4 px-0 py-4 text-left group transition-colors hover:bg-[var(--bg-inset)] -mx-4 px-4"
       style={{ borderBottom: '1px solid var(--border)' }}
       onMouseEnter={() => setHovering(true)}
@@ -145,6 +153,30 @@ function SourceRow({ source }: { source: Source }) {
 }
 
 export default function SourcesSettingsRoute() {
+  const pushToast = useUIStore((s) => s.pushToast);
+
+  function handleConnect(source: Source) {
+    if (source.connected) {
+      pushToast({
+        message: `${source.name} connected`,
+        description: 'Settings for this source coming soon',
+        tone: 'info',
+      });
+    } else if (source.badge === 'Phase 2') {
+      pushToast({
+        message: `${source.name}`,
+        description: 'Local file import is coming in Phase 2',
+        tone: 'info',
+      });
+    } else {
+      pushToast({
+        message: `Connect ${source.name}`,
+        description: "OAuth flow coming soon — we're building it now",
+        tone: 'info',
+      });
+    }
+  }
+
   return (
     <div className="px-4 md:px-8 py-6 max-w-xl">
       <motion.div
@@ -167,7 +199,7 @@ export default function SourcesSettingsRoute() {
 
         <div>
           {SOURCES.map((source) => (
-            <SourceRow key={source.id} source={source} />
+            <SourceRow key={source.id} source={source} onConnect={handleConnect} />
           ))}
         </div>
 
@@ -190,6 +222,13 @@ export default function SourcesSettingsRoute() {
           </p>
           <button
             type="button"
+            onClick={() =>
+              pushToast({
+                message: 'Radio stations',
+                description: 'Browse SomaFM and more from the Search page',
+                tone: 'info',
+              })
+            }
             className="flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}
           >

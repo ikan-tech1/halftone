@@ -5,6 +5,8 @@
 import { motion } from 'framer-motion';
 import { ChevronLeft, Info, Play, Shuffle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { usePlayerStore } from '../../stores/playerStore';
+import { useUIStore } from '../../stores/uiStore';
 
 const MOCK_TRACKS = [
   { id: '1', title: 'Geyser', artist: 'Mitski', duration: '3:47', trackNumber: 1 },
@@ -23,6 +25,8 @@ const MOCK_TRACKS = [
 export default function AlbumDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const pushToast = useUIStore((s) => s.pushToast);
 
   const albumName = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Album';
 
@@ -77,6 +81,10 @@ export default function AlbumDetailRoute() {
         <div className="flex gap-3 mt-5">
           <button
             type="button"
+            onClick={() => {
+              togglePlay();
+              navigate('/now-playing');
+            }}
             className="flex items-center gap-2 px-5 py-2.5 bg-[var(--text-primary)] text-[var(--bg)] font-semibold"
             aria-label={`Play album: ${albumName}`}
             style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
@@ -86,6 +94,10 @@ export default function AlbumDetailRoute() {
           </button>
           <button
             type="button"
+            onClick={() => {
+              togglePlay();
+              navigate('/now-playing');
+            }}
             className="flex items-center gap-2 px-4 py-2.5 border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Shuffle album"
           >
@@ -93,6 +105,13 @@ export default function AlbumDetailRoute() {
           </button>
           <button
             type="button"
+            onClick={() =>
+              pushToast({
+                message: `${albumName}`,
+                description: 'Album info coming soon — ask the DJ for details',
+                tone: 'info',
+              })
+            }
             className="flex items-center gap-2 px-4 py-2.5 border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Tell me about this album"
           >
@@ -113,6 +132,10 @@ export default function AlbumDetailRoute() {
             >
               <button
                 type="button"
+                onClick={() => {
+                  togglePlay();
+                  navigate('/now-playing');
+                }}
                 className="w-full grid grid-cols-[2rem_1fr_auto] gap-x-3 items-center py-2.5 hover:bg-[var(--bg-inset)] transition-colors -mx-2 px-2 group"
                 aria-label={`Play track ${track.trackNumber}: ${track.title}`}
               >

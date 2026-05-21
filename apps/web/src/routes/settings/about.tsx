@@ -5,6 +5,7 @@
 
 import { motion } from 'framer-motion';
 import { ExternalLink, Github } from 'lucide-react';
+import { useUIStore } from '../../stores/uiStore';
 
 const APP_VERSION = '0.1.0';
 const BUILD_DATE = '2026-05-21';
@@ -60,6 +61,8 @@ function Kbd({ children }: { children: string }) {
 }
 
 export default function AboutSettingsRoute() {
+  const pushToast = useUIStore((s) => s.pushToast);
+
   return (
     <div className="px-4 md:px-8 py-6 max-w-xl">
       <motion.div
@@ -109,19 +112,48 @@ export default function AboutSettingsRoute() {
         <div className="space-y-0 mb-8" style={{ border: '1px solid var(--border)' }}>
           {[
             { label: 'GitHub', href: 'https://github.com/halftone-fm', icon: Github },
-            { label: 'Report a bug', href: '#', icon: ExternalLink },
-            { label: 'Privacy policy', href: '#', icon: ExternalLink },
-            { label: 'Terms of service', href: '#', icon: ExternalLink },
+            {
+              label: 'Report a bug',
+              href: 'mailto:eashan.g1998@gmail.com?subject=Halftone+bug+report',
+              icon: ExternalLink,
+            },
+            { label: 'Privacy policy', href: null, icon: ExternalLink },
+            { label: 'Terms of service', href: null, icon: ExternalLink },
           ].map((link) => {
             const Icon = link.icon;
+            if (link.href) {
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
+                  style={{ borderBottom: '1px solid var(--border)', textDecoration: 'none' }}
+                >
+                  <span
+                    className="font-medium text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                  >
+                    {link.label}
+                  </span>
+                  <Icon size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
+                </a>
+              );
+            }
             return (
-              <a
+              <button
                 key={link.label}
-                href={link.href}
-                rel="noopener noreferrer"
-                target={link.href !== '#' ? '_blank' : undefined}
-                className="flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
-                style={{ borderBottom: '1px solid var(--border)', textDecoration: 'none' }}
+                type="button"
+                onClick={() =>
+                  pushToast({
+                    message: link.label,
+                    description: "Coming soon — we're still writing this!",
+                    tone: 'info',
+                  })
+                }
+                className="w-full flex items-center justify-between px-4 py-3 hover:bg-[var(--bg-inset)] transition-colors"
+                style={{ borderBottom: '1px solid var(--border)' }}
               >
                 <span
                   className="font-medium text-[var(--text-primary)]"
@@ -130,7 +162,7 @@ export default function AboutSettingsRoute() {
                   {link.label}
                 </span>
                 <Icon size={13} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-              </a>
+              </button>
             );
           })}
         </div>

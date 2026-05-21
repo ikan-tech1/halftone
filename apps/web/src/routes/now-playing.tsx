@@ -94,8 +94,6 @@ export default function NowPlayingRoute() {
   const next = usePlayerStore((s) => s.next);
   const prev = usePlayerStore((s) => s.prev);
   const nowPlaying = usePlayerStore((s) => s.nowPlaying);
-  const volume = usePlayerStore((s) => s.volume);
-  const setVolume = usePlayerStore((s) => s.setVolume);
   const trackPositionMs = usePlayerStore((s) => s.trackPositionMs);
   const seekTo = usePlayerStore((s) => s.seekTo);
   const tickTrackPosition = usePlayerStore((s) => s.tickTrackPosition);
@@ -140,12 +138,10 @@ export default function NowPlayingRoute() {
 
   // When a catalog track is playing, use its artwork. Fall back to station art.
   const artworkUrl = currentTrack?.artworkUrl ?? (station ? generateStationArtURL(station) : '');
-  const accent = station?.color ?? 'var(--risograph-orange)';
 
   // Show track or station data
   const displayTitle = currentTrack?.title ?? nowPlaying?.title ?? station?.name ?? '';
   const displayArtist = currentTrack?.artist ?? nowPlaying?.artist ?? station?.genre ?? '';
-  const displayAlbum = currentTrack?.album ?? '';
 
   // Lock scroll
   useEffect(() => {
@@ -711,7 +707,8 @@ export default function NowPlayingRoute() {
                     seekTo(Math.round(fraction * durationMs));
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight') seekTo(Math.min(durationMs, trackPositionMs + 5000));
+                    if (e.key === 'ArrowRight')
+                      seekTo(Math.min(durationMs, trackPositionMs + 5000));
                     if (e.key === 'ArrowLeft') seekTo(Math.max(0, trackPositionMs - 5000));
                   }}
                 >
@@ -732,11 +729,7 @@ export default function NowPlayingRoute() {
             ) : (
               <div
                 className="w-full h-0.5 bg-[var(--border-strong)] relative overflow-hidden"
-                role="progressbar"
-                aria-label="Track progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={0}
+                aria-label="Track progress (live stream)"
               >
                 {/* Live stream — no seekable progress */}
                 <div
