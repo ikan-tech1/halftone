@@ -4,7 +4,11 @@
 
 import { motion } from 'framer-motion';
 import { ChevronLeft, Play, Shuffle } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { WhyChip } from '../../components/explainer/WhyAmIHearingThis';
+import { AICoverPicker } from '../../components/playlist/AICoverPicker';
+import type { CoverProposal } from '../../utils/use-ai-playlist';
 
 const MOCK_TRACKS = [
   {
@@ -53,7 +57,30 @@ export default function PlaylistDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const name = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Playlist';
+  const initialName = id
+    ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : 'Playlist';
+
+  const [name, setName] = useState(initialName);
+  const [acceptedCover, setAcceptedCover] = useState<CoverProposal | null>(null);
+  const [showAIPicker, setShowAIPicker] = useState(true);
+
+  const aiTracks = MOCK_TRACKS.map((t) => ({
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+  }));
+
+  const handleAccept = ({ title, cover }: { title: string; cover: CoverProposal }) => {
+    setName(title);
+    setAcceptedCover(cover);
+    setShowAIPicker(false);
+  };
+
+  const heroBg =
+    acceptedCover?.kind === 'procedural'
+      ? `linear-gradient(135deg, ${acceptedCover.palette[0]}, ${acceptedCover.palette[1]})`
+      : 'linear-gradient(135deg, #1E3FFF, #3B0F4A)';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -73,15 +100,24 @@ export default function PlaylistDetailRoute() {
           Library
         </button>
 
-        <div
-          className="w-24 h-24 mb-4"
-          style={{
-            background: 'linear-gradient(135deg, #1E3FFF, #3B0F4A)',
-            backgroundImage: 'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
-            backgroundSize: '16px 16px',
-          }}
-          aria-hidden="true"
-        />
+        {acceptedCover?.kind === 'image' ? (
+          <img
+            src={acceptedCover.url}
+            alt={`Cover for ${name}`}
+            className="w-24 h-24 mb-4 object-cover"
+          />
+        ) : (
+          <div
+            className="w-24 h-24 mb-4"
+            style={{
+              background: heroBg,
+              backgroundImage:
+                'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+              backgroundSize: '16px 16px',
+            }}
+            aria-hidden="true"
+          />
+        )}
 
         <h1
           className="font-bold text-[var(--text-primary)] mb-1"
@@ -115,9 +151,22 @@ export default function PlaylistDetailRoute() {
         </div>
       </div>
 
+      {/* AI cover + title picker — shows once 5+ tracks are present.
+          Auto-hides once the user accepts a proposal. */}
+      {showAIPicker && (
+        <div className="px-4 md:px-6 mt-2 mb-8">
+          <AICoverPicker
+            tracks={aiTracks}
+            initialTitle={name}
+            onAccept={handleAccept}
+            onDismiss={() => setShowAIPicker(false)}
+          />
+        </div>
+      )}
+
       {/* Track list */}
       <div className="px-4 md:px-6 pb-32">
-        <div className="grid grid-cols-[2rem_1fr_auto] gap-x-3 items-center border-b border-[var(--border)] pb-2 mb-2">
+        <div className="grid grid-cols-[2rem_1fr_auto_auto] gap-x-3 items-center border-b border-[var(--border)] pb-2 mb-2">
           <span
             className="ht-mono text-[var(--text-tertiary)]"
             style={{ fontSize: '11px', textAlign: 'center' }}
@@ -130,6 +179,7 @@ export default function PlaylistDetailRoute() {
           <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
             Time
           </span>
+          <span className="sr-only">Actions</span>
         </div>
         <ul className="divide-y divide-[var(--border)]">
           {MOCK_TRACKS.map((track, i) => (
@@ -139,41 +189,47 @@ export default function PlaylistDetailRoute() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04, duration: 0.38 }}
             >
-              <button
-                type="button"
-                className="w-full grid grid-cols-[2rem_1fr_auto] gap-x-3 items-center py-2.5 hover:bg-[var(--bg-inset)] transition-colors -mx-2 px-2 group"
-                aria-label={`Play track ${i + 1}: ${track.title} by ${track.artist}`}
-              >
-                <span
-                  className="ht-mono text-[var(--text-tertiary)] text-center group-hover:hidden"
-                  style={{ fontSize: '11px' }}
+              <div className="w-full grid grid-cols-[2rem_1fr_auto_auto] gap-x-3 items-center py-2.5 hover:bg-[var(--bg-inset)] transition-colors -mx-2 px-2 group">
+                <button
+                  type="button"
+                  className="grid grid-cols-subgrid col-span-3 items-center text-left"
+                  aria-label={`Play track ${i + 1}: ${track.title} by ${track.artist}`}
                 >
-                  {i + 1}
-                </span>
-                <span
-                  className="hidden group-hover:flex items-center justify-center"
-                  aria-hidden="true"
-                >
-                  <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
-                </span>
-                <div className="text-left min-w-0">
-                  <p
-                    className="truncate text-[var(--text-primary)] font-medium"
-                    style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                  >
-                    {track.title}
-                  </p>
-                  <p
-                    className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)] text-center group-hover:hidden"
                     style={{ fontSize: '11px' }}
                   >
-                    {track.artist}
-                  </p>
-                </div>
-                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
-                  {track.duration}
-                </span>
-              </button>
+                    {i + 1}
+                  </span>
+                  <span
+                    className="hidden group-hover:flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
+                  </span>
+                  <div className="text-left min-w-0">
+                    <p
+                      className="truncate text-[var(--text-primary)] font-medium"
+                      style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                    >
+                      {track.title}
+                    </p>
+                    <p
+                      className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                      style={{ fontSize: '11px' }}
+                    >
+                      {track.artist}
+                    </p>
+                  </div>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '11px' }}
+                  >
+                    {track.duration}
+                  </span>
+                </button>
+                <WhyChip trackId={track.id} trackTitle={track.title} trackArtist={track.artist} />
+              </div>
             </motion.li>
           ))}
         </ul>

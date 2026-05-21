@@ -1,4 +1,9 @@
-import type { TrackSummary, AlbumSummary, ArtistSummary, PlaylistSummary } from '../../src/types/index.ts';
+import type {
+  AlbumSummary,
+  ArtistSummary,
+  PlaylistSummary,
+  TrackSummary,
+} from '../../src/types/index.ts';
 
 /**
  * Sample data for Storybook. *No* network requests — we use solid color

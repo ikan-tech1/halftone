@@ -9,10 +9,10 @@
  * 5. Singleton behaviour
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioGraph } from '../src/AudioGraph.ts';
-import { replayGainFactor, parseReplayGainTag } from '../src/ReplayGain.ts';
 import { defaultEqGains } from '../src/Eq.ts';
+import { parseReplayGainTag, replayGainFactor } from '../src/ReplayGain.ts';
 
 // ─── Mock Web Audio API ───────────────────────────────────────────────────────
 
@@ -44,8 +44,12 @@ class MockAnalyserNode {
   connect(_node: unknown): void {}
   disconnect(): void {}
 
-  setFftData(data: Uint8Array): void { this._fftData = data; }
-  setTimeData(data: Uint8Array): void { this._timeData = data; }
+  setFftData(data: Uint8Array): void {
+    this._fftData = data;
+  }
+  setTimeData(data: Uint8Array): void {
+    this._timeData = data;
+  }
 }
 
 class MockGainNode {
@@ -398,7 +402,9 @@ describe('Failure mode #7 — Apple DRM canVisualize=false', () => {
   });
 
   it('SpotifyReadOnlyAdapter resolveStream throws (no playback allowed)', async () => {
-    const { SpotifyReadOnlyAdapter } = await import('../src/ProviderAdapters/SpotifyReadOnlyAdapter.ts');
+    const { SpotifyReadOnlyAdapter } = await import(
+      '../src/ProviderAdapters/SpotifyReadOnlyAdapter.ts'
+    );
     const adapter = new SpotifyReadOnlyAdapter();
     const track = {
       id: 'spotify-track-id',

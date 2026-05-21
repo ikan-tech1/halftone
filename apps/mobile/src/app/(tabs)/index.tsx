@@ -15,15 +15,9 @@ import { router } from 'expo-router';
  *
  * No infinite-scroll algo feed. No "Made for You" wall.
  */
-import React, { useMemo } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import type React from 'react';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayerStore } from '../../hooks/usePlayerStore';
 import { useTheme } from '../../providers/ThemeProvider';
@@ -76,10 +70,7 @@ export default function HomeScreen() {
   const ink = isDark ? colors.newsprint : colors.pressBlack;
   const paper = isDark ? colors.pressBlack : colors.newsprint;
 
-  const dateline = useMemo(
-    () => buildDateline(HERO.trackCount, HERO.durationMin),
-    [],
-  );
+  const dateline = useMemo(() => buildDateline(HERO.trackCount, HERO.durationMin), []);
 
   return (
     <ScrollView
@@ -169,11 +160,7 @@ export default function HomeScreen() {
 
       {/* ── Continue shelf ────────────────────────────────────────── */}
       {currentTrack && (
-        <Shelf
-          label="CONTINUE"
-          isDark={isDark}
-          ink={ink}
-        >
+        <Shelf label="CONTINUE" isDark={isDark} ink={ink}>
           <TouchableOpacity
             style={[
               styles.continueCard,
@@ -220,10 +207,7 @@ export default function HomeScreen() {
 
       {/* ── Recently Played shelf ─────────────────────────────────── */}
       <Shelf label="RECENTLY PLAYED" isDark={isDark} ink={ink}>
-        <EmptyShelfNote
-          text="Nothing yet. Hit play on anything."
-          isDark={isDark}
-        />
+        <EmptyShelfNote text="Nothing yet. Hit play on anything." isDark={isDark} />
       </Shelf>
 
       {/* ── From Your Library shelf ───────────────────────────────── */}
@@ -254,10 +238,7 @@ export default function HomeScreen() {
 
       {/* ── Discoveries shelf ─────────────────────────────────────── */}
       <Shelf label="DISCOVERIES" isDark={isDark} ink={ink}>
-        <EmptyShelfNote
-          text="The good stuff the algorithm never finds."
-          isDark={isDark}
-        />
+        <EmptyShelfNote text="The good stuff the algorithm never finds." isDark={isDark} />
       </Shelf>
     </ScrollView>
   );
@@ -375,7 +356,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   heroTitle: {
-    fontFamily: typography.display,        // Playfair Display Italic
+    fontFamily: typography.display, // Playfair Display Italic
     fontSize: 56,
     lineHeight: 60,
     color: colors.newsprint,

@@ -12,15 +12,15 @@
 
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { applyAdaptivePalette, setCanvas } from '../../src/utils/adaptivePalette.ts';
+import { type LyricLine, LyricsScroller } from '../../src/components/LyricsScroller.tsx';
 import { NowPlayingShell } from '../../src/components/NowPlayingShell.tsx';
-import { Waveform, fakePeaks } from '../../src/components/Waveform.tsx';
-import { LyricsScroller, type LyricLine } from '../../src/components/LyricsScroller.tsx';
 import { QueueList } from '../../src/components/QueueList.tsx';
-import { Tabs, TabList, Tab, TabPanel } from '../../src/primitives/Tabs.tsx';
+import { Waveform, fakePeaks } from '../../src/components/Waveform.tsx';
 import { Button } from '../../src/primitives/Button.tsx';
 import { IconButton } from '../../src/primitives/IconButton.tsx';
 import { Popover } from '../../src/primitives/Popover.tsx';
+import { Tab, TabList, TabPanel, Tabs } from '../../src/primitives/Tabs.tsx';
+import { applyAdaptivePalette, setCanvas } from '../../src/utils/adaptivePalette.ts';
 import { sampleTracks } from '../2-Components/sampleData.ts';
 
 const meta: Meta = { title: 'Anchor screens/Now Playing' };
@@ -81,19 +81,40 @@ export const Default: StoryObj = {
 
     const transport = (
       <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-        <span style={{ fontFamily: 'var(--ht-font-mono)', fontSize: 13, color: 'var(--ht-text-muted)', minWidth: 56 }}>
+        <span
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 13,
+            color: 'var(--ht-text-muted)',
+            minWidth: 56,
+          }}
+        >
           {fmt(currentTimeSec)}
         </span>
         <div style={{ flex: 1 }}>
           <Waveform peaks={peaks} progress={progress} onSeek={setProgress} height={48} />
         </div>
-        <span style={{ fontFamily: 'var(--ht-font-mono)', fontSize: 13, color: 'var(--ht-text-muted)', minWidth: 56, textAlign: 'right' }}>
+        <span
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 13,
+            color: 'var(--ht-text-muted)',
+            minWidth: 56,
+            textAlign: 'right',
+          }}
+        >
           {fmt(track.durationSec)}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <IconButton label="Previous" variant="ghost"><Prev /></IconButton>
-          <IconButton label="Pause" variant="accent" size="lg"><Pause /></IconButton>
-          <IconButton label="Next" variant="ghost"><Next /></IconButton>
+          <IconButton label="Previous" variant="ghost">
+            <Prev />
+          </IconButton>
+          <IconButton label="Pause" variant="accent" size="lg">
+            <Pause />
+          </IconButton>
+          <IconButton label="Next" variant="ghost">
+            <Next />
+          </IconButton>
         </div>
       </div>
     );
@@ -106,7 +127,12 @@ export const Default: StoryObj = {
           <Tab value="why">Why am I hearing this?</Tab>
         </TabList>
         <TabPanel value="lyrics" style={{ marginTop: 24, minHeight: 280 }}>
-          <LyricsScroller lines={lyrics} currentTimeSec={currentTimeSec} fontSize={36} maxChars={28} />
+          <LyricsScroller
+            lines={lyrics}
+            currentTimeSec={currentTimeSec}
+            fontSize={36}
+            maxChars={28}
+          />
         </TabPanel>
         <TabPanel value="queue" style={{ marginTop: 24, minHeight: 280 }}>
           <QueueList current={track} upcoming={sampleTracks.slice(2, 5)} />
@@ -115,16 +141,33 @@ export const Default: StoryObj = {
           <h4 style={{ font: 'italic 400 32px/1.15 var(--ht-font-display)', margin: 0 }}>
             You played Nala Sinephro twice last week.
           </h4>
-          <p style={{ marginTop: 12, font: '450 17px/1.5 var(--ht-font-body)', color: 'var(--ht-text-muted)', maxWidth: '52ch' }}>
-            This sits next to her records on the same shelf — same MERT cluster (0.82 cosine), +18° on the chrome rotation. We boosted novelty by 0.2 so it isn't the obvious pick.
+          <p
+            style={{
+              marginTop: 12,
+              font: '450 17px/1.5 var(--ht-font-body)',
+              color: 'var(--ht-text-muted)',
+              maxWidth: '52ch',
+            }}
+          >
+            This sits next to her records on the same shelf — same MERT cluster (0.82 cosine), +18°
+            on the chrome rotation. We boosted novelty by 0.2 so it isn't the obvious pick.
           </p>
           <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
             <Button variant="secondary">More like this.</Button>
             <Button variant="ghost">Less of this.</Button>
             <Popover trigger={<Button variant="ghost">Signal path</Button>}>
-              <h4 style={{ font: 'italic 400 20px/1.2 var(--ht-font-display)', margin: 0 }}>Roon-style signal path</h4>
-              <p style={{ marginTop: 8, font: '13px/1.4 var(--ht-font-mono)', color: 'var(--ht-text-muted)' }}>
-                src://archive.org/cellophane.flac → demux → FLAC 24-bit / 96kHz → CoreAudio → 32/96 out
+              <h4 style={{ font: 'italic 400 20px/1.2 var(--ht-font-display)', margin: 0 }}>
+                Roon-style signal path
+              </h4>
+              <p
+                style={{
+                  marginTop: 8,
+                  font: '13px/1.4 var(--ht-font-mono)',
+                  color: 'var(--ht-text-muted)',
+                }}
+              >
+                src://archive.org/cellophane.flac → demux → FLAC 24-bit / 96kHz → CoreAudio → 32/96
+                out
               </p>
             </Popover>
           </div>
@@ -151,6 +194,19 @@ function fmt(sec?: number) {
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
-const Prev = () => <svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 2v14M15 2l-9 7 9 7V2Z" fill="currentColor" /></svg>;
-const Next = () => <svg width="18" height="18" viewBox="0 0 18 18"><path d="M14 2v14M3 2l9 7-9 7V2Z" fill="currentColor" /></svg>;
-const Pause = () => <svg width="20" height="20" viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" fill="currentColor" /><rect x="12" y="3" width="4" height="14" fill="currentColor" /></svg>;
+const Prev = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18">
+    <path d="M4 2v14M15 2l-9 7 9 7V2Z" fill="currentColor" />
+  </svg>
+);
+const Next = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18">
+    <path d="M14 2v14M3 2l9 7-9 7V2Z" fill="currentColor" />
+  </svg>
+);
+const Pause = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20">
+    <rect x="4" y="3" width="4" height="14" fill="currentColor" />
+    <rect x="12" y="3" width="4" height="14" fill="currentColor" />
+  </svg>
+);

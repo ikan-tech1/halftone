@@ -1,3 +1,5 @@
+import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono';
 /**
  * useFonts — loads all Halftone brand typefaces.
  *
@@ -22,23 +24,15 @@
  */
 import {
   PlayfairDisplay_400Regular,
-  PlayfairDisplay_700Bold,
   PlayfairDisplay_400Regular_Italic,
+  PlayfairDisplay_700Bold,
   PlayfairDisplay_700Bold_Italic,
 } from '@expo-google-fonts/playfair-display';
 import {
+  SpaceGrotesk_300Light,
   SpaceGrotesk_400Regular,
   SpaceGrotesk_700Bold,
-  SpaceGrotesk_300Light,
 } from '@expo-google-fonts/space-grotesk';
-import {
-  Inter_400Regular,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
-import {
-  JetBrainsMono_400Regular,
-} from '@expo-google-fonts/jetbrains-mono';
 import { useFonts as useExpoFonts } from 'expo-font';
 import { useEffect, useRef, useState } from 'react';
 
@@ -73,7 +67,7 @@ export function useFonts(): boolean {
 
     // Body (Söhne substitute)
     SohneBuch: Inter_400Regular,
-    SoehneBook: Inter_400Regular,   // alias used in some components
+    SoehneBook: Inter_400Regular, // alias used in some components
     SoehneHalbfett: Inter_600SemiBold,
     SoehneBreitHalbfett: Inter_700Bold,
 

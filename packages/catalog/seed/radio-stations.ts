@@ -7,7 +7,8 @@ export const STATIONS: Station[] = [
     name: 'DEF CON Radio',
     urls: ['https://ice2.somafm.com/defcon-128-mp3', 'https://ice4.somafm.com/defcon-128-mp3'],
     genre: 'Hacker electronica · Dark ambient',
-    description: 'Dark electronic music for hackers and digital explorers. The sound of the underground.',
+    description:
+      'Dark electronic music for hackers and digital explorers. The sound of the underground.',
     icon: '🖥️',
     color: '#a855f7',
     source: 'somafm',
@@ -18,9 +19,13 @@ export const STATIONS: Station[] = [
   {
     id: 'dronezone',
     name: 'Drone Zone',
-    urls: ['https://ice2.somafm.com/dronezone-128-mp3', 'https://ice4.somafm.com/dronezone-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/dronezone-128-mp3',
+      'https://ice4.somafm.com/dronezone-128-mp3',
+    ],
     genre: 'Ambient drone · Space music',
-    description: 'Deep ambient drone music for meditation, sleep, and deep focus. Minimalist soundscapes.',
+    description:
+      'Deep ambient drone music for meditation, sleep, and deep focus. Minimalist soundscapes.',
     icon: '🌌',
     color: '#6366f1',
     source: 'somafm',
@@ -31,9 +36,13 @@ export const STATIONS: Station[] = [
   {
     id: 'spacestation',
     name: 'Space Station',
-    urls: ['https://ice2.somafm.com/spacestation-128-mp3', 'https://ice4.somafm.com/spacestation-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/spacestation-128-mp3',
+      'https://ice4.somafm.com/spacestation-128-mp3',
+    ],
     genre: 'Ambient space · Cinematic',
-    description: 'Floating through the cosmos with cinematic ambient textures and stellar atmospheres.',
+    description:
+      'Floating through the cosmos with cinematic ambient textures and stellar atmospheres.',
     icon: '🚀',
     color: '#06b6d4',
     source: 'somafm',
@@ -44,7 +53,10 @@ export const STATIONS: Station[] = [
   {
     id: 'beatblender',
     name: 'Beat Blender',
-    urls: ['https://ice2.somafm.com/beatblender-128-mp3', 'https://ice4.somafm.com/beatblender-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/beatblender-128-mp3',
+      'https://ice4.somafm.com/beatblender-128-mp3',
+    ],
     genre: 'Deep house · Downtempo',
     description: 'Smooth deep house and downtempo beats for late-night sessions and chill lounges.',
     icon: '🎛️',
@@ -57,7 +69,10 @@ export const STATIONS: Station[] = [
   {
     id: 'vaporwaves',
     name: 'Vaporwaves',
-    urls: ['https://ice2.somafm.com/vaporwaves-128-mp3', 'https://ice4.somafm.com/vaporwaves-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/vaporwaves-128-mp3',
+      'https://ice4.somafm.com/vaporwaves-128-mp3',
+    ],
     genre: 'Vaporwave · Retro-futuristic',
     description: 'Aesthetic vaporwave and future funk. Neon-lit cityscapes and digital nostalgia.',
     icon: '🌴',
@@ -70,9 +85,13 @@ export const STATIONS: Station[] = [
   {
     id: 'secretagent',
     name: 'Secret Agent',
-    urls: ['https://ice2.somafm.com/secretagent-128-mp3', 'https://ice4.somafm.com/secretagent-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/secretagent-128-mp3',
+      'https://ice4.somafm.com/secretagent-128-mp3',
+    ],
     genre: 'Lounge · Spy jazz',
-    description: 'Lounge and exotica. Martinis, jazz, and mid-century cool. The soundtrack to a life of intrigue.',
+    description:
+      'Lounge and exotica. Martinis, jazz, and mid-century cool. The soundtrack to a life of intrigue.',
     icon: '🕵️',
     color: '#f59e0b',
     source: 'somafm',
@@ -83,9 +102,13 @@ export const STATIONS: Station[] = [
   {
     id: 'groovesalad',
     name: 'Groove Salad',
-    urls: ['https://ice2.somafm.com/groovesalad-128-mp3', 'https://ice4.somafm.com/groovesalad-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/groovesalad-128-mp3',
+      'https://ice4.somafm.com/groovesalad-128-mp3',
+    ],
     genre: 'Ambient · Downtempo',
-    description: 'A nice plate of ambient/downtempo beats and grooves. The original SomaFM classic.',
+    description:
+      'A nice plate of ambient/downtempo beats and grooves. The original SomaFM classic.',
     icon: '🥗',
     color: '#22c55e',
     source: 'somafm',
@@ -109,9 +132,13 @@ export const STATIONS: Station[] = [
   {
     id: 'suburbsofgoa',
     name: 'Suburbs of Goa',
-    urls: ['https://ice2.somafm.com/suburbsofgoa-128-mp3', 'https://ice4.somafm.com/suburbsofgoa-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/suburbsofgoa-128-mp3',
+      'https://ice4.somafm.com/suburbsofgoa-128-mp3',
+    ],
     genre: 'Psybient · Psychedelic',
-    description: 'Psybient and psychedelic world fusion. Trippy, hypnotic, transcendent. Goa vibes.',
+    description:
+      'Psybient and psychedelic world fusion. Trippy, hypnotic, transcendent. Goa vibes.',
     icon: '🛕',
     color: '#d946ef',
     source: 'somafm',
@@ -122,9 +149,13 @@ export const STATIONS: Station[] = [
   {
     id: 'digitalis',
     name: 'Digitalis',
-    urls: ['https://ice2.somafm.com/digitalis-128-mp3', 'https://ice4.somafm.com/digitalis-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/digitalis-128-mp3',
+      'https://ice4.somafm.com/digitalis-128-mp3',
+    ],
     genre: 'IDM · Glitch · Experimental',
-    description: 'Intelligent dance music, glitch, and experimental electronic. For the adventurous listener.',
+    description:
+      'Intelligent dance music, glitch, and experimental electronic. For the adventurous listener.',
     icon: '💊',
     color: '#ef4444',
     source: 'somafm',
@@ -135,9 +166,13 @@ export const STATIONS: Station[] = [
   {
     id: 'missioncontrol',
     name: 'Mission Control',
-    urls: ['https://ice2.somafm.com/missioncontrol-128-mp3', 'https://ice4.somafm.com/missioncontrol-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/missioncontrol-128-mp3',
+      'https://ice4.somafm.com/missioncontrol-128-mp3',
+    ],
     genre: 'Ambient · NASA transmissions',
-    description: 'Ambient music mixed with actual NASA mission transmissions. Space has never sounded so real.',
+    description:
+      'Ambient music mixed with actual NASA mission transmissions. Space has never sounded so real.',
     icon: '📡',
     color: '#8b5cf6',
     source: 'somafm',
@@ -148,9 +183,13 @@ export const STATIONS: Station[] = [
   {
     id: 'blackrockfm',
     name: 'Black Rock FM',
-    urls: ['https://ice2.somafm.com/blackrock-128-mp3', 'https://ice4.somafm.com/blackrock-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/blackrock-128-mp3',
+      'https://ice4.somafm.com/blackrock-128-mp3',
+    ],
     genre: 'Burning Man · Desert electronica',
-    description: 'Desert electronica and psytrance from the Burning Man playa. Dust, beats, and freedom.',
+    description:
+      'Desert electronica and psytrance from the Burning Man playa. Dust, beats, and freedom.',
     icon: '🏜️',
     color: '#f97316',
     source: 'somafm',
@@ -163,7 +202,8 @@ export const STATIONS: Station[] = [
     name: 'RP: Main Mix',
     urls: ['https://stream.radioparadise.com/aac-320', 'https://stream.radioparadise.com/mp3-192'],
     genre: 'Eclectic · World · Ambient',
-    description: 'Carefully curated eclectic mix from around the world. No algorithms, just good taste.',
+    description:
+      'Carefully curated eclectic mix from around the world. No algorithms, just good taste.',
     icon: '🌴',
     color: '#06b6d4',
     source: 'rp',
@@ -174,7 +214,10 @@ export const STATIONS: Station[] = [
   {
     id: 'rpmellow',
     name: 'RP: Mellow',
-    urls: ['https://stream.radioparadise.com/mellow-320', 'https://stream.radioparadise.com/mellow-192'],
+    urls: [
+      'https://stream.radioparadise.com/mellow-320',
+      'https://stream.radioparadise.com/mellow-192',
+    ],
     genre: 'Mellow · Soft electronica',
     description: 'The mellow side of Radio Paradise. Soft, gentle, and endlessly soothing.',
     icon: '🌊',
@@ -187,9 +230,13 @@ export const STATIONS: Station[] = [
   {
     id: 'rprock',
     name: 'RP: Rock',
-    urls: ['https://stream.radioparadise.com/rock-320', 'https://stream.radioparadise.com/rock-192'],
+    urls: [
+      'https://stream.radioparadise.com/rock-320',
+      'https://stream.radioparadise.com/rock-192',
+    ],
     genre: 'Instrumental rock · Post-rock',
-    description: 'Instrumental rock and post-rock. Explosive builds, atmospheric textures, cinematic journeys.',
+    description:
+      'Instrumental rock and post-rock. Explosive builds, atmospheric textures, cinematic journeys.',
     icon: '🎸',
     color: '#ef4444',
     source: 'rp',
@@ -202,7 +249,8 @@ export const STATIONS: Station[] = [
     name: 'Lainon: Ambient',
     urls: ['https://radio.lainon.life/radio/8000/radio.mp3'],
     genre: 'Ambient · Lo-fi',
-    description: 'Dreamy ambient and lo-fi electronica. Late-night vibes for the introspective soul.',
+    description:
+      'Dreamy ambient and lo-fi electronica. Late-night vibes for the introspective soul.',
     icon: '🌙',
     color: '#a78bfa',
     source: 'lainon',
@@ -241,7 +289,8 @@ export const STATIONS: Station[] = [
     name: 'Retro Future',
     urls: ['https://stream.retrofutureradio.com/live'],
     genre: 'Synthwave · Vaporwave',
-    description: 'Non-stop synthwave and retrowave. The future that never was, but always should have been.',
+    description:
+      'Non-stop synthwave and retrowave. The future that never was, but always should have been.',
     icon: '❄️',
     color: '#22d3ee',
     source: 'other',
@@ -254,7 +303,8 @@ export const STATIONS: Station[] = [
     name: 'Covers',
     urls: ['https://ice2.somafm.com/covers-128-mp3', 'https://ice4.somafm.com/covers-128-mp3'],
     genre: 'Instrumental covers',
-    description: 'Instrumental covers of popular songs reimagined as ambient soundscapes. Familiar yet foreign.',
+    description:
+      'Instrumental covers of popular songs reimagined as ambient soundscapes. Familiar yet foreign.',
     icon: '🎵',
     color: '#a3e635',
     source: 'somafm',
@@ -265,9 +315,13 @@ export const STATIONS: Station[] = [
   {
     id: 'deepspaceone',
     name: 'Deep Space One',
-    urls: ['https://ice2.somafm.com/deepspaceone-128-mp3', 'https://ice4.somafm.com/deepspaceone-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/deepspaceone-128-mp3',
+      'https://ice4.somafm.com/deepspaceone-128-mp3',
+    ],
     genre: 'Deep ambient · Experimental',
-    description: 'Deep ambient and experimental space music. The void has never sounded so beautiful.',
+    description:
+      'Deep ambient and experimental space music. The void has never sounded so beautiful.',
     icon: '🪐',
     color: '#7c3aed',
     source: 'somafm',
@@ -278,9 +332,13 @@ export const STATIONS: Station[] = [
   {
     id: 'illstreet',
     name: 'Illinois Street Lounge',
-    urls: ['https://ice2.somafm.com/illstreet-128-mp3', 'https://ice4.somafm.com/illstreet-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/illstreet-128-mp3',
+      'https://ice4.somafm.com/illstreet-128-mp3',
+    ],
     genre: 'Lounge · Bossa nova',
-    description: 'Lounge, bossa nova, and exotica. Sophisticated sounds for the discerning listener.',
+    description:
+      'Lounge, bossa nova, and exotica. Sophisticated sounds for the discerning listener.',
     icon: '🍸',
     color: '#fb923c',
     source: 'somafm',
@@ -304,9 +362,13 @@ export const STATIONS: Station[] = [
   {
     id: 'sonicuniverse',
     name: 'Sonic Universe',
-    urls: ['https://ice2.somafm.com/sonicuniverse-128-mp3', 'https://ice4.somafm.com/sonicuniverse-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/sonicuniverse-128-mp3',
+      'https://ice4.somafm.com/sonicuniverse-128-mp3',
+    ],
     genre: 'Avant-garde jazz · Experimental',
-    description: 'Avant-garde jazz and experimental sounds. Free-form, boundary-pushing, utterly unique.',
+    description:
+      'Avant-garde jazz and experimental sounds. Free-form, boundary-pushing, utterly unique.',
     icon: '🎺',
     color: '#facc15',
     source: 'somafm',
@@ -330,7 +392,10 @@ export const STATIONS: Station[] = [
   {
     id: 'southbysoma',
     name: 'South by Soma',
-    urls: ['https://ice2.somafm.com/southbysoma-128-mp3', 'https://ice4.somafm.com/southbysoma-128-mp3'],
+    urls: [
+      'https://ice2.somafm.com/southbysoma-128-mp3',
+      'https://ice4.somafm.com/southbysoma-128-mp3',
+    ],
     genre: 'Indie · Alternative',
     description: 'Indie and alternative music. The sound of the underground, curated with love.',
     icon: '🎤',
@@ -514,7 +579,8 @@ export const STATIONS: Station[] = [
     name: 'The In-Sound',
     urls: ['https://ice2.somafm.com/insound-128-mp3', 'https://ice4.somafm.com/insound-128-mp3'],
     genre: 'Electro lounge · Bossa beat',
-    description: 'Electro lounge and bossa beat. A cocktail of mid-century cool with modern groove.',
+    description:
+      'Electro lounge and bossa beat. A cocktail of mid-century cool with modern groove.',
     icon: '🍹',
     color: '#fb7185',
     source: 'somafm',

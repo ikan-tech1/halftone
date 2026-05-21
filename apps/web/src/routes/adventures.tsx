@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Compass, Loader2, Play, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '../utils/cn';
+import { explainApiBase } from '../utils/explain-api-base';
 
 type Step = 'pick-start' | 'pick-end' | 'configure' | 'generating' | 'ready';
 
@@ -31,16 +32,27 @@ const DEMO_TRACKS = [
   },
 ];
 
-// The morphing path (mock)
-const DEMO_PATH = [
-  { title: 'Tiny Dancer', artist: 'Elton John', genre: 'Piano rock' },
-  { title: 'Goodbye Yellow Brick Road', artist: 'Elton John', genre: 'Glam rock' },
-  { title: 'Rocketman', artist: 'Elton John', genre: 'Glam' },
-  { title: 'Space Oddity', artist: 'David Bowie', genre: '70s synth' },
-  { title: 'Blue Monday', artist: 'New Order', genre: '80s synth' },
-  { title: 'Acid Rain', artist: 'Chance the Rapper', genre: '90s house' },
-  { title: 'Outer Space / Carry On', artist: 'fun.', genre: 'Progressive' },
-  { title: 'Strobe', artist: 'deadmau5', genre: 'Progressive house' },
+interface PathStep {
+  step: number;
+  title: string;
+  artist: string;
+  genre: string;
+  trackId?: string | null;
+  bpm?: number | null;
+  energy?: number;
+}
+
+// The morphing path (mock fallback used when the API is unavailable —
+// real waypoints come from POST /adventure once the catalog is ingested).
+const DEMO_PATH: PathStep[] = [
+  { step: 1, title: 'Tiny Dancer', artist: 'Elton John', genre: 'Piano rock' },
+  { step: 2, title: 'Goodbye Yellow Brick Road', artist: 'Elton John', genre: 'Glam rock' },
+  { step: 3, title: 'Rocketman', artist: 'Elton John', genre: 'Glam' },
+  { step: 4, title: 'Space Oddity', artist: 'David Bowie', genre: '70s synth' },
+  { step: 5, title: 'Blue Monday', artist: 'New Order', genre: '80s synth' },
+  { step: 6, title: 'Acid Rain', artist: 'Chance the Rapper', genre: '90s house' },
+  { step: 7, title: 'Outer Space / Carry On', artist: 'fun.', genre: 'Progressive' },
+  { step: 8, title: 'Strobe', artist: 'deadmau5', genre: 'Progressive house' },
 ];
 
 export default function AdventuresRoute() {
@@ -50,6 +62,11 @@ export default function AdventuresRoute() {
   const [duration, setDuration] = useState(30);
   const [smoothness, setSmoothness] = useState(70);
   const [search, setSearch] = useState('');
+  // The morphing path comes from POST /adventure when both trackIds are real
+  // UUIDs; otherwise we render the demo path. State holds whatever path we
+  // currently want to render plus the optional Owl Alpha narration.
+  const [pathSteps, setPathSteps] = useState<PathStep[]>(DEMO_PATH);
+  const [narration, setNarration] = useState<string | null>(null);
 
   const handlePickStart = (t: (typeof DEMO_TRACKS)[0]) => {
     setStartTrack(t);
@@ -61,9 +78,78 @@ export default function AdventuresRoute() {
     setStep('configure');
   };
 
-  const handleGenerate = () => {
+  /** Approximate steps = roughly one stop per 3.5 minutes of duration. */
+  const stepsForDuration = (mins: number) => Math.max(5, Math.min(20, Math.round(mins / 3.5)));
+
+  /**
+   * Detect whether a track id looks like a real catalog UUID. The demo
+   * dataset uses slugs ("tiny-dancer"); the real catalog uses UUIDs.
+   * When both endpoints are slugs we skip the API and render the demo path,
+   * keeping the screen useful before the catalog is ingested.
+   */
+  const isUuid = (id: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+  const handleGenerate = async () => {
     setStep('generating');
-    window.setTimeout(() => setStep('ready'), 2000);
+    if (!startTrack || !endTrack) return;
+
+    // Real API path when both IDs are UUIDs
+    if (isUuid(startTrack.id) && isUuid(endTrack.id)) {
+      try {
+        const resp = await fetch(`${explainApiBase()}/adventure`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            startTrackId: startTrack.id,
+            destinationTrackId: endTrack.id,
+            steps: stepsForDuration(duration),
+            narrate: true,
+          }),
+        });
+        if (resp.ok) {
+          const data = (await resp.json()) as {
+            waypoints: Array<{
+              step: number;
+              trackId: string | null;
+              title?: string;
+              artist?: string;
+              bpm_target?: number | null;
+              energy?: number;
+              genre_hint?: string;
+            }>;
+            narration: string | null;
+          };
+          setPathSteps(
+            data.waypoints
+              .filter((w) => w.trackId)
+              .map((w) => ({
+                step: w.step,
+                title: w.title ?? 'Untitled',
+                artist: w.artist ?? 'Unknown',
+                genre: w.genre_hint ?? '',
+                trackId: w.trackId ?? null,
+                bpm: w.bpm_target ?? null,
+                energy: w.energy ?? 0.5,
+              })),
+          );
+          setNarration(data.narration ?? null);
+        }
+      } catch {
+        // Fall through to demo path
+      }
+    } else {
+      // Demo path with a soft Owl-Alpha-style narration generated locally
+      setPathSteps(DEMO_PATH);
+      setNarration(
+        `A path from "${startTrack.title}" to "${endTrack.title}" — starts piano-warm, climbs through 80s synth, and ends in modern progressive. The middle is the bridge.`,
+      );
+    }
+
+    // Brief delay so the loading state is visible (real API call is faster
+    // than the eye can register at low latency)
+    window.setTimeout(() => setStep('ready'), 600);
   };
 
   const filteredTracks = DEMO_TRACKS.filter(
@@ -424,7 +510,7 @@ export default function AdventuresRoute() {
                     className="ht-mono text-[var(--text-tertiary)] mt-1"
                     style={{ fontSize: '11px' }}
                   >
-                    {DEMO_PATH.length} tracks · {duration} minutes
+                    {pathSteps.length} tracks · {duration} minutes
                   </p>
                 </div>
                 <button
@@ -438,10 +524,54 @@ export default function AdventuresRoute() {
                 </button>
               </div>
 
-              <ul className="divide-y divide-[var(--border)]">
-                {DEMO_PATH.map((track, i) => (
+              {/* Owl-Alpha-generated narration — the editorial frame that
+                  tells the user WHY this path was chosen. */}
+              {narration && (
+                <motion.blockquote
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.36 }}
+                  className="p-4"
+                  style={{
+                    background: 'var(--ochre)',
+                    color: 'var(--ink)',
+                    borderLeft: '3px solid var(--ink)',
+                  }}
+                  data-testid="adventure-narration"
+                >
+                  <p
+                    className="italic"
+                    style={{
+                      fontFamily:
+                        'var(--font-display, "PP Editorial New", "Playfair Display", Georgia, serif)',
+                      fontSize: '16px',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {narration}
+                  </p>
+                  <p
+                    className="mt-2 uppercase"
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '9px',
+                      letterSpacing: '0.08em',
+                    }}
+                  >
+                    Narrated by Halftone · Owl Alpha
+                  </p>
+                </motion.blockquote>
+              )}
+
+              {/* Timeline */}
+              <ul
+                className="divide-y divide-[var(--border)]"
+                aria-label="Adventure path timeline"
+                data-testid="adventure-timeline"
+              >
+                {pathSteps.map((track, i) => (
                   <motion.li
-                    key={i}
+                    key={track.trackId ?? `${track.step}-${track.title}`}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.05, duration: 0.36 }}
@@ -451,12 +581,12 @@ export default function AdventuresRoute() {
                         className="ht-mono text-[var(--text-tertiary)] w-5 text-center"
                         style={{ fontSize: '11px' }}
                       >
-                        {i + 1}
+                        {track.step}
                       </span>
                       <div
                         className="w-1 self-stretch flex-shrink-0"
                         style={{
-                          background: `linear-gradient(180deg, ${startTrack?.color ?? '#000'} ${(i / DEMO_PATH.length) * 100}%, ${endTrack?.color ?? '#000'})`,
+                          background: `linear-gradient(180deg, ${startTrack?.color ?? '#000'} ${(i / pathSteps.length) * 100}%, ${endTrack?.color ?? '#000'})`,
                         }}
                         aria-hidden="true"
                       />
@@ -471,7 +601,9 @@ export default function AdventuresRoute() {
                           className="ht-mono text-[var(--text-tertiary)] mt-0.5"
                           style={{ fontSize: '11px' }}
                         >
-                          {track.artist} · {track.genre}
+                          {track.artist}
+                          {track.genre ? ` · ${track.genre}` : ''}
+                          {track.bpm ? ` · ${track.bpm}BPM` : ''}
                         </p>
                       </div>
                     </div>
@@ -485,6 +617,8 @@ export default function AdventuresRoute() {
                   setStep('pick-start');
                   setStartTrack(null);
                   setEndTrack(null);
+                  setNarration(null);
+                  setPathSteps(DEMO_PATH);
                 }}
                 className="ht-btn-ghost w-full py-2.5 text-center"
                 style={{

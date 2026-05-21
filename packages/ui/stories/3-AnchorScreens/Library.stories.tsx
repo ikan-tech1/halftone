@@ -9,23 +9,42 @@
 
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
+import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
+import { AlbumCard } from '../../src/components/AlbumCard.tsx';
+import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
+import { TopBar } from '../../src/components/TopBar.tsx';
 import { AppShell } from '../../src/layout/AppShell.tsx';
 import { Container } from '../../src/layout/Container.tsx';
 import { Grid, GridItem } from '../../src/layout/Grid.tsx';
 import { Stack } from '../../src/layout/Stack.tsx';
-import { Tabs, TabList, Tab } from '../../src/primitives/Tabs.tsx';
-import { Toggle } from '../../src/primitives/Toggle.tsx';
 import { Input } from '../../src/primitives/Input.tsx';
-import { TopBar } from '../../src/components/TopBar.tsx';
-import { AlbumCard } from '../../src/components/AlbumCard.tsx';
-import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
-import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
+import { Tab, TabList, Tabs } from '../../src/primitives/Tabs.tsx';
+import { Toggle } from '../../src/primitives/Toggle.tsx';
 import { sampleAlbum, sampleTrack } from '../2-Components/sampleData.ts';
 
-const meta: Meta = { title: 'Anchor screens/Library', parameters: { layout: 'fullscreen' }, decorators: [(Story) => <div style={{ padding: 0, margin: -24 }}><Story /></div>] };
+const meta: Meta = {
+  title: 'Anchor screens/Library',
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div style={{ padding: 0, margin: -24 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export default meta;
 
-const palette = ['#E2A93B', '#3B0F4A', '#1E3FFF', '#FF5B5B', '#C8FF00', '#0B0A07', '#7A2F8B', '#FF4D2E'];
+const palette = [
+  '#E2A93B',
+  '#3B0F4A',
+  '#1E3FFF',
+  '#FF5B5B',
+  '#C8FF00',
+  '#0B0A07',
+  '#7A2F8B',
+  '#FF4D2E',
+];
 
 function makeAlbum(i: number) {
   const titles = [
@@ -68,8 +87,11 @@ function makeAlbum(i: number) {
     id: `lib-${i}`,
     title: titles[i % titles.length] ?? sampleAlbum.title,
     artistName: artists[i % artists.length] ?? sampleAlbum.artistName,
-    year: 1984 + (i * 3) % 40,
-    coverUrl: makePlaceholder(titles[i % titles.length] ?? '', palette[i % palette.length] ?? '#000'),
+    year: 1984 + ((i * 3) % 40),
+    coverUrl: makePlaceholder(
+      titles[i % titles.length] ?? '',
+      palette[i % palette.length] ?? '#000',
+    ),
   };
 }
 
@@ -89,7 +111,12 @@ export const Default: StoryObj = {
         miniPlayer={<MiniPlayer track={sampleTrack} playing progress={0.42} />}
       >
         <Container>
-          <Stack direction="row" align="baseline" justify="between" style={{ padding: 'var(--ht-space-12) 0 var(--ht-space-8)' }}>
+          <Stack
+            direction="row"
+            align="baseline"
+            justify="between"
+            style={{ padding: 'var(--ht-space-12) 0 var(--ht-space-8)' }}
+          >
             <h1
               style={{
                 font: 'italic 400 96px/1 var(--ht-font-display)',
@@ -122,10 +149,7 @@ export const Default: StoryObj = {
           {/* Hero row — first album breaks the grid */}
           <Grid cols={{ sm: 4, md: 8, lg: 12 }}>
             <GridItem span={{ sm: 4, md: 8, lg: 6 }}>
-              <AlbumCard
-                album={{ ...makeAlbum(0), id: 'hero', year: 1990 }}
-                variant="hero"
-              />
+              <AlbumCard album={{ ...makeAlbum(0), id: 'hero', year: 1990 }} variant="hero" />
             </GridItem>
             <GridItem span={{ sm: 4, md: 4, lg: 6 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 24 }}>

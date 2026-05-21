@@ -64,7 +64,16 @@ export const Scale: StoryObj = {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         {steps.map(([label, size]) => (
-          <div key={label} style={{ display: 'flex', alignItems: 'baseline', gap: 24, borderBottom: '1px solid var(--ht-rule)', paddingBottom: 12 }}>
+          <div
+            key={label}
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 24,
+              borderBottom: '1px solid var(--ht-rule)',
+              paddingBottom: 12,
+            }}
+          >
             <span
               style={{
                 font: 'italic 400 ' + size + 'px/0.95 var(--ht-font-display)',
@@ -74,7 +83,14 @@ export const Scale: StoryObj = {
             >
               Halftone
             </span>
-            <span style={{ font: '400 11px/1.3 var(--ht-font-mono)', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ht-text-muted)' }}>
+            <span
+              style={{
+                font: '400 11px/1.3 var(--ht-font-mono)',
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                color: 'var(--ht-text-muted)',
+              }}
+            >
               {label}
             </span>
           </div>
@@ -107,10 +123,23 @@ function Specimen({
 }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span style={{ font: '500 11px/1.3 var(--ht-font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ht-text-muted)' }}>
+      <span
+        style={{
+          font: '500 11px/1.3 var(--ht-font-mono)',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          color: 'var(--ht-text-muted)',
+        }}
+      >
         {label}
       </span>
-      <span style={{ font: '450 17px/1.5 var(--ht-font-body)', color: 'var(--ht-text-muted)', maxWidth: '60ch' }}>
+      <span
+        style={{
+          font: '450 17px/1.5 var(--ht-font-body)',
+          color: 'var(--ht-text-muted)',
+          maxWidth: '60ch',
+        }}
+      >
         {usage}
       </span>
       <span

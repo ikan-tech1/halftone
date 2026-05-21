@@ -5,10 +5,15 @@
  * these tests run under jsdom and mock AudioGraph + ProviderAdapter.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { QueueManager } from '../src/QueueManager.ts';
-import type { ProviderAdapter, TrackRef, Capabilities, StreamHandle } from '../src/ProviderAdapters/index.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioGraph } from '../src/AudioGraph.ts';
+import type {
+  Capabilities,
+  ProviderAdapter,
+  StreamHandle,
+  TrackRef,
+} from '../src/ProviderAdapters/index.ts';
+import { QueueManager } from '../src/QueueManager.ts';
 
 // ─── Mock AudioGraph ────────────────────────────────────────────────────────
 
@@ -37,8 +42,12 @@ class MockAudioContext {
   createMediaElementSource(_el: HTMLMediaElement) {
     return { connect: vi.fn(), disconnect: vi.fn() };
   }
-  async resume() { this.state = 'running'; }
-  async close() { this.state = 'closed'; }
+  async resume() {
+    this.state = 'running';
+  }
+  async close() {
+    this.state = 'closed';
+  }
 }
 
 // ─── Mock ProviderAdapter ───────────────────────────────────────────────────
@@ -80,11 +89,14 @@ beforeEach(() => {
   // Reset AudioGraph singleton.
   (AudioGraph as unknown as { _instance: null })._instance = null;
   vi.stubGlobal('AudioContext', MockAudioContext);
-  vi.stubGlobal('AudioWorkletNode', class {
-    port = { onmessage: null, postMessage: vi.fn() };
-    connect = vi.fn();
-    disconnect = vi.fn();
-  });
+  vi.stubGlobal(
+    'AudioWorkletNode',
+    class {
+      port = { onmessage: null, postMessage: vi.fn() };
+      connect = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
 
   // jsdom's HTMLAudioElement.play() is not implemented — stub it.
   vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
@@ -301,8 +313,9 @@ describe('A-1: GainNode wiring — attach() receives the deck GainNode', () => {
     const [, gainArg] = attachSpy.mock.calls[0]!;
     expect(gainArg).toBeDefined();
     // Gain should have been modulated (setTargetAtTime called).
-    expect((gainArg as { gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }).gain.setTargetAtTime)
-      .toHaveBeenCalled();
+    expect(
+      (gainArg as { gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }).gain.setTargetAtTime,
+    ).toHaveBeenCalled();
   });
 
   it('crossfade uses the deck GainNodes (not zero-gain orphaned nodes)', async () => {

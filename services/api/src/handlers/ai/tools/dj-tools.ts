@@ -105,7 +105,13 @@ export function buildDJTools(): OpenRouterTool[] {
       type: 'function',
       function: {
         name: 'rewrite_queue',
-        description: 'Apply a diff to the playback queue: add, remove, or reorder tracks.',
+        description:
+          'Rewrite the playback queue. Two modes:\n' +
+          '  a) Pass a `diff` (add/remove/reorder) for fine-grained control.\n' +
+          '  b) Pass a `filter` (e.g. "fewer male vocals", "more 90s") + ' +
+          '`action` ("replace" | "after-current") to apply a high-level rule.\n' +
+          'When `filter` is set the server resolves it against the queue + ' +
+          'catalog and emits the corresponding diff itself.',
         parameters: {
           type: 'object',
           properties: {
@@ -140,8 +146,78 @@ export function buildDJTools(): OpenRouterTool[] {
                 },
               },
             },
+            filter: {
+              type: 'string',
+              description:
+                "Natural-language steering filter, e.g. 'fewer male vocals', " +
+                "'more 90s', 'drop the slow ones'",
+            },
+            action: {
+              type: 'string',
+              enum: ['replace', 'after-current'],
+              description:
+                "How to apply the filter — 'replace' rewrites everything after " +
+                "the current track; 'after-current' inserts the filtered set " +
+                'next without dropping what was queued.',
+            },
           },
-          required: ['diff'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'add_to_queue',
+        description:
+          'Append specific tracks to the queue. Use when the user picks tracks ' +
+          'by name or after a search tool resolved candidate IDs.',
+        parameters: {
+          type: 'object',
+          properties: {
+            trackIds: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Halftone track IDs to enqueue in order',
+              minItems: 1,
+              maxItems: 50,
+            },
+            position: {
+              type: 'string',
+              enum: ['next', 'end'],
+              default: 'end',
+            },
+          },
+          required: ['trackIds'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'take_me_somewhere',
+        description:
+          'Generate a 10-step sonic path from the current track to a destination. ' +
+          'Plans BPM, energy, and mood transitions. Returns waypoint track IDs ' +
+          'the client renders as a Sonic Adventure preview.',
+        parameters: {
+          type: 'object',
+          properties: {
+            destination: {
+              type: 'string',
+              description: 'Destination track ID (Halftone catalog UUID)',
+            },
+            startTrackId: {
+              type: 'string',
+              description: 'Starting track ID. Optional — defaults to the current playhead.',
+            },
+            steps: {
+              type: 'number',
+              default: 10,
+              minimum: 5,
+              maximum: 20,
+            },
+          },
+          required: ['destination'],
         },
       },
     },

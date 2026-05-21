@@ -5,12 +5,20 @@
  * - Hero motion: result list flying in with 50ms stagger
  * - No decoration — clean type, single search bar
  * - CLAP / natural language detected and labeled
+ *
+ * AI-2 wedge: when the heuristic detects a natural-language query (or the
+ * server intent classifier returns 'vibe' / 'discovery'), the result list
+ * splits into two tabs:
+ *   - "Literal" — keyword hits from Meilisearch
+ *   - "Semantic" — CLAP-retrieved tracks that match the vibe
  */
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Mic, Search, X } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { Mic, Search, Sparkles, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
 import { cn } from '../utils/cn';
+import { type NLSearchResult, useNLSearch } from '../utils/use-nl-search';
 
 const GENRE_BROWSE = [
   { id: 'shoegaze', label: 'Shoegaze', color: '#3B0F4A' },
@@ -23,81 +31,99 @@ const GENRE_BROWSE = [
   { id: 'r-and-b', label: 'R&B', color: '#E2A93B' },
 ];
 
-// Mock results
-const MOCK_RESULTS = [
+// Mock fallback results — used when the API is unreachable. Keeps the screen
+// useful in dev / offline / before the catalog is ingested.
+const MOCK_FALLBACK_RESULTS: NLSearchResult[] = [
   {
-    id: '1',
+    id: 'mock-1',
     title: 'Motion Picture Soundtrack',
     artist: 'Radiohead',
     album: 'Kid A',
-    year: 2000,
-    duration: '5:15',
-    source: 'apple',
+    providerId: 'mock',
+    score: 0.9,
   },
   {
-    id: '2',
+    id: 'mock-2',
     title: 'Black Swan',
     artist: 'Thom Yorke',
     album: 'The Eraser',
-    year: 2006,
-    duration: '4:53',
-    source: 'apple',
+    providerId: 'mock',
+    score: 0.85,
   },
   {
-    id: '3',
+    id: 'mock-3',
     title: 'Videotape',
     artist: 'Radiohead',
     album: 'In Rainbows',
-    year: 2007,
-    duration: '4:41',
-    source: 'apple',
+    providerId: 'mock',
+    score: 0.83,
   },
 ];
 
+const MOCK_SEMANTIC_RESULTS: NLSearchResult[] = [
+  {
+    id: 'mock-sem-1',
+    title: 'Holocene',
+    artist: 'Bon Iver',
+    album: 'Bon Iver',
+    providerId: 'mock',
+    score: 0.78,
+    isVibeMatch: true,
+  },
+  {
+    id: 'mock-sem-2',
+    title: "Lover, You Should've Come Over",
+    artist: 'Jeff Buckley',
+    album: 'Grace',
+    providerId: 'mock',
+    score: 0.74,
+    isVibeMatch: true,
+  },
+  {
+    id: 'mock-sem-3',
+    title: 'Black',
+    artist: 'Pearl Jam',
+    album: 'Ten',
+    providerId: 'mock',
+    score: 0.71,
+    isVibeMatch: true,
+  },
+];
+
+type ResultTab = 'literal' | 'semantic';
+
 export default function SearchRoute() {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<typeof MOCK_RESULTS>([]);
-  const [loading, setLoading] = useState(false);
-  const [isNlQuery, setIsNlQuery] = useState(false);
   const [activeSource, setActiveSource] = useState('all');
+  const [tab, setTab] = useState<ResultTab>('literal');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleSearch = useCallback((q: string) => {
-    setQuery(q);
-    if (!q.trim()) {
-      setResults([]);
-      setIsNlQuery(false);
-      return;
-    }
-    setLoading(true);
-    // Detect natural-language query heuristic — these are the input words
-    // the user might type. The banned-word policy in DESIGN_MANIFESTO §7
-    // applies to copy we write, not to terms we *match* in user queries.
-    const nlKeywords = [
-      'like',
-      'similar',
-      'sounds',
-      'feel',
-      'something',
-      'vibe',
-      'mood',
-      'that song',
-    ];
-    setIsNlQuery(nlKeywords.some((kw) => q.toLowerCase().includes(kw)));
+  // The NL search hook handles debounce, intent classification, splitting
+  // into literal vs semantic, and session caching.
+  const nl = useNLSearch(query);
 
-    window.setTimeout(() => {
-      setResults(
-        MOCK_RESULTS.filter(
-          (r) =>
-            r.title.toLowerCase().includes(q.toLowerCase()) ||
-            r.artist.toLowerCase().includes(q.toLowerCase()),
-        )
-          .concat(MOCK_RESULTS)
-          .slice(0, 8),
-      );
-      setLoading(false);
-    }, 280);
-  }, []);
+  // Fallback for offline / pre-catalog dev: if the API errored AND we have a
+  // non-empty query, blend in the mocks so the screen never goes blank.
+  const literalResults = useMemo<NLSearchResult[]>(() => {
+    if (nl.literalResults.length > 0) return nl.literalResults;
+    if (!query.trim() || nl.loading) return [];
+    if (!nl.error) return [];
+    return MOCK_FALLBACK_RESULTS.filter(
+      (r) =>
+        r.title.toLowerCase().includes(query.toLowerCase()) ||
+        r.artist.toLowerCase().includes(query.toLowerCase()),
+    ).concat(MOCK_FALLBACK_RESULTS);
+  }, [nl.literalResults, nl.error, nl.loading, query]);
+
+  const semanticResults = useMemo<NLSearchResult[]>(() => {
+    if (nl.semanticResults.length > 0) return nl.semanticResults;
+    if (!nl.isNL || !query.trim() || nl.loading) return [];
+    if (!nl.error) return [];
+    return MOCK_SEMANTIC_RESULTS;
+  }, [nl.semanticResults, nl.isNL, nl.error, nl.loading, query]);
+
+  const showSemanticTab = nl.isNL || semanticResults.length > 0;
+  const activeResults = tab === 'semantic' ? semanticResults : literalResults;
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -113,7 +139,7 @@ export default function SearchRoute() {
             ref={inputRef}
             type="search"
             value={query}
-            onChange={(e) => handleSearch(e.target.value)}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search music, or try 'something like Nala Sinephro but faster'"
             className={cn(
               'w-full pl-9 pr-10 py-3',
@@ -133,7 +159,6 @@ export default function SearchRoute() {
               type="button"
               onClick={() => {
                 setQuery('');
-                setResults([]);
                 inputRef.current?.focus();
               }}
               className="absolute right-10 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors p-1"
@@ -152,10 +177,38 @@ export default function SearchRoute() {
         </div>
 
         {/* NL query detection badge */}
-        {isNlQuery && query && (
-          <p className="ht-mono text-[var(--cobalt)] mt-2" style={{ fontSize: '11px' }}>
-            Searching semantically across the catalog (CLAP retrieval)
-          </p>
+        {nl.isNL && query && (
+          <div className="flex items-center gap-2 mt-2">
+            <Sparkles size={11} className="text-[var(--cobalt)] flex-shrink-0" aria-hidden="true" />
+            <p
+              className="ht-mono text-[var(--cobalt)]"
+              style={{ fontSize: '11px', letterSpacing: '0.04em' }}
+              aria-live="polite"
+            >
+              {nl.loading
+                ? 'Searching semantically across the catalog…'
+                : `Semantic search · intent: ${nl.intent} · ${nl.latencyMs}ms`}
+            </p>
+          </div>
+        )}
+
+        {/* Literal / Semantic tab strip — only shows when NL detected */}
+        {showSemanticTab && (
+          <div className="flex gap-2 mt-3" role="tablist" aria-label="Search result tabs">
+            <ResultTabButton
+              label="Literal"
+              count={literalResults.length}
+              active={tab === 'literal'}
+              onClick={() => setTab('literal')}
+            />
+            <ResultTabButton
+              label="Semantic"
+              count={semanticResults.length}
+              active={tab === 'semantic'}
+              onClick={() => setTab('semantic')}
+              accent
+            />
+          </div>
         )}
 
         {/* Source filter pills */}
@@ -197,17 +250,8 @@ export default function SearchRoute() {
             >
               Browse
             </h2>
-            {/* Editorial chip column (mobile) / asymmetric magazine grid (desktop).
-                Manifesto §10.8 bans the identical-square wall — every cell
-                here has different visual weight, the lead chip is full-bleed,
-                and on mobile we run a single column of typographic rows with
-                a halftone-dot bullet so nothing reads as 8 identical squares. */}
             <div className="hidden md:grid md:grid-cols-12 md:grid-rows-2 gap-2">
               {GENRE_BROWSE.map((genre, i) => {
-                // Asymmetric magazine layout: cell 0 takes 6 cols x 2 rows
-                // (the hero crop), cells 1-2 take 3 cols x 2 rows tall slim
-                // columns, cells 3-7 fill the remaining 12-col row in
-                // staggered widths (3, 2, 2, 3, 2).
                 const layout = [
                   'md:col-span-6 md:row-span-2',
                   'md:col-span-3 md:row-span-2',
@@ -225,7 +269,7 @@ export default function SearchRoute() {
                     className={`relative overflow-hidden text-left p-4 hover:opacity-90 transition-opacity ${span}`}
                     style={{ background: genre.color, minHeight: i === 0 ? 220 : 100 }}
                     aria-label={`Browse ${genre.label}`}
-                    onClick={() => handleSearch(genre.label)}
+                    onClick={() => setQuery(genre.label)}
                   >
                     <div
                       className="absolute inset-0"
@@ -253,8 +297,6 @@ export default function SearchRoute() {
               })}
             </div>
 
-            {/* Mobile: editorial single-column chip list with halftone-dot
-                bullet — typographic rows, never an identical-squares wall. */}
             <ul className="md:hidden divide-y" style={{ borderColor: 'var(--ht-border)' }}>
               {GENRE_BROWSE.map((genre, i) => (
                 <motion.li
@@ -267,7 +309,7 @@ export default function SearchRoute() {
                     type="button"
                     className="w-full flex items-baseline gap-3 py-3.5 text-left hover:opacity-80 transition-opacity"
                     aria-label={`Browse ${genre.label}`}
-                    onClick={() => handleSearch(genre.label)}
+                    onClick={() => setQuery(genre.label)}
                   >
                     <span
                       aria-hidden="true"
@@ -301,7 +343,7 @@ export default function SearchRoute() {
 
         {/* Search results */}
         <AnimatePresence mode="wait">
-          {loading && (
+          {nl.loading && (
             <motion.div
               key="loading"
               initial={{ opacity: 0 }}
@@ -321,73 +363,86 @@ export default function SearchRoute() {
             </motion.div>
           )}
 
-          {!loading && results.length > 0 && (
+          {!nl.loading && activeResults.length > 0 && (
             <motion.div
-              key="results"
+              key={`results-${tab}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="mt-2"
             >
               <p className="ht-mono text-[var(--text-tertiary)] mb-4" style={{ fontSize: '11px' }}>
-                {results.length} results
+                {activeResults.length} {tab === 'semantic' ? 'semantic' : 'literal'} results
               </p>
               <ul className="divide-y divide-[var(--border)]">
-                {results.map((result, i) => (
+                {activeResults.map((result, i) => (
                   <motion.li
-                    key={`${result.id}-${i}`}
+                    key={result.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.05, duration: 0.38, ease: [0.16, 1.04, 0.32, 1.02] }}
                   >
-                    <button
-                      type="button"
-                      className="w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors text-left group -mx-2 px-2"
-                      aria-label={`Play ${result.title} by ${result.artist}`}
-                    >
-                      <div
-                        className="w-10 h-10 flex-shrink-0 flex items-center justify-center"
-                        style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
-                        aria-hidden="true"
+                    <div className="w-full flex items-center gap-3 py-3 hover:bg-[var(--bg-inset)] transition-colors text-left group -mx-2 px-2">
+                      <button
+                        type="button"
+                        className="flex items-center gap-3 flex-1 min-w-0 text-left"
+                        aria-label={`Play ${result.title} by ${result.artist}`}
                       >
-                        <span
+                        <div
+                          className="w-10 h-10 flex-shrink-0 flex items-center justify-center"
                           style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '10px',
-                            color: 'var(--text-tertiary)',
+                            background: 'var(--bg-inset)',
+                            border: '1px solid var(--border)',
                           }}
+                          aria-hidden="true"
                         >
-                          {i + 1}
-                        </span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p
-                          className="truncate text-[var(--text-primary)] font-medium"
-                          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
-                        >
-                          {result.title}
-                        </p>
-                        <p
-                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
-                          style={{ fontSize: '11px' }}
-                        >
-                          {result.artist} · {result.album} · {result.year}
-                        </p>
-                      </div>
-                      <span
-                        className="ht-mono text-[var(--text-tertiary)] flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                        style={{ fontSize: '11px' }}
-                      >
-                        {result.duration}
-                      </span>
-                    </button>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '10px',
+                              color: 'var(--text-tertiary)',
+                            }}
+                          >
+                            {i + 1}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p
+                            className="truncate text-[var(--text-primary)] font-medium"
+                            style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                          >
+                            {result.title}
+                          </p>
+                          <p
+                            className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                            style={{ fontSize: '11px' }}
+                          >
+                            {result.artist}
+                            {result.album ? ` · ${result.album}` : ''}
+                          </p>
+                        </div>
+                        {result.isVibeMatch && (
+                          <span
+                            className="ht-mono text-[var(--cobalt)] flex-shrink-0"
+                            style={{ fontSize: '10px', letterSpacing: '0.04em' }}
+                          >
+                            VIBE · {Math.round(result.score * 100)}%
+                          </span>
+                        )}
+                      </button>
+                      <WhyChip
+                        trackId={result.id}
+                        trackTitle={result.title}
+                        trackArtist={result.artist}
+                      />
+                    </div>
                   </motion.li>
                 ))}
               </ul>
             </motion.div>
           )}
 
-          {!loading && query && results.length === 0 && (
+          {!nl.loading && query && activeResults.length === 0 && (
             <motion.div
               key="empty"
               initial={{ opacity: 0, y: 8 }}
@@ -398,18 +453,66 @@ export default function SearchRoute() {
                 className="ht-display font-bold text-[var(--text-tertiary)]"
                 style={{ fontSize: '18px' }}
               >
-                Nothing here under that name.
+                {tab === 'semantic'
+                  ? 'No semantic matches yet — try the literal tab.'
+                  : 'Nothing here under that name.'}
               </p>
               <p
                 className="text-[var(--text-tertiary)] mt-2"
                 style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
               >
-                Try a misspelling, a producer, or a year.
+                {tab === 'semantic'
+                  ? 'Describe the sound: "lo-fi piano, raining outside"'
+                  : 'Try a misspelling, a producer, or a year.'}
               </p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+interface ResultTabButtonProps {
+  label: string;
+  count: number;
+  active: boolean;
+  onClick: () => void;
+  accent?: boolean;
+}
+
+function ResultTabButton({ label, count, active, onClick, accent }: ResultTabButtonProps) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center gap-2 px-3 py-1.5 border transition-colors',
+        active
+          ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+          : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-[var(--text-secondary)]',
+      )}
+      style={{
+        fontFamily: 'var(--font-mono)',
+        fontSize: '11px',
+        letterSpacing: '0.06em',
+        textTransform: 'uppercase',
+      }}
+    >
+      {accent && !active && (
+        <Sparkles size={10} className="text-[var(--cobalt)]" aria-hidden="true" />
+      )}
+      <span>{label}</span>
+      <span
+        className={cn(
+          'text-[10px]',
+          active ? 'text-[var(--paper)]/70' : 'text-[var(--text-tertiary)]',
+        )}
+      >
+        {count}
+      </span>
+    </button>
   );
 }

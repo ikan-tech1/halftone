@@ -1,14 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { TrackRow } from '../../src/components/TrackRow.tsx';
 import { AlbumCard } from '../../src/components/AlbumCard.tsx';
 import { ArtistCard } from '../../src/components/ArtistCard.tsx';
-import { PlaylistCard } from '../../src/components/PlaylistCard.tsx';
+import { type LyricLine, LyricsScroller } from '../../src/components/LyricsScroller.tsx';
 import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
-import { LyricsScroller, type LyricLine } from '../../src/components/LyricsScroller.tsx';
+import { PlaylistCard } from '../../src/components/PlaylistCard.tsx';
 import { QueueList } from '../../src/components/QueueList.tsx';
+import { TrackRow } from '../../src/components/TrackRow.tsx';
 import { Waveform, fakePeaks } from '../../src/components/Waveform.tsx';
-import { sampleTrack, sampleTracks, sampleAlbum, sampleArtist, samplePlaylist } from './sampleData.ts';
+import {
+  sampleAlbum,
+  sampleArtist,
+  samplePlaylist,
+  sampleTrack,
+  sampleTracks,
+} from './sampleData.ts';
 
 const meta: Meta = { title: 'Components/Components' };
 export default meta;
@@ -29,7 +35,9 @@ export const AlbumCards: StoryObj = {
   render: () => (
     <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
       <AlbumCard album={sampleAlbum} />
-      <AlbumCard album={{ ...sampleAlbum, id: 'a2', title: 'Be the Cowboy', artistName: 'Mitski' }} />
+      <AlbumCard
+        album={{ ...sampleAlbum, id: 'a2', title: 'Be the Cowboy', artistName: 'Mitski' }}
+      />
       <AlbumCard album={{ ...sampleAlbum, id: 'a3', title: 'brat', artistName: 'Charli XCX' }} />
     </div>
   ),
@@ -39,7 +47,10 @@ export const ArtistCards: StoryObj = {
   render: () => (
     <div style={{ display: 'flex', gap: 24 }}>
       <ArtistCard artist={sampleArtist} />
-      <ArtistCard artist={{ id: 'a2', name: 'FKA Twigs', caption: 'Producer · vocalist' }} shape="square" />
+      <ArtistCard
+        artist={{ id: 'a2', name: 'FKA Twigs', caption: 'Producer · vocalist' }}
+        shape="square"
+      />
     </div>
   ),
 };
@@ -49,7 +60,12 @@ export const PlaylistCards: StoryObj = {
     <div style={{ display: 'flex', gap: 24 }}>
       <PlaylistCard playlist={samplePlaylist} />
       <PlaylistCard
-        playlist={{ id: 'p2', name: 'Late-night Americana', caption: '24 tracks · 1h 42m', dj: true }}
+        playlist={{
+          id: 'p2',
+          name: 'Late-night Americana',
+          caption: '24 tracks · 1h 42m',
+          dj: true,
+        }}
       />
     </div>
   ),
@@ -87,7 +103,15 @@ export const LyricsScrollerStory: StoryObj = {
   render: () => {
     const [t, setT] = useState(0);
     return (
-      <div style={{ height: 480, width: 600, background: 'var(--ht-bruise)', color: 'var(--ht-paper)' }} data-canvas="bruise">
+      <div
+        style={{
+          height: 480,
+          width: 600,
+          background: 'var(--ht-bruise)',
+          color: 'var(--ht-paper)',
+        }}
+        data-canvas="bruise"
+      >
         <input
           type="range"
           min={0}

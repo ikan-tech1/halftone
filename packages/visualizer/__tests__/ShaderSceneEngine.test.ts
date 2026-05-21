@@ -14,7 +14,7 @@
  * #8: AudioGraph teardown — all nodes disconnected, context closed on destroy()
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShaderSceneEngine } from '../src/engine/ShaderSceneEngine.ts';
 import type { AudioFeatures } from '../src/types.ts';
 
@@ -50,19 +50,25 @@ function makeCanvas(cssWidth = 800, cssHeight = 600): HTMLCanvasElement {
 beforeEach(() => {
   // jsdom doesn't have ResizeObserver — stub it.
   if (typeof ResizeObserver === 'undefined') {
-    vi.stubGlobal('ResizeObserver', class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
   }
   // Stub matchMedia for prefers-reduced-motion checks.
   if (!window.matchMedia) {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    );
   }
 });
 
@@ -181,7 +187,21 @@ describe('Failure mode #6 — NaN-preset try/catch', () => {
     await engine.mount(canvas);
 
     // Inject a broken scene via private internals.
-    const scenes = (engine as unknown as { _scenes: Map<string, { render: () => void; id: string; name: string; init: () => Promise<void>; resize: () => void; dispose: () => void }> })._scenes;
+    const scenes = (
+      engine as unknown as {
+        _scenes: Map<
+          string,
+          {
+            render: () => void;
+            id: string;
+            name: string;
+            init: () => Promise<void>;
+            resize: () => void;
+            dispose: () => void;
+          }
+        >;
+      }
+    )._scenes;
     const barsScene = scenes.get('bars');
     if (barsScene) {
       const origRender = barsScene.render.bind(barsScene);
@@ -206,11 +226,14 @@ describe('Failure mode #6 — NaN-preset try/catch', () => {
 describe('Failure mode #7 — preset blend timing race', () => {
   it('reduced-motion forces bars scene regardless of setScene call', async () => {
     // Override matchMedia to simulate prefers-reduced-motion: reduce.
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
-      matches: true, // reduced motion = true
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: true, // reduced motion = true
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    );
     vi.stubGlobal('devicePixelRatio', 1);
 
     const engine = new ShaderSceneEngine();
@@ -231,11 +254,14 @@ describe('Failure mode #7 — preset blend timing race', () => {
   it('non-reduced-motion: setScene("bars") keeps bars active', async () => {
     // In jsdom, WebGL is unavailable — Three.js scenes fall back to bars.
     // This test verifies the fallback path is safe and the engine stays alive.
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    );
     vi.stubGlobal('devicePixelRatio', 1);
 
     const engine = new ShaderSceneEngine();
@@ -260,8 +286,14 @@ describe('ShaderSceneEngine — scene registry', () => {
     const engine = new ShaderSceneEngine();
     const scenes = (engine as unknown as { _scenes: Map<string, unknown> })._scenes;
     const expectedIds = [
-      'bars', 'kaleidoscope', 'particles', 'waveform-tunnel',
-      'raymarched-blob', 'generative-fluid', 'kinetic-lyric-type', 'live-vj',
+      'bars',
+      'kaleidoscope',
+      'particles',
+      'waveform-tunnel',
+      'raymarched-blob',
+      'generative-fluid',
+      'kinetic-lyric-type',
+      'live-vj',
       'idle-ambient', // Scene 9 — auto-activated by idle detection, not in scene picker.
     ];
     for (const id of expectedIds) {
@@ -273,11 +305,14 @@ describe('ShaderSceneEngine — scene registry', () => {
 
   it('idle-ambient is the default scene on mount (before audio)', async () => {
     vi.stubGlobal('devicePixelRatio', 1);
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    );
     const engine = new ShaderSceneEngine();
     engine.setFeatures(SILENCE);
     const canvas = makeCanvas(400, 300);

@@ -3,7 +3,5 @@
   "identifier": "pip",
   "description": "Minimal capability for the Picture-in-Picture window — only audio-feature events",
   "windows": ["pip"],
-  "permissions": [
-    "core:event:allow-listen"
-  ]
+  "permissions": ["core:event:allow-listen"]
 }

@@ -8,22 +8,32 @@
 
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
+import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
+import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
+import { TopBar } from '../../src/components/TopBar.tsx';
 import { AppShell } from '../../src/layout/AppShell.tsx';
 import { Container } from '../../src/layout/Container.tsx';
 import { Stack } from '../../src/layout/Stack.tsx';
-import { TopBar } from '../../src/components/TopBar.tsx';
-import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
-import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
+import { Button } from '../../src/primitives/Button.tsx';
 import { Card } from '../../src/primitives/Card.tsx';
-import { Switch } from '../../src/primitives/Switch.tsx';
+import { Input } from '../../src/primitives/Input.tsx';
 import { RadioGroup, RadioItem } from '../../src/primitives/RadioGroup.tsx';
 import { Select, SelectItem } from '../../src/primitives/Select.tsx';
-import { Input } from '../../src/primitives/Input.tsx';
 import { Slider } from '../../src/primitives/Slider.tsx';
-import { Button } from '../../src/primitives/Button.tsx';
+import { Switch } from '../../src/primitives/Switch.tsx';
 import { sampleTrack } from '../2-Components/sampleData.ts';
 
-const meta: Meta = { title: 'Anchor screens/Settings', parameters: { layout: 'fullscreen' }, decorators: [(Story) => <div style={{ padding: 0, margin: -24 }}><Story /></div>] };
+const meta: Meta = {
+  title: 'Anchor screens/Settings',
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div style={{ padding: 0, margin: -24 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export default meta;
 
 export const Default: StoryObj = {
@@ -37,7 +47,14 @@ export const Default: StoryObj = {
       >
         <Container size="narrow">
           <header style={{ padding: 'var(--ht-space-12) 0 var(--ht-space-8)' }}>
-            <span style={{ font: '500 11px/1.3 var(--ht-font-mono)', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ht-text-muted)' }}>
+            <span
+              style={{
+                font: '500 11px/1.3 var(--ht-font-mono)',
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                color: 'var(--ht-text-muted)',
+              }}
+            >
               Settings
             </span>
             <h1
@@ -53,14 +70,29 @@ export const Default: StoryObj = {
           </header>
 
           <Section title="Playback" caption="Audio quality & ReplayGain">
-            <Field label="Streaming quality" caption="Halftone HiFi includes 24-bit lossless on supported tracks.">
+            <Field
+              label="Streaming quality"
+              caption="Halftone HiFi includes 24-bit lossless on supported tracks."
+            >
               <RadioGroup defaultValue="lossless">
-                <RadioItem value="hi-res" description="24/96 where available. Wi-Fi only by default.">Hi-res lossless</RadioItem>
-                <RadioItem value="lossless" description="FLAC / ALAC where available.">Lossless (recommended)</RadioItem>
-                <RadioItem value="hifi" description="320kbps Opus / AAC. Saves data.">High</RadioItem>
+                <RadioItem
+                  value="hi-res"
+                  description="24/96 where available. Wi-Fi only by default."
+                >
+                  Hi-res lossless
+                </RadioItem>
+                <RadioItem value="lossless" description="FLAC / ALAC where available.">
+                  Lossless (recommended)
+                </RadioItem>
+                <RadioItem value="hifi" description="320kbps Opus / AAC. Saves data.">
+                  High
+                </RadioItem>
               </RadioGroup>
             </Field>
-            <Field label="ReplayGain" caption="Levels match across albums and tracks so loud songs don't punch you.">
+            <Field
+              label="ReplayGain"
+              caption="Levels match across albums and tracks so loud songs don't punch you."
+            >
               <Switch defaultChecked aria-label="ReplayGain" />
             </Field>
             <Field label="Crossfade" caption="Seconds of overlap between tracks.">
@@ -98,7 +130,10 @@ export const Default: StoryObj = {
                 <RadioItem value="hyperlegible">Atkinson Hyperlegible</RadioItem>
               </RadioGroup>
             </Field>
-            <Field label="Reduced motion" caption="The signature poster peel becomes an opacity crossfade. The idle field slows by half.">
+            <Field
+              label="Reduced motion"
+              caption="The signature poster peel becomes an opacity crossfade. The idle field slows by half."
+            >
               <Switch aria-label="Reduced motion" />
             </Field>
             <Field label="High contrast" caption="Pushes role tokens to maximum AA.">
@@ -110,10 +145,16 @@ export const Default: StoryObj = {
             <Field label="Display name">
               <Input defaultValue="Sasha" />
             </Field>
-            <Field label="Personal-data export" caption="Get every track, listen, prompt, and DJ session as a downloadable ZIP.">
+            <Field
+              label="Personal-data export"
+              caption="Get every track, listen, prompt, and DJ session as a downloadable ZIP."
+            >
               <Button variant="secondary">Request export</Button>
             </Field>
-            <Field label="Delete account" caption="Removes everything. We will miss the music you played.">
+            <Field
+              label="Delete account"
+              caption="Removes everything. We will miss the music you played."
+            >
               <Button variant="destructive">Delete account</Button>
             </Field>
           </Section>
@@ -123,15 +164,28 @@ export const Default: StoryObj = {
   },
 };
 
-function Section({ title, caption, children }: { title: string; caption?: string; children: React.ReactNode }) {
+function Section({
+  title,
+  caption,
+  children,
+}: { title: string; caption?: string; children: React.ReactNode }) {
   return (
     <section style={{ padding: 'var(--ht-space-12) 0', borderTop: '1px solid var(--ht-rule)' }}>
       <Stack direction="row" align="baseline" justify="between" style={{ marginBottom: 24 }}>
-        <h2 style={{ font: '600 20px/1.2 var(--ht-font-body)', margin: 0, color: 'var(--ht-text)' }}>
+        <h2
+          style={{ font: '600 20px/1.2 var(--ht-font-body)', margin: 0, color: 'var(--ht-text)' }}
+        >
           {title}
         </h2>
         {caption && (
-          <span style={{ font: '500 11px/1.3 var(--ht-font-mono)', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ht-text-muted)' }}>
+          <span
+            style={{
+              font: '500 11px/1.3 var(--ht-font-mono)',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: 'var(--ht-text-muted)',
+            }}
+          >
             {caption}
           </span>
         )}
@@ -143,13 +197,33 @@ function Section({ title, caption, children }: { title: string; caption?: string
   );
 }
 
-function Field({ label, caption, children }: { label: string; caption?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  caption,
+  children,
+}: { label: string; caption?: string; children: React.ReactNode }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 24, alignItems: 'start' }}>
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        gap: 24,
+        alignItems: 'start',
+      }}
+    >
       <div>
-        <div style={{ font: '500 17px/1.3 var(--ht-font-body)', color: 'var(--ht-text)' }}>{label}</div>
+        <div style={{ font: '500 17px/1.3 var(--ht-font-body)', color: 'var(--ht-text)' }}>
+          {label}
+        </div>
         {caption && (
-          <div style={{ marginTop: 4, font: '450 14px/1.45 var(--ht-font-body)', color: 'var(--ht-text-muted)', maxWidth: '52ch' }}>
+          <div
+            style={{
+              marginTop: 4,
+              font: '450 14px/1.45 var(--ht-font-body)',
+              color: 'var(--ht-text-muted)',
+              maxWidth: '52ch',
+            }}
+          >
             {caption}
           </div>
         )}

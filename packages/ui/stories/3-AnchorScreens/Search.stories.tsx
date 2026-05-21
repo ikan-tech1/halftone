@@ -11,20 +11,35 @@
 
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { Input } from '../../src/primitives/Input.tsx';
-import { Button } from '../../src/primitives/Button.tsx';
-import { StaggerList } from '../../src/motion/StaggerList.tsx';
-import { TrackRow } from '../../src/components/TrackRow.tsx';
+import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
 import { AlbumCard } from '../../src/components/AlbumCard.tsx';
 import { ArtistCard } from '../../src/components/ArtistCard.tsx';
-import { Container } from '../../src/layout/Container.tsx';
-import { AppShell } from '../../src/layout/AppShell.tsx';
-import { TopBar } from '../../src/components/TopBar.tsx';
-import { HalftoneMark } from '../../src/brand/HalftoneMark.tsx';
 import { MiniPlayer } from '../../src/components/MiniPlayer.tsx';
-import { sampleTracks, sampleTrack, sampleAlbum, sampleArtist } from '../2-Components/sampleData.ts';
+import { TopBar } from '../../src/components/TopBar.tsx';
+import { TrackRow } from '../../src/components/TrackRow.tsx';
+import { AppShell } from '../../src/layout/AppShell.tsx';
+import { Container } from '../../src/layout/Container.tsx';
+import { StaggerList } from '../../src/motion/StaggerList.tsx';
+import { Button } from '../../src/primitives/Button.tsx';
+import { Input } from '../../src/primitives/Input.tsx';
+import {
+  sampleAlbum,
+  sampleArtist,
+  sampleTrack,
+  sampleTracks,
+} from '../2-Components/sampleData.ts';
 
-const meta: Meta = { title: 'Anchor screens/Search', parameters: { layout: 'fullscreen' }, decorators: [(Story) => <div style={{ padding: 0, margin: -24 }}><Story /></div>] };
+const meta: Meta = {
+  title: 'Anchor screens/Search',
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div style={{ padding: 0, margin: -24 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export default meta;
 
 export const Default: StoryObj = {
@@ -45,7 +60,15 @@ export const Default: StoryObj = {
               onChange={(e) => setQ(e.target.value)}
               leadingIcon={<SearchIcon />}
               trailingIcon={
-                <kbd style={{ font: '11px var(--ht-font-mono)', letterSpacing: '0.08em', padding: '2px 6px', border: '1px solid var(--ht-rule)', color: 'var(--ht-text-muted)' }}>
+                <kbd
+                  style={{
+                    font: '11px var(--ht-font-mono)',
+                    letterSpacing: '0.08em',
+                    padding: '2px 6px',
+                    border: '1px solid var(--ht-rule)',
+                    color: 'var(--ht-text-muted)',
+                  }}
+                >
                   ⌘K
                 </kbd>
               }
@@ -60,7 +83,8 @@ export const Default: StoryObj = {
                 color: 'var(--ht-text-muted)',
               }}
             >
-              Try: "ambient for rain" · "play me something like this but slower" · "producers like noah goldstein"
+              Try: "ambient for rain" · "play me something like this but slower" · "producers like
+              noah goldstein"
             </span>
           </section>
 
@@ -76,15 +100,21 @@ export const Default: StoryObj = {
             <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
               <AlbumCard album={sampleAlbum} />
               <AlbumCard album={{ ...sampleAlbum, id: 'a2', title: 'Treasure', year: 1984 }} />
-              <AlbumCard album={{ ...sampleAlbum, id: 'a3', title: 'Blue Bell Knoll', year: 1988 }} />
+              <AlbumCard
+                album={{ ...sampleAlbum, id: 'a3', title: 'Blue Bell Knoll', year: 1988 }}
+              />
             </div>
           </Group>
 
           <Group label="Artists">
             <div style={{ display: 'flex', gap: 24 }}>
               <ArtistCard artist={sampleArtist} />
-              <ArtistCard artist={{ id: 'sim', name: 'Liz Fraser', caption: 'Vocals · Cocteau Twins' }} />
-              <ArtistCard artist={{ id: 'rg', name: 'Robin Guthrie', caption: 'Guitar · production' }} />
+              <ArtistCard
+                artist={{ id: 'sim', name: 'Liz Fraser', caption: 'Vocals · Cocteau Twins' }}
+              />
+              <ArtistCard
+                artist={{ id: 'rg', name: 'Robin Guthrie', caption: 'Guitar · production' }}
+              />
             </div>
           </Group>
 
@@ -97,15 +127,26 @@ export const Default: StoryObj = {
                 background: 'var(--ht-surface-lift)',
               }}
             >
-              <span style={{ font: '500 11px/1.3 var(--ht-font-mono)', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ht-caption)' }}>
+              <span
+                style={{
+                  font: '500 11px/1.3 var(--ht-font-mono)',
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: 'var(--ht-caption)',
+                }}
+              >
                 AI
               </span>
-              <p style={{ font: 'italic 400 24px/1.25 var(--ht-font-display)', margin: '8px 0 16px', color: 'var(--ht-text)' }}>
+              <p
+                style={{
+                  font: 'italic 400 24px/1.25 var(--ht-font-display)',
+                  margin: '8px 0 16px',
+                  color: 'var(--ht-text)',
+                }}
+              >
                 "Make me a forty-minute Cocteau Twins set that ends somewhere quiet."
               </p>
-              <Button variant="machine">
-                Run as DJ
-              </Button>
+              <Button variant="machine">Run as DJ</Button>
             </div>
           </Group>
         </Container>

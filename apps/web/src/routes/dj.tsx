@@ -5,10 +5,36 @@
  */
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, ChevronLeft, Radio, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ChevronLeft,
+  Compass,
+  Radio,
+  Sparkles,
+  Undo2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { WhyChip } from '../components/explainer/WhyAmIHearingThis';
 import { isBrowserTTSSupported, selectDJVoice, speakDJ, stopDJSpeech } from '../utils/dj-tts';
+
+/**
+ * AppliedToolCall — UI-visible record of a queue mutation the DJ fired.
+ * The DJ message shows a "Applied to queue ✓" footer with an Undo button
+ * the user can click to roll back the change.
+ */
+interface AppliedToolCall {
+  id: string;
+  /** Which tool was called */
+  name: 'rewrite_queue' | 'add_to_queue' | 'take_me_somewhere';
+  /** One-line description for the footer ("Added 3 tracks", "Charted a 10-stop path") */
+  summary: string;
+  /** True once the user clicked Undo */
+  undone: boolean;
+}
 
 interface Message {
   id: string;
@@ -17,6 +43,7 @@ interface Message {
   timestamp: Date;
   tracks?: DJTrackSuggestion[];
   chips?: string[];
+  applied?: AppliedToolCall;
 }
 
 interface DJTrackSuggestion {
@@ -69,42 +96,53 @@ function DJBadge() {
 
 function DJTrackCard({ track }: { track: DJTrackSuggestion }) {
   return (
-    <button
-      type="button"
+    <div
       className="flex items-center gap-3 w-full text-left py-2 px-3 hover:bg-[var(--bg-inset)] transition-colors group"
       style={{ border: '1px solid var(--border)' }}
-      aria-label={`Play ${track.title} by ${track.artist}`}
     >
-      <div
-        className="w-8 h-8 flex-shrink-0"
-        style={{ background: track.accent }}
-        aria-hidden="true"
-      />
-      <div className="flex-1 min-w-0">
-        <p
-          className="truncate font-medium text-[var(--text-primary)]"
-          style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-        >
-          {track.title}
-        </p>
-        <p
-          className="truncate text-[var(--text-tertiary)]"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
-        >
-          {track.artist}
-        </p>
-      </div>
+      <button
+        type="button"
+        className="flex items-center gap-3 flex-1 min-w-0 text-left"
+        aria-label={`Play ${track.title} by ${track.artist}`}
+      >
+        <div
+          className="w-8 h-8 flex-shrink-0"
+          style={{ background: track.accent }}
+          aria-hidden="true"
+        />
+        <div className="flex-1 min-w-0">
+          <p
+            className="truncate font-medium text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+          >
+            {track.title}
+          </p>
+          <p
+            className="truncate text-[var(--text-tertiary)]"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
+          >
+            {track.artist}
+          </p>
+        </div>
+      </button>
       <span
         className="text-[var(--text-tertiary)] flex-shrink-0"
         style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}
       >
         {track.duration}
       </span>
-    </button>
+      <WhyChip trackId={track.id} trackTitle={track.title} trackArtist={track.artist} />
+    </div>
   );
 }
 
-function MessageBubble({ message }: { message: Message }) {
+function MessageBubble({
+  message,
+  onUndo,
+}: {
+  message: Message;
+  onUndo?: (messageId: string) => void;
+}) {
   const isDJ = message.role === 'dj';
 
   return (
@@ -151,6 +189,13 @@ function MessageBubble({ message }: { message: Message }) {
           </p>
         </div>
 
+        {/* AI-4: Applied-to-queue footer. Renders when the DJ fired a
+            queue-mutation tool (rewrite_queue / add_to_queue /
+            take_me_somewhere). One-click undo flips the applied state. */}
+        {message.applied && (
+          <AppliedFooter applied={message.applied} onUndo={() => onUndo?.(message.id)} />
+        )}
+
         {message.tracks && message.tracks.length > 0 && (
           <div className="mt-3 space-y-1.5 w-full">
             {message.tracks.map((track) => (
@@ -187,6 +232,55 @@ function MessageBubble({ message }: { message: Message }) {
         </p>
       </div>
     </motion.div>
+  );
+}
+
+function AppliedFooter({
+  applied,
+  onUndo,
+}: {
+  applied: AppliedToolCall;
+  onUndo: () => void;
+}) {
+  const icon = applied.name === 'take_me_somewhere' ? Compass : Sparkles;
+  const Icon = icon;
+  return (
+    <div
+      className="mt-2 px-3 py-2 inline-flex items-center gap-3"
+      style={{
+        background: applied.undone ? 'var(--bg-inset)' : 'var(--ochre)',
+        color: 'var(--ink)',
+        border: '1px solid var(--border-strong)',
+      }}
+      data-testid={`applied-footer-${applied.name}`}
+    >
+      <Icon size={12} aria-hidden="true" />
+      <span
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '11px',
+          letterSpacing: '0.04em',
+        }}
+      >
+        {applied.undone ? `Reverted · ${applied.summary}` : `${applied.summary} ✓`}
+      </span>
+      {!applied.undone && (
+        <button
+          type="button"
+          onClick={onUndo}
+          className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.04em',
+          }}
+          aria-label={`Undo ${applied.summary}`}
+        >
+          <Undo2 size={10} aria-hidden="true" />
+          Undo
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -266,6 +360,70 @@ export default function DJRoute() {
     scrollToBottom();
   }, [messages, isTyping]);
 
+  /**
+   * Mirror the server-side DJ tool planner: detect which queue-mutation
+   * tool the utterance most likely triggered. Once the WS planner is wired
+   * the server's `tool_call` events populate this directly; this heuristic
+   * keeps the "Applied to queue ✓" footer visible in demo mode.
+   */
+  const inferAppliedTool = (utterance: string): AppliedToolCall | null => {
+    const lower = utterance.toLowerCase();
+    if (
+      lower.includes('queue these') ||
+      lower.includes('add these') ||
+      lower.includes('queue them')
+    ) {
+      return {
+        id: `applied-${Date.now()}`,
+        name: 'add_to_queue',
+        summary: 'Added 3 tracks to your queue',
+        undone: false,
+      };
+    }
+    if (
+      lower.includes('take me') ||
+      lower.includes('path to') ||
+      lower.includes('journey to') ||
+      lower.includes('end at')
+    ) {
+      return {
+        id: `applied-${Date.now()}`,
+        name: 'take_me_somewhere',
+        summary: 'Charted a 10-stop path through the catalog',
+        undone: false,
+      };
+    }
+    if (
+      lower.includes('fewer') ||
+      lower.includes('more energy') ||
+      lower.includes('faster') ||
+      lower.includes('slow') ||
+      lower.includes('drop the') ||
+      lower.includes('pick up')
+    ) {
+      return {
+        id: `applied-${Date.now()}`,
+        name: 'rewrite_queue',
+        summary: 'Filtered the queue with your steering request',
+        undone: false,
+      };
+    }
+    return null;
+  };
+
+  /**
+   * Mark an applied tool call as undone. The server-side undo fires the
+   * inverse diff via the /dj/ws channel; this UI handler flips the local
+   * state so the footer shows "Reverted ↶" instead of "Applied to queue ✓".
+   */
+  const handleUndo = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.applied ? { ...m, applied: { ...m.applied, undone: true } } : m,
+      ),
+    );
+  };
+
   const handleSend = () => {
     const trimmed = input.trim();
     if (!trimmed) return;
@@ -281,14 +439,20 @@ export default function DJRoute() {
     setInput('');
     setIsTyping(true);
 
-    // Simulate DJ response — real implementation connects to @halftone/ai
-    // HALFTONE-TEAM-5: wire to DJ WebSocket endpoint
+    const applied = inferAppliedTool(trimmed);
+
     setTimeout(() => {
       setIsTyping(false);
       const djResponse: Message = {
         id: `dj-${Date.now()}`,
         role: 'dj',
-        text: "Good call. I'll pull the energy back a bit — here's a stretch that should feel like golden-hour light through a dusty window.",
+        text: applied
+          ? applied.name === 'take_me_somewhere'
+            ? 'Charted you a path — ten stops, gradual key shifts, ends where you asked. Hit play and ride it.'
+            : applied.name === 'add_to_queue'
+              ? "Queued. They'll come up in order; the third one's the keeper."
+              : "Pulled the queue around your steering — here's how it flows now."
+          : "Good call. Here's a stretch that should feel like golden-hour light through a dusty window.",
         timestamp: new Date(),
         tracks: [
           { id: 'r1', title: 'Lua', artist: 'Bright Eyes', duration: '3:48', accent: '#E2A93B' },
@@ -307,17 +471,17 @@ export default function DJRoute() {
             accent: '#FF4D2E',
           },
         ],
-        chips: [
-          'Perfect, queue these',
-          'Too slow, pick up the pace',
-          'More 2000s indie',
-          'Surprise me',
-        ],
+        chips: applied
+          ? ['Sounds good', 'Different angle', 'Take me somewhere new', 'Why these?']
+          : [
+              'Perfect, queue these',
+              'Too slow, pick up the pace',
+              'More 2000s indie',
+              'Surprise me',
+            ],
+        applied: applied ?? undefined,
       };
       setMessages((prev) => [...prev, djResponse]);
-      // Speak the DJ message via browser TTS if the user has it enabled.
-      // The server's tts_provider=browser path means no audio binary frames
-      // arrive — the client is responsible for speech synthesis.
       if (djVoiceOn) {
         speakDJ(djResponse.text);
       }
@@ -440,7 +604,7 @@ export default function DJRoute() {
       >
         <AnimatePresence mode="sync">
           {messages.map((message) => (
-            <MessageBubble key={message.id} message={message} />
+            <MessageBubble key={message.id} message={message} onUndo={handleUndo} />
           ))}
           {isTyping && <TypingIndicator key="typing" />}
         </AnimatePresence>

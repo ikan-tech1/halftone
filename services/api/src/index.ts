@@ -5,9 +5,12 @@
  *   GET  /health
  *   GET  /search?q=...
  *   GET  /cards/:track_id
+ *   POST /explain                       (AI-1 explainability panel)
+ *   POST /playlist/title                (AI-3 playlist titler)
+ *   POST /playlist/cover                (AI-3 playlist cover proposals)
  *   GET  /recommendations?userId=...
  *   GET  /recommendations/:rec_id/why
- *   POST /adventure
+ *   POST /adventure                     (AI-5 Sonic Adventures)
  *   GET  /concerts?userId=...&lat=...&lng=...
  *   GET  /lyrics/:track_id
  *   POST /lyrics/:track_id/qa
@@ -35,7 +38,10 @@ import cardsRouter from './routes/cards';
 import concertsRouter from './routes/concerts';
 import { DJSession } from './routes/dj/DJSession';
 import djWsRouter from './routes/dj/ws';
+import explainRouter from './routes/explain';
 import lyricsRouter from './routes/lyrics';
+import playlistCoverRouter from './routes/playlist/cover';
+import playlistTitleRouter from './routes/playlist/title';
 import recommendationsRouter from './routes/recommendations';
 import searchRouter from './routes/search';
 
@@ -113,6 +119,12 @@ app.get('/health', (c) => {
 // Public — no auth required
 app.route('/search', searchRouter);
 app.route('/cards', cardsRouter);
+app.route('/explain', explainRouter);
+
+// Playlist AI helpers (title + cover) are public — they take a list of track IDs
+// and return suggestions; nothing user-private leaves the server.
+app.route('/playlist/title', playlistTitleRouter);
+app.route('/playlist/cover', playlistCoverRouter);
 
 // Protected — require a verified session; userId is populated by requireAuth
 app.use('/recommendations/*', requireAuth);

@@ -4,9 +4,7 @@
   "version": "0.1.0",
   "description": "Halftone design system — Editorial Riso tokens, primitives, motion, layout, components, Storybook.",
   "type": "module",
-  "sideEffects": [
-    "*.css"
-  ],
+  "sideEffects": ["*.css"],
   "exports": {
     ".": {
       "types": "./src/index.ts",

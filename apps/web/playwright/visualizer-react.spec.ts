@@ -149,9 +149,7 @@ test.describe('Gate 6 — In-tree audio drives the visualizer', () => {
     }
   });
 
-  test('canvas shows non-zero audio-reactive pixels after 2000ms of playback', async ({
-    page,
-  }) => {
+  test('canvas shows non-zero audio-reactive pixels after 2000ms of playback', async ({ page }) => {
     await page.goto('/_demo/viz', { waitUntil: 'networkidle' });
 
     // Ensure canvas is present before clicking Play.

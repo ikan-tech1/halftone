@@ -16,14 +16,7 @@
  */
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import {
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../providers/ThemeProvider';
 import { colors, spacing, typography } from '../../utils/tokens';
@@ -74,7 +67,12 @@ export default function LibraryScreen() {
       </View>
 
       {/* ── Segmented tabs ─────────────────────────────────────────────── */}
-      <View style={[styles.tabBar, { borderBottomColor: isDark ? 'rgba(244,239,230,0.08)' : 'rgba(11,10,7,0.08)' }]}>
+      <View
+        style={[
+          styles.tabBar,
+          { borderBottomColor: isDark ? 'rgba(244,239,230,0.08)' : 'rgba(11,10,7,0.08)' },
+        ]}
+      >
         {tabs.map((tab) => {
           const isActive = activeTab === tab;
           return (
@@ -91,11 +89,7 @@ export default function LibraryScreen() {
                 style={[
                   styles.tabLabel,
                   {
-                    color: isActive
-                      ? ink
-                      : isDark
-                        ? 'rgba(244,239,230,0.4)'
-                        : 'rgba(11,10,7,0.4)',
+                    color: isActive ? ink : isDark ? 'rgba(244,239,230,0.4)' : 'rgba(11,10,7,0.4)',
                   },
                   isActive && styles.tabLabelActive,
                 ]}
@@ -103,12 +97,7 @@ export default function LibraryScreen() {
                 {tab}
               </Text>
               {isActive && (
-                <View
-                  style={[
-                    styles.tabUnderline,
-                    { backgroundColor: colors.risographOrange },
-                  ]}
-                />
+                <View style={[styles.tabUnderline, { backgroundColor: colors.risographOrange }]} />
               )}
             </TouchableOpacity>
           );
@@ -131,11 +120,15 @@ export default function LibraryScreen() {
                 styles.chip,
                 {
                   backgroundColor: isActive
-                    ? isDark ? colors.newsprint : colors.pressBlack
+                    ? isDark
+                      ? colors.newsprint
+                      : colors.pressBlack
                     : 'transparent',
                   borderColor: isActive
                     ? 'transparent'
-                    : isDark ? 'rgba(244,239,230,0.15)' : 'rgba(11,10,7,0.15)',
+                    : isDark
+                      ? 'rgba(244,239,230,0.15)'
+                      : 'rgba(11,10,7,0.15)',
                 },
               ]}
               onPress={() => setActiveChip(chip)}
@@ -149,8 +142,12 @@ export default function LibraryScreen() {
                   styles.chipLabel,
                   {
                     color: isActive
-                      ? isDark ? colors.pressBlack : colors.newsprint
-                      : isDark ? 'rgba(244,239,230,0.55)' : 'rgba(11,10,7,0.55)',
+                      ? isDark
+                        ? colors.pressBlack
+                        : colors.newsprint
+                      : isDark
+                        ? 'rgba(244,239,230,0.55)'
+                        : 'rgba(11,10,7,0.55)',
                   },
                 ]}
               >
@@ -165,12 +162,7 @@ export default function LibraryScreen() {
       {PLACEHOLDER_ITEMS.length === 0 ? (
         <LibraryEmptyState activeTab={activeTab} isDark={isDark} ink={ink} />
       ) : (
-        <AlbumWall
-          items={PLACEHOLDER_ITEMS}
-          isDark={isDark}
-          ink={ink}
-          insets={insets}
-        />
+        <AlbumWall items={PLACEHOLDER_ITEMS} isDark={isDark} ink={ink} insets={insets} />
       )}
     </View>
   );
@@ -200,10 +192,7 @@ function AlbumWall({
     <FlatList
       data={pairs}
       keyExtractor={(_, i) => i.toString()}
-      contentContainerStyle={[
-        styles.wallGrid,
-        { paddingBottom: 120 + insets.bottom },
-      ]}
+      contentContainerStyle={[styles.wallGrid, { paddingBottom: 120 + insets.bottom }]}
       showsVerticalScrollIndicator={false}
       renderItem={({ item: [left, right] }) => (
         <View style={styles.wallRow}>
@@ -239,10 +228,7 @@ function AlbumCell({
         transition={200}
         accessibilityLabel={item.title}
       />
-      <Text
-        style={[styles.wallTitle, { color: ink }]}
-        numberOfLines={1}
-      >
+      <Text style={[styles.wallTitle, { color: ink }]} numberOfLines={1}>
         {item.title}
       </Text>
       <Text
@@ -325,7 +311,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[3],
   },
   heroTitle: {
-    fontFamily: typography.display,     // Playfair Display Italic — editorial break
+    fontFamily: typography.display, // Playfair Display Italic — editorial break
     fontSize: 52,
     letterSpacing: -1.5,
     lineHeight: 56,

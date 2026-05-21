@@ -7,7 +7,7 @@
  * - Promise resolves after durationMs
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { crossfade, cutTo } from '../src/Crossfade.ts';
 
 // Minimal mock GainNode.
@@ -53,7 +53,7 @@ describe('crossfade()', () => {
     const firstOutCall = setValOut.mock.calls[0];
     const firstInCall = setValIn.mock.calls[0];
     expect(firstOutCall?.[0]).toBeCloseTo(1, 4); // cos(0) = 1
-    expect(firstInCall?.[0]).toBeCloseTo(0, 4);  // sin(0) = 0
+    expect(firstInCall?.[0]).toBeCloseTo(0, 4); // sin(0) = 0
 
     // Final scheduled values must be exact 0 and 1.
     const lastOutCall = setValOut.mock.calls[setValOut.mock.calls.length - 1];

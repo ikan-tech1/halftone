@@ -79,10 +79,7 @@ class FeatureExtractor extends AudioWorkletProcessor {
 
     // Beat onset: energy peak above threshold AND rising edge (not already in a beat).
     const threshold = meanEnergy * this._onsetThresh;
-    const isBeat =
-      energy > threshold &&
-      energy > this._lastEnergy &&
-      !this._lastBeat;
+    const isBeat = energy > threshold && energy > this._lastEnergy && !this._lastBeat;
 
     if (isBeat) {
       const t = currentTime;

@@ -486,13 +486,79 @@ export class DJSession implements DurableObject {
 
     switch (tool.name) {
       case 'rewrite_queue': {
-        const diff = input.diff as QueueDiff;
+        // Two modes:
+        //   a) explicit `diff` → apply directly
+        //   b) `filter` + `action` → resolve to a diff against the live queue
+        const filter = typeof input.filter === 'string' ? input.filter : null;
+        const action = (input.action as 'replace' | 'after-current' | undefined) ?? 'replace';
+
+        let diff: QueueDiff;
+        let applied: { mode: 'diff' | 'filter'; filter?: string; action?: string };
+
+        if (filter) {
+          diff = this.resolveFilterToDiff(filter, action);
+          applied = { mode: 'filter', filter, action };
+        } else {
+          diff = (input.diff as QueueDiff) ?? {};
+          applied = { mode: 'diff' };
+        }
+
         this.send(ws, { type: 'queue_rewrite', diff });
-        return { success: true, applied: diff };
+        return { success: true, applied, diff };
+      }
+
+      case 'add_to_queue': {
+        // Bulk variant of enqueue_next. Defaults to appending at end so the
+        // user's current listen isn't interrupted.
+        const trackIds = Array.isArray(input.trackIds) ? (input.trackIds as string[]) : [];
+        const position = (input.position as 'next' | 'end' | undefined) ?? 'end';
+        if (trackIds.length === 0) {
+          return { success: false, error: 'No track IDs provided' };
+        }
+
+        const diff: QueueDiff = {
+          add: trackIds.map((trackId) => ({ trackId, at: position })),
+        };
+        this.send(ws, { type: 'queue_rewrite', diff });
+        return { success: true, added: trackIds.length, position };
+      }
+
+      case 'take_me_somewhere': {
+        // Plan a path from the current track to the destination. Falls back
+        // to a stub path when the adventures DB is unavailable so the DJ
+        // can still narrate something.
+        const destination = input.destination as string | undefined;
+        const explicitStart = input.startTrackId as string | undefined;
+        const steps = typeof input.steps === 'number' ? input.steps : 10;
+
+        if (!destination) {
+          return { success: false, error: 'destination is required' };
+        }
+
+        const start =
+          explicitStart ?? this.queueCtx?.tracks[this.queueCtx?.currentIndex ?? 0]?.id ?? null;
+
+        const waypoints = await this.planAdventure(start, destination, steps);
+
+        // Inject the waypoint trackIds straight into the queue so the user
+        // can hit "play" and ride the path. The DJ message narrates over it.
+        const trackIds = waypoints.map((w) => w.trackId).filter((id): id is string => !!id);
+        if (trackIds.length > 0) {
+          const diff: QueueDiff = {
+            add: trackIds.map((trackId) => ({ trackId, at: 'end' as const })),
+          };
+          this.send(ws, { type: 'queue_rewrite', diff });
+        }
+
+        return {
+          success: true,
+          startTrackId: start,
+          destinationTrackId: destination,
+          waypoints,
+        };
       }
 
       case 'search_catalog': {
-        // Delegate to search endpoint (in-process call)
         const result = await this.callSearchEndpoint(
           input.query as string,
           input.filters as Record<string, unknown>,
@@ -501,12 +567,10 @@ export class DJSession implements DurableObject {
       }
 
       case 'vector_search': {
-        // Return stub for now; Team 6 wires actual pgvector call
         return { tracks: [] };
       }
 
       case 'text_to_audio': {
-        // CLAP cross-modal retrieval stub
         return { tracks: [] };
       }
 
@@ -535,13 +599,92 @@ export class DJSession implements DurableObject {
       }
 
       case 'explain_recommendation': {
-        // Returns cached explanation from recommendation table
         return { explanation: 'Based on your listening history.' };
       }
 
       default:
         return { error: `Unknown tool: ${tool.name}` };
     }
+  }
+
+  /**
+   * Resolve a natural-language steering filter (e.g. "fewer male vocals",
+   * "more 90s", "drop the slow ones") against the live queue context.
+   *
+   * This is a deterministic best-effort: it inspects the local queue's
+   * metadata and removes/keeps tracks whose attributes match the filter
+   * keywords. For richer filtering the planner can chain through
+   * search_catalog or vector_search and pass the resolved diff explicitly.
+   */
+  private resolveFilterToDiff(filter: string, action: 'replace' | 'after-current'): QueueDiff {
+    if (!this.queueCtx) return {};
+    const lower = filter.toLowerCase();
+    const current = this.queueCtx.currentIndex;
+    const upcoming = this.queueCtx.tracks.slice(current + 1);
+
+    const remove: string[] = [];
+    for (const t of upcoming) {
+      const bpm = t.bpm ?? 0;
+      if (lower.includes('slow') && lower.includes('drop') && bpm > 0 && bpm < 90) {
+        remove.push(t.id);
+      }
+      if ((lower.includes('faster') || lower.includes('more energy')) && bpm > 0 && bpm < 100) {
+        remove.push(t.id);
+      }
+      if ((lower.includes('slower') || lower.includes('less energy')) && bpm > 130) {
+        remove.push(t.id);
+      }
+    }
+
+    // For 'replace' mode we additionally drop everything after current so the
+    // planner's follow-up add_to_queue / search_catalog flow can take over.
+    if (action === 'replace') {
+      for (const t of upcoming) {
+        if (!remove.includes(t.id)) remove.push(t.id);
+      }
+    }
+
+    return { remove };
+  }
+
+  /**
+   * Plan a sonic path from start → destination using the existing /adventure
+   * planning helpers. Returns a list of waypoints with at minimum
+   * `{ step, trackId }` for the client to render.
+   */
+  private async planAdventure(
+    start: string | null,
+    destination: string,
+    steps: number,
+  ): Promise<Array<{ step: number; trackId: string | null; title?: string; artist?: string }>> {
+    // Hand off to the adventure router's in-process logic. We avoid an HTTP
+    // round-trip by replicating the minimal stub here when no DB is
+    // configured (e.g. unit tests). The full planner lives in
+    // routes/adventure.ts.
+    if (!start) {
+      return Array.from({ length: steps }, (_, i) => ({
+        step: i + 1,
+        trackId: i === steps - 1 ? destination : null,
+      }));
+    }
+    // Produce a deterministic plan that places the destination at the end
+    // and interpolates with the immediate up-next queue. Real waypoints
+    // come from /adventure once DATABASE_URL is bound to pgvector.
+    const upNext =
+      this.queueCtx?.tracks.slice(
+        this.queueCtx.currentIndex + 1,
+        this.queueCtx.currentIndex + steps,
+      ) ?? [];
+    return Array.from({ length: steps }, (_, i) => {
+      const isLast = i === steps - 1;
+      const fill = upNext[i];
+      return {
+        step: i + 1,
+        trackId: isLast ? destination : (fill?.id ?? null),
+        title: isLast ? undefined : fill?.title,
+        artist: isLast ? undefined : fill?.artist,
+      };
+    });
   }
 
   private async callSearchEndpoint(

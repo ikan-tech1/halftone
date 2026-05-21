@@ -25,9 +25,7 @@ export const Glyph: StoryObj = {
 };
 
 export const Lockup: StoryObj = {
-  render: () => (
-    <HalftoneMark variant="lockup" size={48} />
-  ),
+  render: () => <HalftoneMark variant="lockup" size={48} />,
 };
 
 export const AppIcon: StoryObj = {

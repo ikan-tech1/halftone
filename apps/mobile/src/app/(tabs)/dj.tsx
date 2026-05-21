@@ -1,3 +1,4 @@
+import * as Speech from 'expo-speech';
 /**
  * DJ tab — conversational AI DJ with expo-speech TTS.
  *
@@ -25,7 +26,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../providers/ThemeProvider';
 import { colors, spacing, typography } from '../../utils/tokens';
@@ -129,7 +129,7 @@ export default function DJScreen() {
       const djReply: DJMessage = {
         id: (Date.now() + 1).toString(),
         role: 'dj',
-        content: "Got it. Steering toward that. Give it two tracks.",
+        content: 'Got it. Steering toward that. Give it two tracks.',
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, djReply]);
@@ -138,10 +138,7 @@ export default function DJScreen() {
     [speak],
   );
 
-  const handleChip = useCallback(
-    (chip: string) => sendMessage(chip),
-    [sendMessage],
-  );
+  const handleChip = useCallback((chip: string) => sendMessage(chip), [sendMessage]);
 
   const toggleVoice = useCallback(() => {
     if (isSpeaking) Speech.stop();
@@ -172,9 +169,7 @@ export default function DJScreen() {
           style={[
             styles.voiceToggle,
             {
-              borderColor: voiceEnabled
-                ? colors.acidLime
-                : 'rgba(244,239,230,0.2)',
+              borderColor: voiceEnabled ? colors.acidLime : 'rgba(244,239,230,0.2)',
             },
           ]}
           onPress={toggleVoice}
@@ -216,12 +211,7 @@ export default function DJScreen() {
             ]}
           >
             {msg.role === 'dj' && <Text style={styles.djSender}>DJ</Text>}
-            <Text
-              style={[
-                styles.messageText,
-                msg.role === 'dj' ? styles.djText : styles.userText,
-              ]}
-            >
+            <Text style={[styles.messageText, msg.role === 'dj' ? styles.djText : styles.userText]}>
               {msg.content}
             </Text>
           </View>
@@ -306,7 +296,7 @@ const styles = StyleSheet.create({
     gap: spacing[3],
   },
   djLabel: {
-    fontFamily: typography.machine,     // Space Grotesk Bold
+    fontFamily: typography.machine, // Space Grotesk Bold
     fontSize: 14,
     letterSpacing: 2,
     color: colors.newsprint,

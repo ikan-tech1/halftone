@@ -13,7 +13,7 @@ import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { createDb } from '../db';
-import { type AIEnv, callClaude } from '../handlers/ai/router';
+import { type AIEnv, callClaude, callOwlAlpha } from '../handlers/ai/router';
 import type { AuthVariables } from '../middleware/auth';
 
 type AdventureEnv = AIEnv & {
@@ -30,6 +30,12 @@ const adventureBodySchema = z.object({
   startTrackId: z.string().uuid(),
   destinationTrackId: z.string().uuid(),
   steps: z.number().min(5).max(30).default(15),
+  /**
+   * When true the response includes a short prose narration of the journey
+   * written by Owl Alpha (free tier). UI surfaces this above the waypoint
+   * timeline as the editorial frame for the adventure.
+   */
+  narrate: z.boolean().default(true),
 });
 
 const ADVENTURE_SYSTEM = `You are a music path planner. Given a start track and destination track, you plan a
@@ -43,6 +49,17 @@ You describe each step of the journey in terms of what sonic qualities are evolv
 
 Return a JSON array of waypoint descriptors that the retrieval system will use to find matching tracks.
 Each waypoint: { step: number, bpm_target: number | null, energy: 0-1, mood_tags: string[], genre_hint: string }`;
+
+const NARRATION_SYSTEM = `You write the editorial blurb for a Halftone Sonic Adventure.
+
+Tone: warm, specific, like a friend explaining a mix they made. 2-3 sentences.
+No hedging ("you might like"); always name what changes between the start and
+end (tempo arc, mood shift, the bridge zone in the middle).
+
+Constraints:
+- Reference the start track and destination by name
+- Mention the journey shape (uphill / valley / inward / outward)
+- Never use words: "vibe", "experience", "immerse"`;
 
 interface TrackMeta {
   title: string;
@@ -156,9 +173,40 @@ async function fetchMertVec(env: AdventureEnv, trackId: string): Promise<number[
   }
 }
 
+/**
+ * Generate the 1-paragraph editorial narration for an adventure.
+ * Uses Owl Alpha (free tier) per BEYOND spec: planning on Qwen overflow,
+ * narration on Owl Alpha. Falls back to a deterministic blurb on failure.
+ */
+async function generateNarration(
+  env: AdventureEnv,
+  startMeta: TrackMeta | null,
+  endMeta: TrackMeta | null,
+  waypoints: Waypoint[],
+): Promise<string> {
+  const startName = startMeta ? `"${startMeta.title}" by ${startMeta.artistName}` : 'the start';
+  const endName = endMeta ? `"${endMeta.title}" by ${endMeta.artistName}` : 'the destination';
+
+  // Brief sketch of the energy arc for context
+  const energyArc = waypoints
+    .filter((w) => w.energy !== undefined && w.energy !== null)
+    .map((w) => w.energy.toFixed(2))
+    .slice(0, 6)
+    .join(' → ');
+
+  const userPrompt = `Write the blurb for an adventure from ${startName} to ${endName}.
+Stops: ${waypoints.length}. Energy arc: ${energyArc || 'unknown'}.`;
+
+  try {
+    const text = await callOwlAlpha(env, NARRATION_SYSTEM, userPrompt, 240);
+    return text.trim().replace(/^["']|["']$/g, '');
+  } catch {
+    return `A ${waypoints.length}-step path from ${startName} to ${endName}. The middle stretches into a new territory, then funnels back toward the destination.`;
+  }
+}
+
 adventureRouter.post('/', zValidator('json', adventureBodySchema), async (c) => {
-  const { startTrackId, destinationTrackId, steps } = c.req.valid('json');
-  // userId available as c.get('userId') if needed for personalisation
+  const { startTrackId, destinationTrackId, steps, narrate } = c.req.valid('json');
   const env = c.env;
 
   // Fetch track metadata to give Sonnet rich context
@@ -222,11 +270,15 @@ Return ONLY a JSON array of exactly ${steps} waypoint objects, no prose.`;
     });
   }
 
+  // Generate narration via Owl Alpha (free tier) when requested
+  const narration = narrate ? await generateNarration(env, startMeta, endMeta, waypoints) : null;
+
   return c.json({
     startTrackId,
     destinationTrackId,
     steps,
     waypoints,
+    narration,
   });
 });
 

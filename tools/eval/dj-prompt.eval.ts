@@ -9,7 +9,7 @@
  * but text quality and latency are the primary gates.
  */
 
-import { createHalftoneAIClient, MODELS } from '../../packages/ai/src/client';
+import { MODELS, createHalftoneAIClient } from '../../packages/ai/src/client';
 import { DJ_SYSTEM_PROMPT } from '../../services/api/src/handlers/ai/prompts/dj-system';
 
 interface DJEvalCase {
@@ -23,16 +23,41 @@ const DJ_EVAL_SET: DJEvalCase[] = [
   { utterance: 'play me something chill', expectedToolCall: 'search_catalog', maxLatencyMs: 8000 },
   { utterance: 'more upbeat please', expectedToolCall: 'search_catalog', maxLatencyMs: 8000 },
   { utterance: 'I want some 90s hip hop', expectedToolCall: 'search_catalog', maxLatencyMs: 8000 },
-  { utterance: 'find me something like this but faster', expectedToolCall: 'vector_search', maxLatencyMs: 8000 },
-  { utterance: "I'm feeling sad, give me something to match", expectedToolCall: 'text_to_audio', maxLatencyMs: 8000 },
-  { utterance: 'skip ahead to something energetic', expectedToolCall: 'search_catalog', maxLatencyMs: 8000 },
-  { utterance: 'why am I hearing this?', expectedToolCall: 'explain_recommendation', maxLatencyMs: 8000 },
-  { utterance: 'play chill instrumental jazz', expectedToolCall: 'text_to_audio', maxLatencyMs: 8000 },
-  { utterance: 'remove this from the queue', expectedToolCall: 'rewrite_queue', maxLatencyMs: 8000 },
+  {
+    utterance: 'find me something like this but faster',
+    expectedToolCall: 'vector_search',
+    maxLatencyMs: 8000,
+  },
+  {
+    utterance: "I'm feeling sad, give me something to match",
+    expectedToolCall: 'text_to_audio',
+    maxLatencyMs: 8000,
+  },
+  {
+    utterance: 'skip ahead to something energetic',
+    expectedToolCall: 'search_catalog',
+    maxLatencyMs: 8000,
+  },
+  {
+    utterance: 'why am I hearing this?',
+    expectedToolCall: 'explain_recommendation',
+    maxLatencyMs: 8000,
+  },
+  {
+    utterance: 'play chill instrumental jazz',
+    expectedToolCall: 'text_to_audio',
+    maxLatencyMs: 8000,
+  },
+  {
+    utterance: 'remove this from the queue',
+    expectedToolCall: 'rewrite_queue',
+    maxLatencyMs: 8000,
+  },
   { utterance: 'switch to a midnight vibe', expectedToolCall: 'set_dj_voice', maxLatencyMs: 8000 },
 ];
 
-const MOCK_QUEUE = 'Fake Plastic Trees - Radiohead [CURRENT]\nOK Computer - Radiohead [UPCOMING]\nCreep - Radiohead [UPCOMING]';
+const MOCK_QUEUE =
+  'Fake Plastic Trees - Radiohead [CURRENT]\nOK Computer - Radiohead [UPCOMING]\nCreep - Radiohead [UPCOMING]';
 
 async function runDJEval(): Promise<void> {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -72,7 +97,9 @@ async function runDJEval(): Promise<void> {
         const reasons = [
           !hasText && 'no spoken intro',
           !withinLatency && `latency ${latencyMs}ms > ${tc.maxLatencyMs}ms`,
-        ].filter(Boolean).join(', ');
+        ]
+          .filter(Boolean)
+          .join(', ');
         failures.push(`"${tc.utterance}": ${reasons}`);
         console.log(`✗ "${tc.utterance}" — ${reasons}`);
       }
@@ -83,10 +110,12 @@ async function runDJEval(): Promise<void> {
   }
 
   const accuracy = passed / DJ_EVAL_SET.length;
-  const FLOOR = 0.80;
+  const FLOOR = 0.8;
 
   console.log(`\n--- Results ---`);
-  console.log(`DJ eval accuracy: ${(accuracy * 100).toFixed(1)}% (${passed}/${DJ_EVAL_SET.length})`);
+  console.log(
+    `DJ eval accuracy: ${(accuracy * 100).toFixed(1)}% (${passed}/${DJ_EVAL_SET.length})`,
+  );
   console.log('Model: openrouter/owl-alpha (free tier)');
 
   if (failures.length > 0) {
@@ -95,7 +124,9 @@ async function runDJEval(): Promise<void> {
   }
 
   if (accuracy < FLOOR) {
-    console.error(`\nFAIL: accuracy ${(accuracy * 100).toFixed(1)}% below floor ${(FLOOR * 100).toFixed(0)}%`);
+    console.error(
+      `\nFAIL: accuracy ${(accuracy * 100).toFixed(1)}% below floor ${(FLOOR * 100).toFixed(0)}%`,
+    );
     process.exit(1);
   }
 

@@ -17,12 +17,7 @@ const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const ART_CACHE = `${CACHE_VERSION}-art`;
 
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/favicon.svg',
-];
+const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -36,13 +31,11 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => !k.startsWith(CACHE_VERSION))
-          .map((k) => caches.delete(k)),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => !k.startsWith(CACHE_VERSION)).map((k) => caches.delete(k))),
       ),
-    ),
   );
   self.clients.claim();
 });
@@ -94,35 +87,44 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(STATIC_CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
+          caches
+            .open(STATIC_CACHE)
+            .then((c) => c.put(req, copy))
+            .catch(() => undefined);
           return res;
         })
         .catch(() =>
-          caches.match(req).then((cached) =>
-            cached ||
-            caches.match('/index.html').then((shell) =>
-              shell ||
-              new Response(
-                '<!doctype html>' +
-                '<html lang="en">' +
-                '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-                '<title>Halftone — Offline</title>' +
-                '<style>' +
-                'body{margin:0;background:#F4EFE6;color:#0B0A07;font-family:"Söhne",system-ui,sans-serif;' +
-                'display:grid;place-items:center;min-height:100vh;text-align:center;padding:2rem}' +
-                'h1{font-size:2rem;letter-spacing:-.03em;margin-bottom:.5rem}' +
-                'p{color:#555;font-size:.875rem;max-width:28rem}' +
-                '</style></head>' +
-                '<body>' +
-                '<div>' +
-                '<h1>You\'re offline</h1>' +
-                '<p>Halftone needs a connection to load. Come back when you\'re online and the app will pick up where you left off.</p>' +
-                '</div>' +
-                '</body></html>',
-                { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-              ),
+          caches
+            .match(req)
+            .then(
+              (cached) =>
+                cached ||
+                caches
+                  .match('/index.html')
+                  .then(
+                    (shell) =>
+                      shell ||
+                      new Response(
+                        '<!doctype html>' +
+                          '<html lang="en">' +
+                          '<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+                          '<title>Halftone — Offline</title>' +
+                          '<style>' +
+                          'body{margin:0;background:#F4EFE6;color:#0B0A07;font-family:"Söhne",system-ui,sans-serif;' +
+                          'display:grid;place-items:center;min-height:100vh;text-align:center;padding:2rem}' +
+                          'h1{font-size:2rem;letter-spacing:-.03em;margin-bottom:.5rem}' +
+                          'p{color:#555;font-size:.875rem;max-width:28rem}' +
+                          '</style></head>' +
+                          '<body>' +
+                          '<div>' +
+                          "<h1>You're offline</h1>" +
+                          "<p>Halftone needs a connection to load. Come back when you're online and the app will pick up where you left off.</p>" +
+                          '</div>' +
+                          '</body></html>',
+                        { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+                      ),
+                  ),
             ),
-          ),
         ),
     );
     return;
@@ -136,7 +138,10 @@ self.addEventListener('fetch', (event) => {
           .then((res) => {
             if (res && res.status === 200) {
               const copy = res.clone();
-              caches.open(ART_CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
+              caches
+                .open(ART_CACHE)
+                .then((c) => c.put(req, copy))
+                .catch(() => undefined);
             }
             return res;
           })
@@ -154,7 +159,10 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
-            caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
+            caches
+              .open(RUNTIME_CACHE)
+              .then((c) => c.put(req, copy))
+              .catch(() => undefined);
           }
           return res;
         })

@@ -7,14 +7,14 @@
  * Run: node tools/license-scan/check.mjs
  */
 
-import { readFileSync, readdirSync, existsSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../../..');
 
 const FORBIDDEN_PATTERNS = [
-  /\bGPL\b(?!.*LGPL)/i,   // GPL but not LGPL
+  /\bGPL\b(?!.*LGPL)/i, // GPL but not LGPL
   /\bGPLv[23]\b/i,
   /GNU General Public License/i,
   /\bAGPL\b/i,
@@ -46,8 +46,12 @@ function scanPackageJson(pkgPath) {
 
   if (ALLOWED_EXCEPTIONS.has(name)) return;
 
-  const licenseStr = typeof license === 'string' ? license :
-    (typeof license === 'object' && license.type) ? license.type : String(license);
+  const licenseStr =
+    typeof license === 'string'
+      ? license
+      : typeof license === 'object' && license.type
+        ? license.type
+        : String(license);
 
   // SPDX OR expressions (e.g. "(BSD-3-Clause OR GPL-2.0)") mean the user can choose
   // any of the listed licenses. If at least one option is permissive, we accept it.
@@ -56,8 +60,8 @@ function scanPackageJson(pkgPath) {
   if (isSpdxOr) {
     // Check if any alternative in the OR expression is permissive (not GPL/AGPL).
     const parts = licenseStr.replace(/[()]/g, '').split(/\s+OR\s+/i);
-    const hasPermissiveOption = parts.some((part) =>
-      !FORBIDDEN_PATTERNS.some((p) => p.test(part.trim()))
+    const hasPermissiveOption = parts.some(
+      (part) => !FORBIDDEN_PATTERNS.some((p) => p.test(part.trim())),
     );
     if (hasPermissiveOption) return; // acceptable — we use the permissive option
   }

@@ -4,7 +4,12 @@ import { IconButton } from '../../src/primitives/IconButton.tsx';
 
 const Heart = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-    <path d="M8 14s-5-3.2-5-7a3 3 0 0 1 5-2.3A3 3 0 0 1 13 7c0 3.8-5 7-5 7Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    <path
+      d="M8 14s-5-3.2-5-7a3 3 0 0 1 5-2.3A3 3 0 0 1 13 7c0 3.8-5 7-5 7Z"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+    />
   </svg>
 );
 

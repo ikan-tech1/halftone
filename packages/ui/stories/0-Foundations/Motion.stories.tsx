@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { Button } from '../../src/primitives/Button.tsx';
-import { PosterPeel } from '../../src/motion/PosterPeel.tsx';
-import { StaggerList } from '../../src/motion/StaggerList.tsx';
 import { BreathingPulse } from '../../src/motion/BreathingPulse.tsx';
 import { HeroMorph } from '../../src/motion/HeroMorph.tsx';
+import { PosterPeel } from '../../src/motion/PosterPeel.tsx';
+import { StaggerList } from '../../src/motion/StaggerList.tsx';
+import { Button } from '../../src/primitives/Button.tsx';
 
 const meta: Meta = { title: 'Foundations/Motion' };
 export default meta;
@@ -25,7 +25,13 @@ export const PosterPeelDemo: StoryObj = {
             border: '1px solid var(--ht-bruise)',
           }}
         >
-          <h3 style={{ font: 'italic 400 56px/0.95 var(--ht-font-display)', letterSpacing: '-0.025em', margin: 0 }}>
+          <h3
+            style={{
+              font: 'italic 400 56px/0.95 var(--ht-font-display)',
+              letterSpacing: '-0.025em',
+              margin: 0,
+            }}
+          >
             Heaven or
             <br />
             Las Vegas.

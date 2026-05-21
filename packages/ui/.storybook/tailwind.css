@@ -92,7 +92,9 @@
 }
 
 /* Newsprint canvas as Storybook default body. */
-html, body, #storybook-root {
+html,
+body,
+#storybook-root {
   background: var(--ht-surface);
   color: var(--ht-text);
   font-family: var(--ht-font-body);

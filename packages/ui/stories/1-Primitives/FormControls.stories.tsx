@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
-import { Input } from '../../src/primitives/Input.tsx';
-import { Textarea } from '../../src/primitives/Textarea.tsx';
-import { Switch } from '../../src/primitives/Switch.tsx';
-import { Toggle } from '../../src/primitives/Toggle.tsx';
-import { RadioGroup, RadioItem } from '../../src/primitives/RadioGroup.tsx';
 import { Checkbox } from '../../src/primitives/Checkbox.tsx';
+import { Input } from '../../src/primitives/Input.tsx';
+import { RadioGroup, RadioItem } from '../../src/primitives/RadioGroup.tsx';
 import { Select, SelectItem } from '../../src/primitives/Select.tsx';
 import { Slider } from '../../src/primitives/Slider.tsx';
+import { Switch } from '../../src/primitives/Switch.tsx';
+import { Textarea } from '../../src/primitives/Textarea.tsx';
+import { Toggle } from '../../src/primitives/Toggle.tsx';
 
 const meta: Meta = { title: 'Primitives/Form controls' };
 export default meta;
@@ -42,9 +42,15 @@ export const SwitchAndToggle: StoryObj = {
 export const Radios: StoryObj = {
   render: () => (
     <RadioGroup defaultValue="lossless">
-      <RadioItem value="hi-res" description="FLAC / ALAC, 24-bit / 96kHz where available.">Hi-res lossless</RadioItem>
-      <RadioItem value="lossless" description="Always FLAC / ALAC where available.">Lossless</RadioItem>
-      <RadioItem value="hifi" description="320 kbps Opus or AAC.">High quality (Wi-Fi only)</RadioItem>
+      <RadioItem value="hi-res" description="FLAC / ALAC, 24-bit / 96kHz where available.">
+        Hi-res lossless
+      </RadioItem>
+      <RadioItem value="lossless" description="Always FLAC / ALAC where available.">
+        Lossless
+      </RadioItem>
+      <RadioItem value="hifi" description="320 kbps Opus or AAC.">
+        High quality (Wi-Fi only)
+      </RadioItem>
     </RadioGroup>
   ),
 };
@@ -55,7 +61,9 @@ export const Checkboxes: StoryObj = {
       <Checkbox defaultChecked description="Show me concerts near my home location.">
         Concerts near you
       </Checkbox>
-      <Checkbox description="Pre-show: setlist + warm-up. Post-show: recap.">Pre/post-show playlists</Checkbox>
+      <Checkbox description="Pre-show: setlist + warm-up. Post-show: recap.">
+        Pre/post-show playlists
+      </Checkbox>
     </div>
   ),
 };
