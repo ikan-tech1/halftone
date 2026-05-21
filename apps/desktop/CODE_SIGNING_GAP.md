@@ -132,6 +132,39 @@ These are already wired into the CI workflow via `env:` at the top of the file.
 
 ---
 
+## Auto-updater keypair — generated 2026-05-21
+
+The Tauri updater signing keypair was generated with:
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/halftone.key -p "halftone-builder" --force --ci
+```
+
+- **Private key location:** `~/.tauri/halftone.key` (keep it secret — never commit this file)
+- **Public key location:** `~/.tauri/halftone.key.pub`
+- **Public key value** (already written to `apps/desktop/src-tauri/tauri.conf.json` under `plugins.updater.pubkey`):
+  ```
+  dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUyODhCNDBCM0NDNjc4NkEKUldScWVNWThDN1NJVW0zNEhSYmJJdE5TRUJGVHFnVHc2N1hnVW9mcUk5dURzajd5SlFicDUwMlIK
+  ```
+
+### CI secrets required for signed updates
+
+For GitHub Actions to sign update artifacts, base64-encode the private key and add it as a secret:
+
+```bash
+# Get base64 value to paste into GitHub secret
+base64 -i ~/.tauri/halftone.key | pbcopy
+```
+
+| Secret name | Value |
+|---|---|
+| `TAURI_SIGNING_PRIVATE_KEY` | Base64-encoded contents of `~/.tauri/halftone.key` |
+| `TAURI_SIGNING_PASSWORD` | `halftone-builder` (the password used during key generation) |
+
+These secrets are already referenced in `.github/workflows/release-desktop.yml` under `env:`.
+
+---
+
 ## Summary table
 
 | Gate | Status | Blocker |
