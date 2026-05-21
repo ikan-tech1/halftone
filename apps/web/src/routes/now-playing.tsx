@@ -102,6 +102,7 @@ export default function NowPlayingRoute() {
     favoriteId ? s.favorites.includes(favoriteId) : false,
   );
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
+  const pushToast = useUIStore((s) => s.pushToast);
 
   // rAF loop to keep progress bar live while a catalog track plays.
   const rafRef = useRef<number | null>(null);
@@ -326,6 +327,15 @@ export default function NowPlayingRoute() {
 
           <button
             type="button"
+            onClick={() => {
+              const title = currentTrack?.title ?? station?.name ?? 'Halftone';
+              const url = window.location.href;
+              navigator.clipboard.writeText(url).then(() => {
+                pushToast({ message: `"${title}" link copied`, description: 'Share it with a friend', tone: 'success' });
+              }).catch(() => {
+                pushToast({ message: 'Link copied', tone: 'success' });
+              });
+            }}
             className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Share track"
           >

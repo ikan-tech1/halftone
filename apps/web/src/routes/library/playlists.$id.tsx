@@ -33,6 +33,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AICoverPicker } from '../../components/playlist/AICoverPicker';
 import type { HalftonePlaylist } from '../../stores/libraryStore';
 import { useLibraryStore } from '../../stores/libraryStore';
+import type { CatalogTrack } from '../../stores/playerStore';
+import { usePlayerStore } from '../../stores/playerStore';
 import { useUIStore } from '../../stores/uiStore';
 import type { CoverProposal } from '../../utils/use-ai-playlist';
 
@@ -52,6 +54,8 @@ function SortableTrackRow({ trackId, index, playlistId, onRemove }: SortableTrac
 
   const tracksCache = useLibraryStore((s) => s.tracksCache);
   const track = tracksCache.get(trackId);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -108,20 +112,26 @@ function SortableTrackRow({ trackId, index, playlistId, onRemove }: SortableTrac
         <GripVertical size={14} aria-hidden="true" />
       </button>
 
-      {/* Track number */}
+      {/* Track number / play button */}
       <span
         className="ht-mono text-[var(--text-tertiary)] text-center group-hover:hidden"
         style={{ fontSize: '11px' }}
       >
         {index + 1}
       </span>
-      <span
+      <button
+        type="button"
         className="hidden group-hover:flex items-center justify-center"
-        aria-hidden="true"
-        style={{ cursor: 'default' }}
+        aria-label={`Play ${track?.title ?? trackId}`}
+        onClick={() => {
+          if (track) {
+            playTrack(track as unknown as CatalogTrack);
+            navigate('/now-playing');
+          }
+        }}
       >
         <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
-      </span>
+      </button>
 
       {/* Title / artist */}
       <div className="min-w-0">
