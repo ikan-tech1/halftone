@@ -1,32 +1,45 @@
 /**
  * Halftone font loading.
  *
- * The four brand families (PP Editorial New + PP Neue Machina + PP Fraktion
- * Mono from Pangram Pangram; Söhne from Klim Type Foundry) are LICENSED
- * faces. The OTF files live in `packages/ui/src/styles/fonts/` for Storybook
- * and in `apps/web/public/fonts/` for the web app. Each `@font-face` block
- * resolves via `url()` first (the bundled file), then falls through to
- * `local()` (a user-installed copy), then to the cascade substitutes in
- * `tokens.css`.
+ * Strategy: cascade from licensed local OTFs (if a user has them installed)
+ * to bundled OTFs in this directory (if real licensed files have been
+ * dropped in), to Google Fonts fallback substitutes (free, SIL OFL /
+ * Apache 2.0). This keeps Halftone's Editorial Riso aesthetic operable
+ * without procurement, and upgrades silently the moment licensed faces
+ * land.
  *
- * Atkinson Hyperlegible is shipped as a Google font (SIL Open Font License) —
- * eligible to load freely.
+ * The four canonical brand families (Pangram Pangram + Klim) require
+ * paid licenses. Until those are wired into the build, the closest
+ * SIL OFL substitutes are:
+ *   - PP Editorial New (italic display serif) ↔ Playfair Display (italic)
+ *   - PP Neue Machina (geometric machine)     ↔ Space Grotesk
+ *   - Söhne (humanist sans)                   ↔ Inter
+ *   - PP Fraktion Mono (technical mono)       ↔ JetBrains Mono
  *
- * IMPORTANT: keep the `url()` paths root-relative (`/fonts/...`) so they
- * resolve identically from Storybook (`/`) and apps/web (`/`). The web app
- * serves `apps/web/public/fonts/*.otf` from `/fonts/*.otf`. Storybook serves
- * `packages/ui/src/styles/fonts/*.otf` via the staticDirs config.
+ * Each @font-face block:
+ *   1. tries url() — bundled OTF (works once real licensed files land)
+ *   2. falls back to local() — user-installed copy
+ *   3. then to the Google Fonts substitute (loaded by @import above)
+ *
+ * Tokens (`packages/ui/src/tokens/typography.ts`) reference the brand
+ * family names, so swapping back to PP/Söhne later is just dropping
+ * the real OTF files in place — no token changes needed.
+ *
+ * Atkinson Hyperlegible is shipped as a Google font (SIL OFL) — eligible
+ * to load freely for the dyslexia-friendly body alternate.
  */
 
-/* Atkinson Hyperlegible — dyslexia-friendly body alternate. */
-@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap");
+/* === Google Fonts fallbacks (always loaded, free, SIL OFL / Apache 2.0) === */
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap");
 
-/* PP Editorial New (Pangram Pangram) — the editorial cover face.
-   Used for hero typography, lyrics, magazine-scale moments. */
+/* === PP Editorial New (display) — fallback: Playfair Display === */
 @font-face {
   font-family: "PP Editorial New";
-  src: url("/fonts/PPEditorialNew-Regular.otf") format("opentype"), local("PP Editorial New"),
-    local("Editorial New");
+  src:
+    url("/fonts/PPEditorialNew-Regular.otf") format("opentype"),
+    local("PP Editorial New"),
+    local("Editorial New"),
+    local("Playfair Display");
   font-weight: 200 700;
   font-style: normal;
   font-display: swap;
@@ -34,20 +47,24 @@
 
 @font-face {
   font-family: "PP Editorial New";
-  src: url("/fonts/PPEditorialNew-Italic.otf") format("opentype"), local("PP Editorial New Italic"),
-    local("Editorial New Italic");
+  src:
+    url("/fonts/PPEditorialNew-Italic.otf") format("opentype"),
+    local("PP Editorial New Italic"),
+    local("Editorial New Italic"),
+    local("Playfair Display Italic");
   font-weight: 200 700;
   font-style: italic;
   font-display: swap;
 }
 
-/* PP Neue Machina (Pangram Pangram) — the machine face.
-   Used EXCLUSIVELY for AI/machine surfaces: DJ panel, intent classifier,
-   signal-path popups, BPM/key tags, visualizer chrome. */
+/* === PP Neue Machina (AI / machine surfaces) — fallback: Space Grotesk === */
 @font-face {
   font-family: "PP Neue Machina";
-  src: url("/fonts/PPNeueMachina-Regular.otf") format("opentype"), local("PP Neue Machina"),
-    local("Neue Machina");
+  src:
+    url("/fonts/PPNeueMachina-Regular.otf") format("opentype"),
+    local("PP Neue Machina"),
+    local("Neue Machina"),
+    local("Space Grotesk");
   font-weight: 300 600;
   font-style: normal;
   font-display: swap;
@@ -55,17 +72,24 @@
 
 @font-face {
   font-family: "PP Neue Machina";
-  src: url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
-    local("PP Neue Machina Ultrabold"), local("Neue Machina Ultrabold");
+  src:
+    url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
+    local("PP Neue Machina Ultrabold"),
+    local("Neue Machina Ultrabold"),
+    local("Space Grotesk SemiBold");
   font-weight: 700 900;
   font-style: normal;
   font-display: swap;
 }
 
-/* Söhne (Klim Type Foundry) — the body face. */
+/* === Söhne (body) — fallback: Inter === */
 @font-face {
   font-family: "Söhne";
-  src: url("/fonts/Soehne-Buch.otf") format("opentype"), local("Söhne Buch"), local("Soehne Buch");
+  src:
+    url("/fonts/Soehne-Buch.otf") format("opentype"),
+    local("Söhne Buch"),
+    local("Soehne Buch"),
+    local("Inter");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -73,8 +97,11 @@
 
 @font-face {
   font-family: "Söhne";
-  src: url("/fonts/Soehne-Halbfett.otf") format("opentype"), local("Söhne Halbfett"),
-    local("Soehne Halbfett");
+  src:
+    url("/fonts/Soehne-Halbfett.otf") format("opentype"),
+    local("Söhne Halbfett"),
+    local("Soehne Halbfett"),
+    local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -82,19 +109,24 @@
 
 @font-face {
   font-family: "Söhne Breit";
-  src: url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"), local("Söhne Breit Halbfett"),
-    local("Soehne Breit Halbfett");
+  src:
+    url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"),
+    local("Söhne Breit Halbfett"),
+    local("Soehne Breit Halbfett"),
+    local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 
-/* PP Fraktion Mono (Pangram Pangram) — the technical face.
-   Used for timestamps, BPM, key, file format, signal paths. */
+/* === PP Fraktion Mono (technical) — fallback: JetBrains Mono === */
 @font-face {
   font-family: "PP Fraktion Mono";
-  src: url("/fonts/PPFraktionMono-Regular.otf") format("opentype"), local("PP Fraktion Mono"),
-    local("Fraktion Mono");
+  src:
+    url("/fonts/PPFraktionMono-Regular.otf") format("opentype"),
+    local("PP Fraktion Mono"),
+    local("Fraktion Mono"),
+    local("JetBrains Mono");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
