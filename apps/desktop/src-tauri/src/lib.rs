@@ -121,21 +121,27 @@ fn get_app_version(app: tauri::AppHandle) -> String {
 
 fn build_native_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Menu<R>> {
     // ---- File menu ----
-    let file_add_folder = MenuItem::with_id(app, "file_add_folder", "Add Folder to Library…", true, Some("CmdOrCtrl+Shift+O"))?;
-    let file_separator = PredefinedMenuItem::separator(app)?;
-    let file_close = PredefinedMenuItem::close_window(app, Some("Close Window"))?;
+    let file_new_mix = MenuItem::with_id(app, "file_new_mix", "New Mix", true, Some("CmdOrCtrl+N"))?;
+    let file_import = MenuItem::with_id(app, "file_import", "Import File…", true, Some("CmdOrCtrl+O"))?;
+    let file_scan_folder = MenuItem::with_id(app, "file_scan_folder", "Scan Folder…", true, Some("CmdOrCtrl+Shift+O"))?;
+    let file_settings = MenuItem::with_id(app, "file_settings", "Settings…", true, Some("CmdOrCtrl+,"))?;
+    let file_sep1 = PredefinedMenuItem::separator(app)?;
     let file_quit = PredefinedMenuItem::quit(app, Some("Quit Halftone"))?;
     let file_menu = Submenu::with_items(
         app,
         "File",
         true,
-        &[&file_add_folder, &file_separator, &file_close, &file_quit],
+        &[
+            &file_new_mix,
+            &file_import,
+            &file_scan_folder,
+            &file_settings,
+            &file_sep1,
+            &file_quit,
+        ],
     )?;
 
     // ---- Edit menu ----
-    let edit_undo = PredefinedMenuItem::undo(app, Some("Undo"))?;
-    let edit_redo = PredefinedMenuItem::redo(app, Some("Redo"))?;
-    let edit_sep = PredefinedMenuItem::separator(app)?;
     let edit_cut = PredefinedMenuItem::cut(app, Some("Cut"))?;
     let edit_copy = PredefinedMenuItem::copy(app, Some("Copy"))?;
     let edit_paste = PredefinedMenuItem::paste(app, Some("Paste"))?;
@@ -144,49 +150,34 @@ fn build_native_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Men
         app,
         "Edit",
         true,
-        &[
-            &edit_undo,
-            &edit_redo,
-            &edit_sep,
-            &edit_cut,
-            &edit_copy,
-            &edit_paste,
-            &edit_select_all,
-        ],
+        &[&edit_cut, &edit_copy, &edit_paste, &edit_select_all],
     )?;
 
     // ---- View menu ----
-    let view_fullscreen = PredefinedMenuItem::fullscreen(app, Some("Toggle Full Screen"))?;
+    let view_sidebar = MenuItem::with_id(app, "view_sidebar", "Toggle Sidebar", true, Some("CmdOrCtrl+\\"))?;
+    let view_mini = MenuItem::with_id(app, "view_mini", "Toggle Mini Player", true, Some("CmdOrCtrl+M"))?;
+    let view_fullbleed = MenuItem::with_id(app, "view_fullbleed", "Full-Bleed Now Playing", true, Some("CmdOrCtrl+Shift+F"))?;
     let view_pip = MenuItem::with_id(app, "view_pip", "Pop Out Visualizer", true, Some("CmdOrCtrl+Shift+V"))?;
-    let view_sep = PredefinedMenuItem::separator(app)?;
-    let view_zoom_in = MenuItem::with_id(app, "view_zoom_in", "Zoom In", true, Some("CmdOrCtrl+="))?;
-    let view_zoom_out = MenuItem::with_id(app, "view_zoom_out", "Zoom Out", true, Some("CmdOrCtrl+-"))?;
-    let view_zoom_reset = MenuItem::with_id(app, "view_zoom_reset", "Actual Size", true, Some("CmdOrCtrl+0"))?;
     let view_menu = Submenu::with_items(
         app,
         "View",
         true,
-        &[
-            &view_fullscreen,
-            &view_pip,
-            &view_sep,
-            &view_zoom_in,
-            &view_zoom_out,
-            &view_zoom_reset,
-        ],
+        &[&view_sidebar, &view_mini, &view_fullbleed, &view_pip],
     )?;
 
     // ---- Playback menu ----
-    let pb_play = MenuItem::with_id(app, "pb_play", "Play / Pause", true, Some("Space"))?;
-    let pb_next = MenuItem::with_id(app, "pb_next", "Next Track", true, Some("CmdOrCtrl+Right"))?;
-    let pb_prev = MenuItem::with_id(app, "pb_prev", "Previous Track", true, Some("CmdOrCtrl+Left"))?;
-    let pb_sep = PredefinedMenuItem::separator(app)?;
+    // Space is handled by the system/OS when the window has focus; we note it
+    // in the menu label but do NOT register it as a global accelerator here —
+    // doing so would intercept Space globally (even in text fields).
+    let pb_play = MenuItem::with_id(app, "pb_play", "Play / Pause", true, None::<&str>)?;
+    let pb_next = MenuItem::with_id(app, "pb_next", "Next", true, Some("CmdOrCtrl+Right"))?;
+    let pb_prev = MenuItem::with_id(app, "pb_prev", "Previous", true, Some("CmdOrCtrl+Left"))?;
+    let pb_sep1 = PredefinedMenuItem::separator(app)?;
+    let pb_shuffle = MenuItem::with_id(app, "pb_shuffle", "Shuffle", true, Some("CmdOrCtrl+S"))?;
+    let pb_repeat = MenuItem::with_id(app, "pb_repeat", "Repeat", true, Some("CmdOrCtrl+R"))?;
+    let pb_sep2 = PredefinedMenuItem::separator(app)?;
     let pb_vol_up = MenuItem::with_id(app, "pb_vol_up", "Volume Up", true, Some("CmdOrCtrl+Up"))?;
     let pb_vol_down = MenuItem::with_id(app, "pb_vol_down", "Volume Down", true, Some("CmdOrCtrl+Down"))?;
-    let pb_mute = MenuItem::with_id(app, "pb_mute", "Mute", true, Some("CmdOrCtrl+M"))?;
-    let pb_sep2 = PredefinedMenuItem::separator(app)?;
-    let pb_shuffle = MenuItem::with_id(app, "pb_shuffle", "Shuffle", true, Some("CmdOrCtrl+Shift+S"))?;
-    let pb_repeat = MenuItem::with_id(app, "pb_repeat", "Repeat", true, Some("CmdOrCtrl+Shift+R"))?;
     let playback_menu = Submenu::with_items(
         app,
         "Playback",
@@ -195,13 +186,12 @@ fn build_native_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Men
             &pb_play,
             &pb_next,
             &pb_prev,
-            &pb_sep,
-            &pb_vol_up,
-            &pb_vol_down,
-            &pb_mute,
-            &pb_sep2,
+            &pb_sep1,
             &pb_shuffle,
             &pb_repeat,
+            &pb_sep2,
+            &pb_vol_up,
+            &pb_vol_down,
         ],
     )?;
 
@@ -210,16 +200,16 @@ fn build_native_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Men
     let win_maximize = PredefinedMenuItem::maximize(app, Some("Zoom"))?;
     let win_sep = PredefinedMenuItem::separator(app)?;
     let win_bring = MenuItem::with_id(app, "win_bring", "Bring All to Front", true, None::<&str>)?;
+    let win_sep2 = PredefinedMenuItem::separator(app)?;
+    let win_pip = MenuItem::with_id(app, "win_pip", "PiP Window", true, None::<&str>)?;
     let window_menu = Submenu::with_items(
         app,
         "Window",
         true,
-        &[&win_minimize, &win_maximize, &win_sep, &win_bring],
+        &[&win_minimize, &win_maximize, &win_sep, &win_bring, &win_sep2, &win_pip],
     )?;
 
     // ---- Help menu ----
-    let help_docs = MenuItem::with_id(app, "help_docs", "Halftone Help", true, None::<&str>)?;
-    let help_sep = PredefinedMenuItem::separator(app)?;
     let help_about = PredefinedMenuItem::about(
         app,
         Some("About Halftone"),
@@ -230,7 +220,28 @@ fn build_native_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Men
             ..Default::default()
         }),
     )?;
-    let help_menu = Submenu::with_items(app, "Help", true, &[&help_docs, &help_sep, &help_about])?;
+    let help_sep1 = PredefinedMenuItem::separator(app)?;
+    let help_docs = MenuItem::with_id(app, "help_docs", "Halftone Docs", true, None::<&str>)?;
+    let help_shortcuts = MenuItem::with_id(app, "help_shortcuts", "Keyboard Shortcuts", true, Some("CmdOrCtrl+/"))?;
+    let help_report = MenuItem::with_id(app, "help_report", "Report an Issue", true, None::<&str>)?;
+    let help_sep2 = PredefinedMenuItem::separator(app)?;
+    let help_acknowledgements = MenuItem::with_id(app, "help_acknowledgements", "Acknowledgements", true, None::<&str>)?;
+    let help_check_updates = MenuItem::with_id(app, "help_check_updates", "Check for Updates…", true, None::<&str>)?;
+    let help_menu = Submenu::with_items(
+        app,
+        "Help",
+        true,
+        &[
+            &help_about,
+            &help_sep1,
+            &help_docs,
+            &help_shortcuts,
+            &help_report,
+            &help_sep2,
+            &help_acknowledgements,
+            &help_check_updates,
+        ],
+    )?;
 
     let menu = Menu::with_items(
         app,
@@ -311,66 +322,99 @@ fn build_tray<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()> {
 
 fn handle_menu_event(app: &tauri::AppHandle, event: tauri::menu::MenuEvent) {
     match event.id.as_ref() {
-        // File
-        "file_add_folder" => {
+        // ---- File ----
+        "file_new_mix" => {
+            let _ = app.emit("menu:new-mix", ());
+        }
+        "file_import" => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                use tauri_plugin_dialog::DialogExt;
+                if let Some(path) = app
+                    .dialog()
+                    .file()
+                    .set_title("Import file into Halftone")
+                    .blocking_pick_file()
+                {
+                    let _ = app.emit("library:import-file", path.to_string());
+                }
+            });
+        }
+        "file_scan_folder" => {
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
                 let _ = pick_folder(app).await;
             });
         }
+        "file_settings" => {
+            let _ = app.emit("menu:open-settings", ());
+        }
 
-        // View
+        // ---- View ----
+        "view_sidebar" => {
+            let _ = app.emit("view:toggle-sidebar", ());
+        }
+        "view_mini" => {
+            let _ = app.emit("view:toggle-mini-player", ());
+        }
+        "view_fullbleed" => {
+            let _ = app.emit("view:full-bleed-now-playing", ());
+        }
         "view_pip" => {
             let _ = open_pip_window(app.clone());
-        }
-        "view_zoom_in" => {
-            let _ = app.emit("menu-action", "zoom-in");
-        }
-        "view_zoom_out" => {
-            let _ = app.emit("menu-action", "zoom-out");
-        }
-        "view_zoom_reset" => {
-            let _ = app.emit("menu-action", "zoom-reset");
+            let _ = app.emit("view:pop-out-visualizer", ());
         }
 
-        // Playback
+        // ---- Playback ----
         "pb_play" => {
-            let _ = app.emit("tray-action", "play");
+            let _ = app.emit("playback:toggle", ());
         }
         "pb_next" => {
-            let _ = app.emit("tray-action", "next");
+            let _ = app.emit("playback:next", ());
         }
         "pb_prev" => {
-            let _ = app.emit("tray-action", "prev");
-        }
-        "pb_vol_up" => {
-            let _ = app.emit("menu-action", "volume-up");
-        }
-        "pb_vol_down" => {
-            let _ = app.emit("menu-action", "volume-down");
-        }
-        "pb_mute" => {
-            let _ = app.emit("menu-action", "mute");
+            let _ = app.emit("playback:previous", ());
         }
         "pb_shuffle" => {
-            let _ = app.emit("menu-action", "shuffle");
+            let _ = app.emit("playback:shuffle", ());
         }
         "pb_repeat" => {
-            let _ = app.emit("menu-action", "repeat");
+            let _ = app.emit("playback:repeat", ());
+        }
+        "pb_vol_up" => {
+            let _ = app.emit("playback:volume-up", ());
+        }
+        "pb_vol_down" => {
+            let _ = app.emit("playback:volume-down", ());
         }
 
-        // Window
-        "win_bring" => {
-            if let Some(win) = app.get_webview_window("main") {
+        // ---- Window ----
+        "win_bring" | "win_pip" => {
+            if event.id.as_ref() == "win_pip" {
+                let _ = open_pip_window(app.clone());
+            } else if let Some(win) = app.get_webview_window("main") {
                 let _ = win.show();
                 let _ = win.set_focus();
             }
         }
 
-        // Help
+        // ---- Help ----
         "help_docs" => {
             let _ = tauri_plugin_opener::OpenerExt::opener(app)
-                .open_url("https://gethalftone.app/help", None::<&str>);
+                .open_url("https://halftone.fm/docs", None::<&str>);
+        }
+        "help_shortcuts" => {
+            let _ = app.emit("menu:keyboard-shortcuts", ());
+        }
+        "help_report" => {
+            let _ = tauri_plugin_opener::OpenerExt::opener(app)
+                .open_url("https://github.com/halftoneapp/halftone/issues/new", None::<&str>);
+        }
+        "help_acknowledgements" => {
+            let _ = app.emit("menu:acknowledgements", ());
+        }
+        "help_check_updates" => {
+            let _ = app.emit("app:check-for-updates", ());
         }
 
         _ => {}
