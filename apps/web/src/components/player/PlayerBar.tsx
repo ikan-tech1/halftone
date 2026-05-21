@@ -144,8 +144,7 @@ export function PlayerBar() {
                 <p
                   className="truncate"
                   style={{
-                    fontFamily:
-                      'var(--ht-font-display, "Playfair Display", Georgia, serif)',
+                    fontFamily: 'var(--ht-font-display, "Playfair Display", Georgia, serif)',
                     fontStyle: 'italic',
                     fontSize: 15,
                     lineHeight: 1.1,
@@ -182,8 +181,7 @@ export function PlayerBar() {
               >
                 <span
                   style={{
-                    fontFamily:
-                      'var(--ht-font-display, "Playfair Display", Georgia, serif)',
+                    fontFamily: 'var(--ht-font-display, "Playfair Display", Georgia, serif)',
                     fontStyle: 'italic',
                     color: 'rgba(244,239,230,0.35)',
                     fontSize: 16,
@@ -230,7 +228,11 @@ export function PlayerBar() {
               color: 'var(--ht-ink)',
             }}
           >
-            {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" style={{ marginLeft: 2 }} />}
+            {isPlaying ? (
+              <Pause size={18} fill="currentColor" />
+            ) : (
+              <Play size={18} fill="currentColor" style={{ marginLeft: 2 }} />
+            )}
           </button>
           <button
             type="button"
