@@ -74,10 +74,18 @@ export function useTauriIntegration(): void {
           else if (action === 'prev') player.prev();
         });
       } catch (err) {
-        console.info(
-          '[useTauriIntegration] @tauri-apps/api unavailable; falling back to DOM media keys',
-          err,
-        );
+        // Only log in dev — this branch fires in web mode where @tauri-apps/api
+        // is not installed, so the catch is expected in production.
+        const isDev =
+          typeof (import.meta as { env?: { DEV?: boolean } }).env?.DEV === 'boolean'
+            ? (import.meta as { env?: { DEV?: boolean } }).env?.DEV
+            : false;
+        if (isDev) {
+          console.info(
+            '[useTauriIntegration] @tauri-apps/api unavailable; falling back to DOM media keys',
+            err,
+          );
+        }
       }
     })();
 
