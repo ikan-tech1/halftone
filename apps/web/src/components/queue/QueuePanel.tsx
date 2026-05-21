@@ -36,7 +36,7 @@ export function QueuePanel() {
             <button
               type="button"
               onClick={clearQueue}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-red)] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--ht-hot-coral)] transition-colors"
               aria-label="Clear queue"
             >
               <Trash2 size={11} />
@@ -102,7 +102,7 @@ export function QueuePanel() {
                     type="button"
                     onClick={() => removeFromQueue(idx)}
                     aria-label={`Remove ${station.name} from queue`}
-                    className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-colors"
+                    className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-colors"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                   </button>

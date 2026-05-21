@@ -36,7 +36,7 @@ function proceduralBin(i: number, t: number, total: number): number {
   const b = Math.sin(t * 0.7 + i * 0.06 + pseudoNoise(t * 0.3, i) * 2.4) * 0.5 + 0.5;
   const c = Math.abs(Math.sin(t * 2.4 + i * 0.41));
   // Bass-heavy envelope: front bins get more energy.
-  const envelope = Math.pow(1 - pos, 1.2) * 0.55 + 0.35;
+  const envelope = (1 - pos) ** 1.2 * 0.55 + 0.35;
   // Breathing pulse modulates overall intensity.
   const breathe = 0.6 + Math.sin(t * 0.35) * 0.25 + Math.sin(t * 0.13) * 0.12;
   const mix = a * 0.5 + b * 0.35 + c * 0.15;
@@ -344,11 +344,5 @@ export function VisualizerCanvas() {
 
   if (visualizerMode === 'off') return null;
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      aria-hidden="true"
-    />
-  );
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />;
 }

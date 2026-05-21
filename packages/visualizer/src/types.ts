@@ -121,11 +121,18 @@ export interface VisualizerEngine {
   dispose(): void;
 }
 
-/** Default pale palette used when album art is not available or fails. */
+/**
+ * Default palette used when album art is unavailable, CORS-tainted, or
+ * Vibrant fails to extract enough swatches.
+ *
+ * House colors only — DESIGN_MANIFESTO §3. The fallback is *Editorial Riso*,
+ * never Tailwind indigo on Tailwind grey on Tailwind white. Risograph Orange
+ * accent, Press Black ink, Newsprint paper, Mustard Ochre muted.
+ */
 export const FALLBACK_PALETTE: VibrantPalette = {
-  vibrant: '#6366f1',
-  muted: '#4b5563',
-  dark: '#111827',
-  light: '#f9fafb',
-  accent: '#6366f1',
+  vibrant: '#FF4D2E', // Risograph Orange
+  muted: '#E2A93B', // Mustard Ochre
+  dark: '#0B0A07', // Press Black
+  light: '#F4EFE6', // Newsprint
+  accent: '#FF4D2E',
 };

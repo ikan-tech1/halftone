@@ -7,20 +7,53 @@ import { ChevronLeft, Play, Shuffle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 const MOCK_TRACKS = [
-  { id: '1', title: 'Motion Picture Soundtrack', artist: 'Radiohead', album: 'Kid A', duration: '5:15', year: 2000 },
-  { id: '2', title: 'Black Swan', artist: 'Thom Yorke', album: 'The Eraser', duration: '4:53', year: 2006 },
-  { id: '3', title: 'Videotape', artist: 'Radiohead', album: 'In Rainbows', duration: '4:41', year: 2007 },
-  { id: '4', title: "God Only Knows", artist: 'Beach Boys', album: 'Pet Sounds', duration: '2:51', year: 1966 },
-  { id: '5', title: 'Space Song', artist: 'Beach House', album: 'Depression Cherry', duration: '5:37', year: 2015 },
+  {
+    id: '1',
+    title: 'Motion Picture Soundtrack',
+    artist: 'Radiohead',
+    album: 'Kid A',
+    duration: '5:15',
+    year: 2000,
+  },
+  {
+    id: '2',
+    title: 'Black Swan',
+    artist: 'Thom Yorke',
+    album: 'The Eraser',
+    duration: '4:53',
+    year: 2006,
+  },
+  {
+    id: '3',
+    title: 'Videotape',
+    artist: 'Radiohead',
+    album: 'In Rainbows',
+    duration: '4:41',
+    year: 2007,
+  },
+  {
+    id: '4',
+    title: 'God Only Knows',
+    artist: 'Beach Boys',
+    album: 'Pet Sounds',
+    duration: '2:51',
+    year: 1966,
+  },
+  {
+    id: '5',
+    title: 'Space Song',
+    artist: 'Beach House',
+    album: 'Depression Cherry',
+    duration: '5:37',
+    year: 2015,
+  },
 ];
 
 export default function PlaylistDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const name = id
-    ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Playlist';
+  const name = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Playlist';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -44,8 +77,8 @@ export default function PlaylistDetailRoute() {
           className="w-24 h-24 mb-4"
           style={{
             background: 'linear-gradient(135deg, #1E3FFF, #3B0F4A)',
-            backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)",
-            backgroundSize: "16px 16px",
+            backgroundImage: 'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
           }}
           aria-hidden="true"
         />
@@ -85,11 +118,20 @@ export default function PlaylistDetailRoute() {
       {/* Track list */}
       <div className="px-4 md:px-6 pb-32">
         <div className="grid grid-cols-[2rem_1fr_auto] gap-x-3 items-center border-b border-[var(--border)] pb-2 mb-2">
-          <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px', textAlign: 'center' }}>#</span>
-          <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>Title</span>
-          <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>Time</span>
+          <span
+            className="ht-mono text-[var(--text-tertiary)]"
+            style={{ fontSize: '11px', textAlign: 'center' }}
+          >
+            #
+          </span>
+          <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+            Title
+          </span>
+          <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+            Time
+          </span>
         </div>
-        <ul className="divide-y divide-[var(--border)]" role="list">
+        <ul className="divide-y divide-[var(--border)]">
           {MOCK_TRACKS.map((track, i) => (
             <motion.li
               key={track.id}
@@ -108,18 +150,29 @@ export default function PlaylistDetailRoute() {
                 >
                   {i + 1}
                 </span>
-                <span className="hidden group-hover:flex items-center justify-center" aria-hidden="true">
+                <span
+                  className="hidden group-hover:flex items-center justify-center"
+                  aria-hidden="true"
+                >
                   <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
                 </span>
                 <div className="text-left min-w-0">
-                  <p className="truncate text-[var(--text-primary)] font-medium" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                  <p
+                    className="truncate text-[var(--text-primary)] font-medium"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                  >
                     {track.title}
                   </p>
-                  <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                    style={{ fontSize: '11px' }}
+                  >
                     {track.artist}
                   </p>
                 </div>
-                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>{track.duration}</span>
+                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                  {track.duration}
+                </span>
               </button>
             </motion.li>
           ))}

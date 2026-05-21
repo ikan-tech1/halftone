@@ -15,10 +15,20 @@ type Step = 'pick-start' | 'pick-end' | 'configure' | 'generating' | 'ready';
 const DEMO_TRACKS = [
   { id: 'tiny-dancer', title: 'Tiny Dancer', artist: 'Elton John', color: '#E2A93B' },
   { id: 'strobe', title: 'Strobe', artist: 'deadmau5', color: '#1E3FFF' },
-  { id: 'motion-picture', title: 'Motion Picture Soundtrack', artist: 'Radiohead', color: '#3B0F4A' },
+  {
+    id: 'motion-picture',
+    title: 'Motion Picture Soundtrack',
+    artist: 'Radiohead',
+    color: '#3B0F4A',
+  },
   { id: 'space-song', title: 'Space Song', artist: 'Beach House', color: '#5B1A1A' },
   { id: 'all-i-want', title: 'All I Want', artist: 'Kodaline', color: '#FF4D2E' },
-  { id: 'neon-gravestones', title: 'Neon Gravestones', artist: 'twenty one pilots', color: '#0B0A07' },
+  {
+    id: 'neon-gravestones',
+    title: 'Neon Gravestones',
+    artist: 'twenty one pilots',
+    color: '#0B0A07',
+  },
 ];
 
 // The morphing path (mock)
@@ -35,18 +45,18 @@ const DEMO_PATH = [
 
 export default function AdventuresRoute() {
   const [step, setStep] = useState<Step>('pick-start');
-  const [startTrack, setStartTrack] = useState<typeof DEMO_TRACKS[0] | null>(null);
-  const [endTrack, setEndTrack] = useState<typeof DEMO_TRACKS[0] | null>(null);
+  const [startTrack, setStartTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
+  const [endTrack, setEndTrack] = useState<(typeof DEMO_TRACKS)[0] | null>(null);
   const [duration, setDuration] = useState(30);
   const [smoothness, setSmoothness] = useState(70);
   const [search, setSearch] = useState('');
 
-  const handlePickStart = (t: typeof DEMO_TRACKS[0]) => {
+  const handlePickStart = (t: (typeof DEMO_TRACKS)[0]) => {
     setStartTrack(t);
     setStep('pick-end');
   };
 
-  const handlePickEnd = (t: typeof DEMO_TRACKS[0]) => {
+  const handlePickEnd = (t: (typeof DEMO_TRACKS)[0]) => {
     setEndTrack(t);
     setStep('configure');
   };
@@ -75,7 +85,10 @@ export default function AdventuresRoute() {
             Sonic Adventures
           </h1>
         </div>
-        <p className="text-[var(--text-secondary)]" style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}>
+        <p
+          className="text-[var(--text-secondary)]"
+          style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
+        >
           Pick a start and a destination. We'll chart the path through the catalog.
         </p>
       </div>
@@ -87,10 +100,10 @@ export default function AdventuresRoute() {
             <div key={s} className="flex items-center gap-2">
               <div
                 className={cn(
-                  "w-5 h-5 flex items-center justify-center",
+                  'w-5 h-5 flex items-center justify-center',
                   ['pick-start', 'pick-end', 'configure', 'generating', 'ready'].indexOf(step) >= i
-                    ? "bg-[var(--text-primary)] text-[var(--bg)]"
-                    : "border border-[var(--border-strong)] text-[var(--text-tertiary)]",
+                    ? 'bg-[var(--text-primary)] text-[var(--bg)]'
+                    : 'border border-[var(--border-strong)] text-[var(--text-tertiary)]',
                 )}
                 aria-hidden="true"
               >
@@ -98,16 +111,22 @@ export default function AdventuresRoute() {
               </div>
               <span
                 className={cn(
-                  "ht-mono text-xs",
+                  'ht-mono text-xs',
                   ['pick-start', 'pick-end', 'configure', 'generating', 'ready'].indexOf(step) >= i
-                    ? "text-[var(--text-primary)]"
-                    : "text-[var(--text-tertiary)]",
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-tertiary)]',
                 )}
                 style={{ fontSize: '11px' }}
               >
                 {s === 'pick-start' ? 'Start' : s === 'pick-end' ? 'Destination' : 'Configure'}
               </span>
-              {i < 2 && <ChevronRight size={12} className="text-[var(--text-tertiary)]" aria-hidden="true" />}
+              {i < 2 && (
+                <ChevronRight
+                  size={12}
+                  className="text-[var(--text-tertiary)]"
+                  aria-hidden="true"
+                />
+              )}
             </div>
           ))}
         </div>
@@ -125,18 +144,29 @@ export default function AdventuresRoute() {
                 className="font-semibold text-[var(--text-primary)] mb-4"
                 style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
               >
-                {step === 'pick-start' ? 'Where does the adventure start?' : 'Where does it end up?'}
+                {step === 'pick-start'
+                  ? 'Where does the adventure start?'
+                  : 'Where does it end up?'}
               </h2>
 
               {/* Selected track badge */}
               {step === 'pick-end' && startTrack && (
                 <div className="flex items-center gap-3 mb-4 p-3 border border-[var(--cobalt)] bg-[var(--bg-inset)]">
-                  <div className="w-8 h-8 flex-shrink-0" style={{ background: startTrack.color }} aria-hidden="true" />
+                  <div
+                    className="w-8 h-8 flex-shrink-0"
+                    style={{ background: startTrack.color }}
+                    aria-hidden="true"
+                  />
                   <div>
-                    <p className="font-medium text-[var(--text-primary)]" style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}>
+                    <p
+                      className="font-medium text-[var(--text-primary)]"
+                      style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
+                    >
                       Start: {startTrack.title}
                     </p>
-                    <p className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>{startTrack.artist}</p>
+                    <p className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                      {startTrack.artist}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -167,7 +197,9 @@ export default function AdventuresRoute() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.04, duration: 0.36 }}
-                    onClick={() => step === 'pick-start' ? handlePickStart(track) : handlePickEnd(track)}
+                    onClick={() =>
+                      step === 'pick-start' ? handlePickStart(track) : handlePickEnd(track)
+                    }
                     className="relative text-left p-4 hover:opacity-90 transition-opacity"
                     style={{ background: track.color, aspectRatio: '1 / 1' }}
                     aria-label={`Select ${track.title} by ${track.artist}`}
@@ -176,15 +208,22 @@ export default function AdventuresRoute() {
                       className="absolute inset-0"
                       aria-hidden="true"
                       style={{
-                        backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)",
-                        backgroundSize: "14px 14px",
+                        backgroundImage:
+                          'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                        backgroundSize: '14px 14px',
                       }}
                     />
                     <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <p className="font-semibold text-[var(--paper)] text-sm truncate" style={{ fontFamily: 'var(--font-body)' }}>
+                      <p
+                        className="font-semibold text-[var(--paper)] text-sm truncate"
+                        style={{ fontFamily: 'var(--font-body)' }}
+                      >
                         {track.title}
                       </p>
-                      <p className="ht-mono text-[var(--paper)] opacity-70" style={{ fontSize: '11px' }}>
+                      <p
+                        className="ht-mono text-[var(--paper)] opacity-70"
+                        style={{ fontSize: '11px' }}
+                      >
                         {track.artist}
                       </p>
                     </div>
@@ -206,8 +245,17 @@ export default function AdventuresRoute() {
               {/* Route preview */}
               <div className="flex items-center gap-3">
                 <div className="flex flex-col items-center">
-                  <div className="w-12 h-12" style={{ background: startTrack.color }} aria-hidden="true" />
-                  <p className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate" style={{ fontSize: '10px' }}>{startTrack.title}</p>
+                  <div
+                    className="w-12 h-12"
+                    style={{ background: startTrack.color }}
+                    aria-hidden="true"
+                  />
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate"
+                    style={{ fontSize: '10px' }}
+                  >
+                    {startTrack.title}
+                  </p>
                 </div>
                 <div className="flex-1 flex items-center gap-1" aria-hidden="true">
                   {[...Array(5)].map((_, i) => (
@@ -223,16 +271,32 @@ export default function AdventuresRoute() {
                   <ChevronRight size={12} className="text-[var(--text-tertiary)]" />
                 </div>
                 <div className="flex flex-col items-center">
-                  <div className="w-12 h-12" style={{ background: endTrack.color }} aria-hidden="true" />
-                  <p className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate" style={{ fontSize: '10px' }}>{endTrack.title}</p>
+                  <div
+                    className="w-12 h-12"
+                    style={{ background: endTrack.color }}
+                    aria-hidden="true"
+                  />
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] mt-1 text-center max-w-[60px] truncate"
+                    style={{ fontSize: '10px' }}
+                  >
+                    {endTrack.title}
+                  </p>
                 </div>
               </div>
 
               {/* Duration slider */}
               <div>
                 <div className="flex justify-between mb-2">
-                  <span className="ht-mono text-[var(--text-secondary)]" style={{ fontSize: '12px' }}>Duration</span>
-                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>{duration} min</span>
+                  <span
+                    className="ht-mono text-[var(--text-secondary)]"
+                    style={{ fontSize: '12px' }}
+                  >
+                    Duration
+                  </span>
+                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>
+                    {duration} min
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -245,16 +309,33 @@ export default function AdventuresRoute() {
                   aria-label={`Duration: ${duration} minutes`}
                 />
                 <div className="flex justify-between mt-1">
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '10px' }}>10m</span>
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '10px' }}>120m</span>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '10px' }}
+                  >
+                    10m
+                  </span>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '10px' }}
+                  >
+                    120m
+                  </span>
                 </div>
               </div>
 
               {/* Smoothness slider */}
               <div>
                 <div className="flex justify-between mb-2">
-                  <span className="ht-mono text-[var(--text-secondary)]" style={{ fontSize: '12px' }}>Smoothness</span>
-                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>{smoothness}%</span>
+                  <span
+                    className="ht-mono text-[var(--text-secondary)]"
+                    style={{ fontSize: '12px' }}
+                  >
+                    Smoothness
+                  </span>
+                  <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '12px' }}>
+                    {smoothness}%
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -266,8 +347,18 @@ export default function AdventuresRoute() {
                   aria-label={`Smoothness: ${smoothness}%`}
                 />
                 <div className="flex justify-between mt-1">
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '10px' }}>Jagged jumps</span>
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '10px' }}>Smooth morph</span>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '10px' }}
+                  >
+                    Jagged jumps
+                  </span>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '10px' }}
+                  >
+                    Smooth morph
+                  </span>
                 </div>
               </div>
 
@@ -319,10 +410,20 @@ export default function AdventuresRoute() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-body)', fontSize: '18px', letterSpacing: '-0.01em' }}>
+                  <h2
+                    className="font-bold text-[var(--text-primary)]"
+                    style={{
+                      fontFamily: 'var(--font-body)',
+                      fontSize: '18px',
+                      letterSpacing: '-0.01em',
+                    }}
+                  >
                     Your adventure is ready.
                   </h2>
-                  <p className="ht-mono text-[var(--text-tertiary)] mt-1" style={{ fontSize: '11px' }}>
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] mt-1"
+                    style={{ fontSize: '11px' }}
+                  >
                     {DEMO_PATH.length} tracks · {duration} minutes
                   </p>
                 </div>
@@ -337,7 +438,7 @@ export default function AdventuresRoute() {
                 </button>
               </div>
 
-              <ul className="divide-y divide-[var(--border)]" role="list">
+              <ul className="divide-y divide-[var(--border)]">
                 {DEMO_PATH.map((track, i) => (
                   <motion.li
                     key={i}
@@ -346,7 +447,10 @@ export default function AdventuresRoute() {
                     transition={{ delay: i * 0.05, duration: 0.36 }}
                   >
                     <div className="flex items-center gap-3 py-3">
-                      <span className="ht-mono text-[var(--text-tertiary)] w-5 text-center" style={{ fontSize: '11px' }}>
+                      <span
+                        className="ht-mono text-[var(--text-tertiary)] w-5 text-center"
+                        style={{ fontSize: '11px' }}
+                      >
                         {i + 1}
                       </span>
                       <div
@@ -357,10 +461,16 @@ export default function AdventuresRoute() {
                         aria-hidden="true"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                        <p
+                          className="font-medium text-[var(--text-primary)] truncate"
+                          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                        >
                           {track.title}
                         </p>
-                        <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                        <p
+                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                          style={{ fontSize: '11px' }}
+                        >
                           {track.artist} · {track.genre}
                         </p>
                       </div>
@@ -371,9 +481,17 @@ export default function AdventuresRoute() {
 
               <button
                 type="button"
-                onClick={() => { setStep('pick-start'); setStartTrack(null); setEndTrack(null); }}
+                onClick={() => {
+                  setStep('pick-start');
+                  setStartTrack(null);
+                  setEndTrack(null);
+                }}
                 className="ht-btn-ghost w-full py-2.5 text-center"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', letterSpacing: '0.04em' }}
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '12px',
+                  letterSpacing: '0.04em',
+                }}
               >
                 New adventure
               </button>

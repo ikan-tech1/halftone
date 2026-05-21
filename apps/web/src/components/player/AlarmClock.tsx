@@ -157,7 +157,7 @@ export function AlarmClock() {
                     className={cn(
                       'flex-1 h-8 rounded-md text-xs font-mono border transition-colors',
                       active
-                        ? 'bg-[var(--accent-purple)] border-[var(--accent-purple)] text-white'
+                        ? 'bg-[var(--ht-accent)] border-[var(--ht-accent)] text-white'
                         : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]',
                     )}
                   >
@@ -187,7 +187,7 @@ export function AlarmClock() {
                     className={cn(
                       'py-1.5 rounded-md text-xs font-mono border transition-colors',
                       active
-                        ? 'bg-[var(--accent-purple)] border-[var(--accent-purple)] text-white'
+                        ? 'bg-[var(--ht-accent)] border-[var(--ht-accent)] text-white'
                         : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]',
                     )}
                   >
@@ -201,7 +201,7 @@ export function AlarmClock() {
           <button
             type="button"
             onClick={handleAdd}
-            className="w-full px-3 py-2 rounded-[var(--radius)] text-sm font-medium text-white bg-[var(--accent-purple)] hover:scale-[1.01] transition-transform"
+            className="w-full px-3 py-2 rounded-[var(--radius)] text-sm font-medium text-white bg-[var(--ht-accent)] hover:scale-[1.01] transition-transform"
           >
             Add alarm
           </button>
@@ -252,7 +252,7 @@ export function AlarmClock() {
                           className={cn(
                             'p-1.5 rounded-full transition-colors',
                             alarm.enabled
-                              ? 'text-[var(--accent-yellow)]'
+                              ? 'text-[var(--ht-ochre)]'
                               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
                           )}
                         >
@@ -262,7 +262,7 @@ export function AlarmClock() {
                           type="button"
                           onClick={() => deleteAlarm(alarm.id)}
                           aria-label="Delete alarm"
-                          className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-colors"
+                          className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>

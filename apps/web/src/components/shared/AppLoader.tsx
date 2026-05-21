@@ -19,7 +19,9 @@ export function AppLoader() {
         <motion.div
           initial={prefersReduced ? false : { opacity: 1 }}
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
-          transition={prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+          transition={
+            prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }
+          }
           className="fixed inset-0 z-[80] flex items-center justify-center pointer-events-none"
           style={{ background: 'var(--bg-primary)' }}
           aria-hidden="true"
@@ -28,15 +30,15 @@ export function AppLoader() {
             initial={prefersReduced ? false : { scale: 0.85, opacity: 0 }}
             animate={prefersReduced ? { scale: 1, opacity: 1 } : { scale: 1, opacity: 1 }}
             transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.4, ease: [0.4, 0, 0.2, 1] }
+              prefersReduced ? { duration: 0 } : { duration: 0.4, ease: [0.16, 1.04, 0.32, 1.02] }
             }
             className="flex flex-col items-center gap-3"
           >
             <span
               className="text-4xl w-16 h-16 rounded-3xl flex items-center justify-center"
               style={{
-                background: 'var(--gradient-primary)',
-                boxShadow: 'var(--shadow-glow)',
+                background: 'var(--ht-accent)',
+                boxShadow: 'var(--ht-elev-paper)',
               }}
             >
               ✦

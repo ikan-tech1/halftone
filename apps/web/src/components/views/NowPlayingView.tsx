@@ -39,9 +39,9 @@ interface OrbConfig {
 function buildOrbs(accent: string): OrbConfig[] {
   return [
     { size: 520, x: -10, y: -10, duration: 26, delay: 0, color: accent },
-    { size: 460, x: 70, y: 5, duration: 32, delay: -8, color: 'var(--accent-cyan)' },
-    { size: 480, x: 20, y: 75, duration: 28, delay: -4, color: 'var(--accent-pink)' },
-    { size: 380, x: 80, y: 70, duration: 36, delay: -16, color: 'var(--accent-indigo)' },
+    { size: 460, x: 70, y: 5, duration: 32, delay: -8, color: 'var(--ht-cobalt)' },
+    { size: 480, x: 20, y: 75, duration: 28, delay: -4, color: 'var(--ht-hot-coral)' },
+    { size: 380, x: 80, y: 70, duration: 36, delay: -16, color: 'var(--ht-cobalt)' },
   ];
 }
 
@@ -68,7 +68,7 @@ export function NowPlayingView() {
   const isDragging = useRef<boolean>(false);
   const prefersReduced = usePrefersReducedMotion();
 
-  const orbs = useMemo(() => buildOrbs(station?.color ?? 'var(--accent-purple)'), [station?.color]);
+  const orbs = useMemo(() => buildOrbs(station?.color ?? 'var(--ht-accent)'), [station?.color]);
 
   const similar = useMemo<Station[]>(
     () => (station ? getSimilarStations(station.id, 8) : []),
@@ -283,7 +283,7 @@ export function NowPlayingView() {
                     aria-hidden="true"
                   />
                   {isBuffering && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/40">
                       <Loader2 className="animate-spin-slow text-white" size={42} />
                     </span>
                   )}
@@ -366,7 +366,7 @@ export function NowPlayingView() {
                     transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                     className="w-16 h-16 rounded-full flex items-center justify-center text-white shadow-2xl"
                     style={{
-                      background: `linear-gradient(135deg, ${accent}, var(--accent-indigo))`,
+                      background: `linear-gradient(135deg, ${accent}, var(--ht-cobalt))`,
                       boxShadow: `0 18px 48px -12px ${accent}cc`,
                     }}
                   >
@@ -397,7 +397,7 @@ export function NowPlayingView() {
                     className={cn(
                       'flex items-center gap-1.5 px-3 py-2 rounded-full text-xs border transition-all hover:scale-[1.03]',
                       isFavorite
-                        ? 'bg-[var(--accent-pink)]/15 border-[var(--accent-pink)]/40 text-[var(--accent-pink)]'
+                        ? 'bg-[var(--ht-hot-coral)]/15 border-[var(--ht-hot-coral)]/40 text-[var(--ht-hot-coral)]'
                         : 'bg-white/5 border-white/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                     )}
                   >

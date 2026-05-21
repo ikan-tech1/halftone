@@ -10,9 +10,9 @@ import { cn } from '../../utils/cn';
 import { getSearchSuggestions } from '../../utils/filterStations';
 import { StationCard } from '../shared/StationCard';
 
-const VIBE_HINTS = [
+const MOOD_HINTS = [
   'rainy day coding',
-  'late night cosmic trip',
+  'late night drift',
   'workout energy boost',
   'mellow focus session',
 ];
@@ -41,7 +41,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
   useEffect(() => {
     if (!open) return;
     const id = window.setInterval(() => {
-      setHintIndex((i) => (i + 1) % VIBE_HINTS.length);
+      setHintIndex((i) => (i + 1) % MOOD_HINTS.length);
     }, 3200);
     return () => window.clearInterval(id);
   }, [open]);
@@ -100,7 +100,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
             animate="visible"
             exit="exit"
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xl"
+            className="fixed inset-0 z-40 bg-black/70"
           />
           <motion.div
             variants={scaleIn}
@@ -110,7 +110,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Search stations"
-            className="fixed inset-x-4 top-12 bottom-12 sm:inset-x-12 sm:top-16 sm:bottom-16 z-50 max-w-3xl mx-auto rounded-[var(--radius-xl)] glass-surface flex flex-col overflow-hidden"
+            className="fixed inset-x-4 top-12 bottom-12 sm:inset-x-12 sm:top-16 sm:bottom-16 z-50 max-w-3xl mx-auto rounded-[var(--radius-xl)]  flex flex-col overflow-hidden"
             style={{ background: 'rgba(10, 10, 16, 0.94)' }}
           >
             <form
@@ -127,7 +127,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
                 type="text"
                 value={localQuery}
                 onChange={(e) => setLocalQuery(e.target.value)}
-                placeholder={`Try "${VIBE_HINTS[hintIndex]}"`}
+                placeholder={`Try "${MOOD_HINTS[hintIndex]}"`}
                 aria-label="Search stations, moods, genres"
                 className="flex-1 bg-transparent text-lg font-display text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
               />
@@ -192,7 +192,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
                               type="button"
                               onClick={() => remove(term)}
                               aria-label={`Remove ${term} from recent searches`}
-                              className="text-[var(--text-tertiary)] hover:text-[var(--accent-red)]"
+                              className="text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)]"
                             >
                               <X size={11} />
                             </button>
@@ -207,7 +207,7 @@ export function DiscoverSearchOverlay({ open, onClose }: Props) {
                       <Sparkles size={11} /> Try these
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {VIBE_HINTS.map((hint) => (
+                      {MOOD_HINTS.map((hint) => (
                         <button
                           key={hint}
                           type="button"
@@ -307,7 +307,7 @@ function EmptyState({ query }: { query: string }) {
       <div
         className="w-20 h-20 rounded-full flex items-center justify-center text-3xl mb-4 relative"
         style={{
-          background: 'radial-gradient(circle, rgba(168,85,247,0.18), transparent 70%)',
+          background: 'radial-gradient(circle, var(--ht-accent), transparent 70%)',
         }}
         aria-hidden="true"
       >
@@ -315,7 +315,7 @@ function EmptyState({ query }: { query: string }) {
         <span
           className="absolute inset-0 rounded-full"
           style={{
-            border: '1px dashed rgba(168,85,247,0.3)',
+            border: '1px dashed var(--ht-accent)',
             animation: 'spin-slow 18s linear infinite',
           }}
         />
@@ -324,7 +324,7 @@ function EmptyState({ query }: { query: string }) {
         Nothing matched "{query}"
       </p>
       <p className="text-xs text-[var(--text-secondary)] max-w-sm">
-        Try a different search — a mood like "trippy", a genre like "ambient", or a vibe like "late
+        Try a different search — a mood like "trippy", a genre like "ambient", or a room like "late
         night driving".
       </p>
     </div>

@@ -33,9 +33,21 @@ const SEED_PLAYLISTS = [
 
 const SEED_ALBUMS = [
   { id: 'be-the-cowboy', title: 'Be the Cowboy', artist: 'Mitski', year: 2018, color: '#5B1A1A' },
-  { id: 'titanic-rising', title: 'Titanic Rising', artist: 'Weyes Blood', year: 2019, color: '#3B0F4A' },
+  {
+    id: 'titanic-rising',
+    title: 'Titanic Rising',
+    artist: 'Weyes Blood',
+    year: 2019,
+    color: '#3B0F4A',
+  },
   { id: 'punisher', title: 'Punisher', artist: 'Phoebe Bridgers', year: 2020, color: '#1E3FFF' },
-  { id: 'fetch-the-bolt', title: 'Fetch the Bolt Cutters', artist: 'Fiona Apple', year: 2020, color: '#E2A93B' },
+  {
+    id: 'fetch-the-bolt',
+    title: 'Fetch the Bolt Cutters',
+    artist: 'Fiona Apple',
+    year: 2020,
+    color: '#E2A93B',
+  },
 ];
 
 const SEED_ARTISTS = [
@@ -75,7 +87,11 @@ export default function LibraryRoute() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-0 px-4 md:px-6 overflow-x-auto" role="tablist" aria-label="Library sections">
+        <div
+          className="flex gap-0 px-4 md:px-6 overflow-x-auto"
+          role="tablist"
+          aria-label="Library sections"
+        >
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -84,12 +100,16 @@ export default function LibraryRoute() {
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-1.5 px-4 py-2.5 border-b-2 transition-colors flex-shrink-0",
+                'flex items-center gap-1.5 px-4 py-2.5 border-b-2 transition-colors flex-shrink-0',
                 activeTab === tab.id
-                  ? "border-[var(--risograph-orange)] text-[var(--text-primary)]"
-                  : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]",
+                  ? 'border-[var(--risograph-orange)] text-[var(--text-primary)]'
+                  : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]',
               )}
-              style={{ fontFamily: 'var(--font-body)', fontSize: '13px', fontWeight: activeTab === tab.id ? 600 : 400 }}
+              style={{
+                fontFamily: 'var(--font-body)',
+                fontSize: '13px',
+                fontWeight: activeTab === tab.id ? 600 : 400,
+              }}
             >
               <tab.icon size={13} aria-hidden="true" />
               {tab.label}
@@ -109,7 +129,7 @@ export default function LibraryRoute() {
                 body="Press the heart on anything that hits."
               />
             ) : (
-              <ul className="divide-y divide-[var(--border)]" role="list">
+              <ul className="divide-y divide-[var(--border)]">
                 {SEED_PLAYLISTS.map((pl, i) => (
                   <motion.li
                     key={pl.id}
@@ -130,8 +150,9 @@ export default function LibraryRoute() {
                         <div
                           className="w-full h-full"
                           style={{
-                            backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)",
-                            backgroundSize: "12px 12px",
+                            backgroundImage:
+                              'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                            backgroundSize: '12px 12px',
                           }}
                         />
                       </div>
@@ -142,7 +163,10 @@ export default function LibraryRoute() {
                         >
                           {pl.name}
                         </p>
-                        <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                        <p
+                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                          style={{ fontSize: '11px' }}
+                        >
                           {pl.trackCount} tracks
                         </p>
                       </div>
@@ -177,20 +201,30 @@ export default function LibraryRoute() {
                         className="absolute inset-0"
                         aria-hidden="true"
                         style={{
-                          backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)",
-                          backgroundSize: "16px 16px",
+                          backgroundImage:
+                            'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                          backgroundSize: '16px 16px',
                         }}
                       />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true">
+                      <div
+                        className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-hidden="true"
+                      >
                         <div className="w-10 h-10 rounded-full bg-[var(--paper)] flex items-center justify-center">
                           <Music size={14} className="text-[var(--ink)]" />
                         </div>
                       </div>
                     </div>
-                    <p className="font-semibold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}>
+                    <p
+                      className="font-semibold text-[var(--text-primary)] truncate"
+                      style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                    >
                       {album.title}
                     </p>
-                    <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                    <p
+                      className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                      style={{ fontSize: '11px' }}
+                    >
                       {album.artist} · {album.year}
                     </p>
                   </Link>
@@ -202,7 +236,7 @@ export default function LibraryRoute() {
 
         {activeTab === 'artists' && (
           <div role="tabpanel" aria-label="Artists">
-            <ul className="divide-y divide-[var(--border)]" role="list">
+            <ul className="divide-y divide-[var(--border)]">
               {SEED_ARTISTS.map((artist, i) => (
                 <motion.li
                   key={artist.id}
@@ -223,10 +257,16 @@ export default function LibraryRoute() {
                       <Mic2 size={14} className="text-[var(--paper)]" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                      <p
+                        className="font-semibold text-[var(--text-primary)] truncate"
+                        style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                      >
                         {artist.name}
                       </p>
-                      <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                      <p
+                        className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                        style={{ fontSize: '11px' }}
+                      >
                         {artist.trackCount} tracks in your library
                       </p>
                     </div>
@@ -246,7 +286,7 @@ export default function LibraryRoute() {
                 body="Press the heart on anything that hits."
               />
             ) : (
-              <ul className="divide-y divide-[var(--border)]" role="list">
+              <ul className="divide-y divide-[var(--border)]">
                 {savedSongs.map((song, i) => (
                   <motion.li
                     key={`${song.stationName}-${i}`}
@@ -267,10 +307,16 @@ export default function LibraryRoute() {
                         {song.icon ?? '🎵'}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                        <p
+                          className="font-medium text-[var(--text-primary)] truncate"
+                          style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                        >
                           {song.stationName}
                         </p>
-                        <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                        <p
+                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                          style={{ fontSize: '11px' }}
+                        >
                           {song.genre}
                         </p>
                       </div>
@@ -286,17 +332,25 @@ export default function LibraryRoute() {
   );
 }
 
-function EmptyState({ icon: Icon, title, body }: { icon: React.ComponentType<{ size?: number; className?: string }>; title: string; body: string }) {
+function EmptyState({
+  icon: Icon,
+  title,
+  body,
+}: {
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  title: string;
+  body: string;
+}) {
   return (
     <div className="flex flex-col items-center justify-center pt-24 text-center">
       <Icon size={32} className="text-[var(--text-tertiary)] mb-4" aria-hidden="true" />
-      <p
-        className="ht-display font-bold text-[var(--text-secondary)]"
-        style={{ fontSize: '18px' }}
-      >
+      <p className="ht-display font-bold text-[var(--text-secondary)]" style={{ fontSize: '18px' }}>
         {title}
       </p>
-      <p className="text-[var(--text-tertiary)] mt-2 max-w-xs" style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}>
+      <p
+        className="text-[var(--text-tertiary)] mt-2 max-w-xs"
+        style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
+      >
         {body}
       </p>
     </div>

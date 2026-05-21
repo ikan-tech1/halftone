@@ -28,7 +28,8 @@ export type VisualizerMode =
 
 export type ParticleQuality = 'low' | 'medium' | 'high';
 
-export type ThemeName = 'cosmic' | 'ocean' | 'forest' | 'sunset';
+// Local alias — the canonical type lives in `@halftone/state`.
+export type ThemeName = 'newsprint' | 'press-black' | 'bruise' | 'adaptive';
 
 export type FontSize = 'small' | 'medium' | 'large';
 

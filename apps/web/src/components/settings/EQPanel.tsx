@@ -159,7 +159,7 @@ export function EQPanel() {
         <button
           type="button"
           onClick={resetEQ}
-          className="px-3 py-1.5 rounded-full text-[11px] border border-[var(--border-strong)] hover:border-[var(--accent-red)] text-[var(--text-tertiary)] hover:text-[var(--accent-red)] ml-auto"
+          className="px-3 py-1.5 rounded-full text-[11px] border border-[var(--border-strong)] hover:border-[var(--ht-hot-coral)] text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] ml-auto"
           aria-label="Reset EQ"
         >
           Reset
@@ -179,14 +179,14 @@ export function EQPanel() {
         >
           <defs>
             <linearGradient id="eq-curve-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.55" />
-              <stop offset="60%" stopColor="var(--accent-secondary)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--ht-accent)" stopOpacity="0.55" />
+              <stop offset="60%" stopColor="var(--ht-cobalt)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--ht-accent)" stopOpacity="0" />
             </linearGradient>
             <linearGradient id="eq-curve-stroke" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="var(--accent-pink)" />
-              <stop offset="50%" stopColor="var(--accent-primary)" />
-              <stop offset="100%" stopColor="var(--accent-cyan)" />
+              <stop offset="0%" stopColor="var(--ht-hot-coral)" />
+              <stop offset="50%" stopColor="var(--ht-accent)" />
+              <stop offset="100%" stopColor="var(--ht-cobalt)" />
             </linearGradient>
           </defs>
 
@@ -248,7 +248,7 @@ export function EQPanel() {
           {pointPositions.map((p, idx) => (
             <g key={idx}>
               <circle cx={p.x} cy={p.y} r={3.2} fill="var(--bg-secondary)" />
-              <circle cx={p.x} cy={p.y} r={2.2} fill="var(--accent-primary)" />
+              <circle cx={p.x} cy={p.y} r={2.2} fill="var(--ht-accent)" />
             </g>
           ))}
           {/* Subtle 0 dB label */}
@@ -287,9 +287,9 @@ export function EQPanel() {
                   style={{
                     height: `${fillPct}%`,
                     background:
-                      'linear-gradient(180deg, var(--accent-pink), var(--accent-purple) 60%, var(--accent-cyan))',
+                      'linear-gradient(180deg, var(--ht-hot-coral), var(--ht-accent) 60%, var(--ht-cobalt))',
                     opacity: 0.85,
-                    boxShadow: '0 0 8px rgba(168,85,247,0.4)',
+                    boxShadow: '0 0 8px var(--ht-accent)',
                     transition: 'height 0.18s var(--ease)',
                   }}
                   aria-hidden="true"

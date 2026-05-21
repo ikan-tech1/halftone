@@ -67,9 +67,9 @@ export function Filters() {
                 layoutId="source-filter-pill"
                 className="absolute inset-0 rounded-full"
                 style={{
-                  background: 'var(--gradient-primary)',
+                  background: 'var(--ht-accent)',
                   boxShadow:
-                    '0 0 0 1px rgba(168,85,247,0.4), 0 6px 18px -4px rgba(168,85,247,0.55), inset 0 1px 0 rgba(255,255,255,0.15)',
+                    '0 0 0 1px var(--ht-accent), 0 6px 18px -4px var(--ht-accent), inset 0 1px 0 rgba(255,255,255,0.15)',
                 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                 aria-hidden="true"

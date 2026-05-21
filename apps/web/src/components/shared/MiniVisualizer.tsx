@@ -15,7 +15,7 @@ interface MiniVisualizerProps {
 export function MiniVisualizer({
   width = 60,
   height = 20,
-  color = 'var(--accent-purple)',
+  color = 'var(--ht-accent)',
   mode = 'auto',
   className,
 }: MiniVisualizerProps) {
@@ -125,5 +125,5 @@ export function MiniVisualizer({
     return () => cancelAnimationFrame(raf);
   }, [analyser, frequencyData, waveformData, isPlaying, resolvedMode, width, height, color]);
 
-  return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={className} />;
 }

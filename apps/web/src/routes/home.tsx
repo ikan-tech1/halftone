@@ -11,17 +11,7 @@
  */
 
 import { motion } from 'framer-motion';
-import {
-  Calendar,
-  ChevronRight,
-  Clock,
-  Disc3,
-  Headphones,
-  Mic2,
-  Music,
-  Play,
-  Sparkles,
-} from 'lucide-react';
+import { Calendar, ChevronRight, Clock, Disc3, Headphones, Mic2, Music, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePlayerStore } from '../stores/playerStore';
@@ -30,50 +20,98 @@ import { cn } from '../utils/cn';
 
 // Seed data representing Today's Halftone editorial hero
 const TODAY_HERO = {
-  title: "Slowcore Sunday",
-  subtitle: "Low-tempo, high-feeling. For the in-between hours.",
-  coverGradient: "linear-gradient(135deg, #5B1A1A 0%, #E2A93B 100%)",
+  title: 'Slowcore Sunday',
+  subtitle: 'Low-tempo, high-feeling. For the in-between hours.',
+  coverGradient: 'linear-gradient(135deg, #5B1A1A 0%, #E2A93B 100%)',
   trackCount: 28,
-  duration: "1h 52m",
-  curatedAt: "8:00 AM",
+  duration: '1h 52m',
+  curatedAt: '8:00 AM',
 };
 
 const SHELVES = [
   {
-    id: "todays-halftone",
+    id: 'todays-halftone',
     label: "Today's Halftone",
-    sublabel: "Refreshed 4× daily",
-    badgeColor: "#C8FF00",
-    badgeText: "NEW",
+    sublabel: 'Refreshed 4× daily',
+    badgeColor: '#C8FF00',
+    badgeText: 'NEW',
     items: [
-      { id: "1", title: "Slowcore Sunday", artist: "Various", duration: "1h 52m", color: "#5B1A1A" },
-      { id: "2", title: "Micro-cluster: Post-Rock Chamber", artist: "Halftone", duration: "2h 04m", color: "#1E3FFF" },
-      { id: "3", title: "Discover Friday", artist: "Halftone", duration: "1h 30m", color: "#3B0F4A" },
+      {
+        id: '1',
+        title: 'Slowcore Sunday',
+        artist: 'Various',
+        duration: '1h 52m',
+        color: '#5B1A1A',
+      },
+      {
+        id: '2',
+        title: 'Micro-cluster: Post-Rock Chamber',
+        artist: 'Halftone',
+        duration: '2h 04m',
+        color: '#1E3FFF',
+      },
+      {
+        id: '3',
+        title: 'Discover Friday',
+        artist: 'Halftone',
+        duration: '1h 30m',
+        color: '#3B0F4A',
+      },
     ],
   },
   {
-    id: "recent",
-    label: "Continue listening",
+    id: 'recent',
+    label: 'Continue listening',
     sublabel: null,
     badgeColor: null,
     badgeText: null,
     items: [
-      { id: "4", title: "Be the Cowboy", artist: "Mitski", duration: "33m", color: "#5B1A1A" },
-      { id: "5", title: "Fetch the Bolt Cutters", artist: "Fiona Apple", duration: "51m", color: "#E2A93B" },
-      { id: "6", title: "Titanic Rising", artist: "Weyes Blood", duration: "42m", color: "#3B0F4A" },
-      { id: "7", title: "Punisher", artist: "Phoebe Bridgers", duration: "42m", color: "#1E3FFF" },
+      { id: '4', title: 'Be the Cowboy', artist: 'Mitski', duration: '33m', color: '#5B1A1A' },
+      {
+        id: '5',
+        title: 'Fetch the Bolt Cutters',
+        artist: 'Fiona Apple',
+        duration: '51m',
+        color: '#E2A93B',
+      },
+      {
+        id: '6',
+        title: 'Titanic Rising',
+        artist: 'Weyes Blood',
+        duration: '42m',
+        color: '#3B0F4A',
+      },
+      { id: '7', title: 'Punisher', artist: 'Phoebe Bridgers', duration: '42m', color: '#1E3FFF' },
     ],
   },
   {
-    id: "concerts",
-    label: "Live near you",
-    sublabel: "Next 90 days · within 100mi",
+    id: 'concerts',
+    label: 'Live near you',
+    sublabel: 'Next 90 days · within 100mi',
     badgeColor: null,
     badgeText: null,
     items: [
-      { id: "c1", title: "Big Thief", artist: "Brooklyn Steel · 6 weeks", duration: null, color: "#FF4D2E" },
-      { id: "c2", title: "Phoebe Bridgers", artist: "Radio City · 8 weeks", duration: null, color: "#E2A93B" },
-      { id: "c3", title: "Weyes Blood", artist: "Beacon Theatre · 10 weeks", duration: null, color: "#3B0F4A" },
+      {
+        id: 'c1',
+        title: 'Big Thief',
+        artist: 'Brooklyn Steel · 6 weeks',
+        duration: null,
+        color: '#FF4D2E',
+      },
+      {
+        id: 'c2',
+        title: 'Phoebe Bridgers',
+        artist: 'Radio City · 8 weeks',
+        duration: null,
+        color: '#E2A93B',
+      },
+      {
+        id: 'c3',
+        title: 'Weyes Blood',
+        artist: 'Beacon Theatre · 10 weeks',
+        duration: null,
+        color: '#3B0F4A',
+      },
     ],
   },
 ];
@@ -86,30 +124,29 @@ export default function HomeRoute() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
-      {/* AI DJ pill */}
-      <div className="sticky top-0 z-10 flex justify-center pt-4 pb-2 bg-[var(--bg)]">
+      {/* The DJ pill — single accent unread dot, no Sparkles iconography */}
+      <div className="sticky top-0 z-10 flex justify-center pt-4 pb-2 bg-[var(--ht-surface)]">
         <motion.button
           onClick={() => window.location.assign('/dj')}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 border border-[var(--border-strong)]",
-            "bg-[var(--bg-surface)] text-[var(--text-primary)]",
-            "font-[family-name:var(--font-machina)] text-xs font-semibold tracking-wide",
-            "transition-all duration-200",
+            'flex items-center gap-2 px-4 py-2 border border-[var(--ht-rule-strong)]',
+            'bg-[var(--ht-surface-lift)] text-[var(--ht-text)]',
+            'font-machine text-xs font-semibold tracking-wide',
+            'transition-all duration-200',
           )}
-          aria-label="Open AI DJ — new mix available"
+          aria-label="Open the DJ — new mix ready"
         >
           <span
             className={cn(
-              "w-2 h-2 rounded-full bg-[var(--acid-lime)]",
-              djPulse && "animate-ht-pulse",
+              'w-2 h-2 rounded-full bg-[var(--ht-accent)]',
+              djPulse && 'animate-ht-pulse',
             )}
             aria-hidden="true"
           />
-          <Sparkles size={12} className="text-[var(--acid-lime)]" aria-hidden="true" />
-          AI DJ
-          <span className="text-[var(--text-tertiary)] font-normal">— new mix ready</span>
+          The DJ
+          <span className="text-[var(--ht-text-muted)] font-normal">— new mix ready</span>
         </motion.button>
       </div>
 
@@ -125,15 +162,18 @@ export default function HomeRoute() {
           role="button"
           tabIndex={0}
           aria-label={`Play ${TODAY_HERO.title}`}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setActiveSection('discover'); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') setActiveSection('discover');
+          }}
         >
           {/* Halftone dot field overlay (idle/ambient pattern) */}
           <div
             className="absolute inset-0 pointer-events-none"
             aria-hidden="true"
             style={{
-              backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)",
-              backgroundSize: "20px 20px",
+              backgroundImage:
+                'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
             }}
           />
 
@@ -143,15 +183,17 @@ export default function HomeRoute() {
               className="ht-mono text-[var(--paper)] opacity-70 mb-2 uppercase tracking-widest"
               style={{ fontSize: '10px' }}
             >
-              Today's Halftone · {TODAY_HERO.curatedAt} · {TODAY_HERO.trackCount} tracks · {TODAY_HERO.duration}
+              Today's Halftone · {TODAY_HERO.curatedAt} · {TODAY_HERO.trackCount} tracks ·{' '}
+              {TODAY_HERO.duration}
             </p>
-            {/* Hero title — PP Editorial New at 96-180pt, cropped off edge */}
+            {/* Hero title — PP Editorial New italic at album-cover scale,
+                cropped off the left edge per DESIGN_MANIFESTO §4. */}
             <h1
-              className="ht-display font-bold leading-[0.9] text-[var(--paper)] overflow-hidden"
+              className="font-display italic font-bold leading-[0.9] text-[var(--ht-paper)] overflow-hidden"
               style={{
-                fontSize: 'clamp(56px, 12vw, 144px)',
-                letterSpacing: '-0.02em',
-                marginLeft: '-3px', /* Optical bleed off edge */
+                fontSize: 'clamp(96px, 14vw, 180px)',
+                letterSpacing: '-0.03em',
+                marginLeft: '-12px' /* deliberate magazine-cover bleed */,
               }}
             >
               {TODAY_HERO.title}
@@ -166,7 +208,10 @@ export default function HomeRoute() {
             <div className="flex items-center gap-3 mt-5">
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); togglePlay(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePlay();
+                }}
                 className="flex items-center gap-2 px-5 py-2.5 bg-[var(--paper)] text-[var(--ink)] font-semibold text-sm"
                 aria-label={isPlaying ? "Pause Today's Halftone" : "Play Today's Halftone"}
               >
@@ -194,21 +239,32 @@ export default function HomeRoute() {
                 <h2
                   id={`shelf-${shelf.id}`}
                   className="font-semibold text-[var(--text-primary)]"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}
+                  style={{
+                    fontFamily: 'var(--font-body)',
+                    fontSize: '15px',
+                    letterSpacing: '-0.01em',
+                  }}
                 >
                   {shelf.label}
                 </h2>
                 {shelf.badgeText && (
                   <span
                     className="px-2 py-0.5 text-[10px] font-bold tracking-widest"
-                    style={{ background: shelf.badgeColor ?? '#C8FF00', color: '#0B0A07', fontFamily: 'var(--font-mono)' }}
+                    style={{
+                      background: shelf.badgeColor ?? '#C8FF00',
+                      color: '#0B0A07',
+                      fontFamily: 'var(--font-mono)',
+                    }}
                     aria-label={`New: ${shelf.label}`}
                   >
                     {shelf.badgeText}
                   </span>
                 )}
                 {shelf.sublabel && (
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '11px' }}
+                  >
                     {shelf.sublabel}
                   </span>
                 )}
@@ -216,7 +272,11 @@ export default function HomeRoute() {
               <button
                 type="button"
                 className="flex items-center gap-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '0.04em' }}
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '11px',
+                  letterSpacing: '0.04em',
+                }}
                 aria-label={`See all ${shelf.label}`}
               >
                 See all <ChevronRight size={12} aria-hidden="true" />
@@ -236,12 +296,12 @@ export default function HomeRoute() {
                     ease: [0.16, 1.04, 0.32, 1.02],
                   }}
                   className={cn(
-                    "relative flex-shrink-0 snap-start overflow-hidden group",
-                    "text-left transition-transform duration-200",
-                    shelf.id === "concerts" ? "w-52" : "w-40 md:w-48",
+                    'relative flex-shrink-0 snap-start overflow-hidden group',
+                    'text-left transition-transform duration-200',
+                    shelf.id === 'concerts' ? 'w-52' : 'w-40 md:w-48',
                   )}
                   style={{
-                    aspectRatio: "1 / 1",
+                    aspectRatio: '1 / 1',
                     background: item.color,
                   }}
                   aria-label={`Play ${item.title}`}
@@ -251,19 +311,25 @@ export default function HomeRoute() {
                     className="absolute inset-0"
                     aria-hidden="true"
                     style={{
-                      backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)",
-                      backgroundSize: "16px 16px",
+                      backgroundImage:
+                        'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                      backgroundSize: '16px 16px',
                     }}
                   />
 
                   {/* Icon */}
                   <div className="absolute top-3 left-3" aria-hidden="true">
-                    {shelf.id === "concerts" ? (
-                      <Mic2 size={16} className="text-[var(--paper)] opacity-60" />
-                    ) : shelf.id === "todays-halftone" ? (
-                      <Sparkles size={16} className="text-[var(--acid-lime)]" />
+                    {shelf.id === 'concerts' ? (
+                      <Mic2 size={16} className="text-[var(--ht-paper)] opacity-60" />
+                    ) : shelf.id === 'todays-halftone' ? (
+                      // Halftone-dot ink stamp instead of Sparkles — the
+                      // riso-mark is the AI affordance, not generic AI iconography.
+                      <span
+                        className="block w-4 h-4 rounded-full"
+                        style={{ background: 'var(--ht-acid-lime)' }}
+                      />
                     ) : (
-                      <Headphones size={16} className="text-[var(--paper)] opacity-60" />
+                      <Headphones size={16} className="text-[var(--ht-paper)] opacity-60" />
                     )}
                   </div>
 
@@ -282,7 +348,10 @@ export default function HomeRoute() {
                     >
                       {item.title}
                     </p>
-                    <p className="ht-mono text-[var(--paper)] opacity-65 mt-0.5 truncate" style={{ fontSize: '10px' }}>
+                    <p
+                      className="ht-mono text-[var(--paper)] opacity-65 mt-0.5 truncate"
+                      style={{ fontSize: '10px' }}
+                    >
                       {item.artist}
                       {item.duration && ` · ${item.duration}`}
                     </p>

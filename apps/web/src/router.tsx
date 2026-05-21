@@ -35,7 +35,7 @@ const SettingsIndex = lazy(() => import('./routes/settings/index'));
 const SettingsSourcesRoute = lazy(() => import('./routes/settings/sources'));
 const SettingsAudioRoute = lazy(() => import('./routes/settings/audio'));
 const SettingsVisualizerRoute = lazy(() => import('./routes/settings/visualizer'));
-const SettingsAIRoute = lazy(() => import('./routes/settings/ai'));
+const SettingsDJRoute = lazy(() => import('./routes/settings/dj'));
 const SettingsNotificationsRoute = lazy(() => import('./routes/settings/notifications'));
 const SettingsAccountRoute = lazy(() => import('./routes/settings/account'));
 const SettingsPrivacyRoute = lazy(() => import('./routes/settings/privacy'));
@@ -241,10 +241,10 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            path: 'ai',
+            path: 'dj',
             element: (
               <RouteWithSuspense>
-                <SettingsAIRoute />
+                <SettingsDJRoute />
               </RouteWithSuspense>
             ),
           },

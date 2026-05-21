@@ -40,7 +40,7 @@ export async function generateShareCard(
   ctx.fillStyle = bloom;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // Star particles for cosmic vibe
+  // Halftone dot scatter — the riso-mark mood
   drawStars(ctx, station.color);
 
   // Glass card panel

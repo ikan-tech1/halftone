@@ -97,11 +97,13 @@ export function MiniPlayer() {
           initial={prefersReduced ? false : { opacity: 0, scale: 0.85, y: 20 }}
           animate={prefersReduced ? { opacity: 1, scale: 1, y: 0 } : { opacity: 1, scale: 1, y: 0 }}
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.85, y: 20 }}
-          transition={prefersReduced ? { duration: 0 } : { duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+          transition={
+            prefersReduced ? { duration: 0 } : { duration: 0.25, ease: [0.16, 1.04, 0.32, 1.02] }
+          }
           onPointerDown={handlePointerDown}
           className={cn(
             'fixed z-50 select-none cursor-grab active:cursor-grabbing',
-            'glass-surface flex items-center gap-2 px-2.5 rounded-[var(--radius-lg)] border border-[var(--border-hover)] shadow-2xl',
+            ' flex items-center gap-2 px-2.5 rounded-[var(--radius-lg)] border border-[var(--border-hover)] shadow-2xl',
           )}
           style={{
             left: miniPosition.x,
@@ -201,7 +203,7 @@ export function MiniPlayer() {
                 type="button"
                 onClick={() => setMiniMode(false)}
                 aria-label="Close mini player"
-                className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] hover:bg-[var(--bg-surface-hover)] transition-colors"
               >
                 <X size={11} aria-hidden="true" />
               </button>

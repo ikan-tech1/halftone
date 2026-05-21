@@ -114,7 +114,7 @@ export function DiscoverView() {
         <motion.header
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: 0.4, ease: [0.16, 1.04, 0.32, 1.02] }}
           className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4"
         >
           <div>
@@ -122,7 +122,7 @@ export function DiscoverView() {
               Discover
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] leading-tight">
-              What's the <span className="gradient-text">vibe</span> tonight?
+              What's the <span className="italic text-[var(--ht-accent)]">room</span> tonight?
             </h1>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -146,9 +146,9 @@ export function DiscoverView() {
               whileTap={{ scale: 0.96 }}
               className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-base font-bold text-white shadow-lg"
               style={{
-                background: 'var(--gradient-primary)',
+                background: 'var(--ht-accent)',
                 boxShadow:
-                  '0 16px 48px -12px rgba(168,85,247,0.7), 0 0 0 1px rgba(255,255,255,0.12), 0 0 32px rgba(168,85,247,0.35)',
+                  '0 16px 48px -12px var(--ht-accent), 0 0 0 1px rgba(255,255,255,0.12), 0 0 32px var(--ht-accent)',
                 minHeight: '52px',
               }}
             >
@@ -166,7 +166,7 @@ export function DiscoverView() {
           <section className="mt-8 mb-8" aria-label="Recommended for you">
             <div className="flex items-center justify-between mb-3">
               <h3 className="flex items-center gap-1.5 font-display text-lg font-semibold text-[var(--text-primary)]">
-                <Sparkles size={13} className="text-[var(--accent-purple)]" />
+                <Sparkles size={13} className="text-[var(--ht-accent)]" />
                 Recommended for you
               </h3>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -185,7 +185,7 @@ export function DiscoverView() {
           <section className="mb-8" aria-label="Top rated stations">
             <div className="flex items-center justify-between mb-3">
               <h3 className="flex items-center gap-1.5 font-display text-lg font-semibold text-[var(--text-primary)]">
-                <Star size={13} className="text-[var(--accent-yellow)]" fill="currentColor" />
+                <Star size={13} className="text-[var(--ht-ochre)]" fill="currentColor" />
                 Your top rated
               </h3>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -204,7 +204,7 @@ export function DiscoverView() {
           <section className="mb-8" aria-label="New to you">
             <div className="flex items-center justify-between mb-3">
               <h3 className="flex items-center gap-1.5 font-display text-lg font-semibold text-[var(--text-primary)]">
-                <Compass size={13} className="text-[var(--accent-cyan)]" />
+                <Compass size={13} className="text-[var(--ht-cobalt)]" />
                 New to you
               </h3>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -223,7 +223,7 @@ export function DiscoverView() {
           <section className="mb-8" aria-label="Trending stations">
             <div className="flex items-center justify-between mb-3">
               <h3 className="flex items-center gap-1.5 font-display text-lg font-semibold text-[var(--text-primary)]">
-                <Flame size={13} className="text-[var(--accent-yellow)]" />
+                <Flame size={13} className="text-[var(--ht-ochre)]" />
                 Trending
               </h3>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -241,7 +241,7 @@ export function DiscoverView() {
                     key={s.id}
                     initial={{ opacity: 0, y: 12, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: i * 0.04, duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                    transition={{ delay: i * 0.04, duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }}
                     whileHover={{ scale: 1.05, y: -3 }}
                     whileTap={{ scale: 0.95 }}
                     type="button"
@@ -270,8 +270,7 @@ export function DiscoverView() {
                     <span
                       className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider text-white"
                       style={{
-                        background:
-                          'linear-gradient(135deg, var(--accent-yellow), var(--accent-red))',
+                        background: 'linear-gradient(135deg, var(--ht-ochre), var(--ht-hot-coral))',
                         boxShadow: '0 4px 14px -2px rgba(251, 146, 60, 0.55)',
                       }}
                       aria-hidden="true"
@@ -386,7 +385,7 @@ export function DiscoverView() {
                   <div
                     className="w-20 h-20 rounded-full flex items-center justify-center text-3xl mb-4 relative"
                     style={{
-                      background: 'radial-gradient(circle, rgba(168,85,247,0.18), transparent 70%)',
+                      background: 'radial-gradient(circle, var(--ht-accent), transparent 70%)',
                     }}
                     aria-hidden="true"
                   >
@@ -394,7 +393,7 @@ export function DiscoverView() {
                     <span
                       className="absolute inset-0 rounded-full"
                       style={{
-                        border: '1px dashed rgba(168,85,247,0.3)',
+                        border: '1px dashed var(--ht-accent)',
                         animation: 'spin-slow 18s linear infinite',
                       }}
                     />
@@ -403,7 +402,7 @@ export function DiscoverView() {
                     Nothing matched &ldquo;{searchQuery}&rdquo;
                   </p>
                   <p className="text-xs text-[var(--text-secondary)] max-w-sm">
-                    Try a different search — a vibe like &ldquo;late night driving&rdquo; or a mood
+                    Try a different search — a room like &ldquo;late night driving&rdquo;, or a mood
                     like &ldquo;trippy&rdquo;.
                   </p>
                 </div>

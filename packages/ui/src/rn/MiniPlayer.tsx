@@ -9,7 +9,7 @@ import { createElement } from 'react';
 import type { TrackSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
-import type { ViewStyle, TextStyle } from './types.ts';
+import type { TextStyle, ViewStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 

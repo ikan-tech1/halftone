@@ -35,7 +35,7 @@ export function SongCard({ compact = false, className }: SongCardProps) {
 
   const hasMetadata = Boolean(nowPlaying?.title);
   const trackText = hasMetadata
-    ? `${nowPlaying!.title}${nowPlaying!.artist ? ` — ${nowPlaying!.artist}` : ''} · ${station.name}`
+    ? `${nowPlaying?.title}${nowPlaying?.artist ? ` — ${nowPlaying?.artist}` : ''} · ${station.name}`
     : `${station.name} · ${station.genre}`;
 
   const handleCopy = async (): Promise<void> => {
@@ -56,7 +56,7 @@ export function SongCard({ compact = false, className }: SongCardProps) {
 
   // Variants drive a slide-up + fade when the title (or station) changes.
   const variantKey = hasMetadata
-    ? `${nowPlaying!.title}-${nowPlaying!.artist ?? ''}`
+    ? `${nowPlaying?.title}-${nowPlaying?.artist ?? ''}`
     : `desc-${station.id}`;
 
   return (
@@ -102,7 +102,7 @@ export function SongCard({ compact = false, className }: SongCardProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
               transition={
-                prefersReduced ? { duration: 0 } : { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
+                prefersReduced ? { duration: 0 } : { duration: 0.3, ease: [0.16, 1.04, 0.32, 1.02] }
               }
             >
               {hasMetadata ? (
@@ -113,16 +113,16 @@ export function SongCard({ compact = false, className }: SongCardProps) {
                       compact ? 'text-sm' : 'text-base sm:text-lg',
                     )}
                   >
-                    {nowPlaying!.title}
+                    {nowPlaying?.title}
                   </p>
-                  {nowPlaying!.artist && (
+                  {nowPlaying?.artist && (
                     <p
                       className={cn(
                         'text-[var(--text-secondary)] truncate font-display',
                         compact ? 'text-xs' : 'text-sm',
                       )}
                     >
-                      {nowPlaying!.artist}
+                      {nowPlaying?.artist}
                     </p>
                   )}
                   <p className="text-[10px] text-[var(--text-tertiary)] font-mono uppercase tracking-wider mt-0.5 truncate">

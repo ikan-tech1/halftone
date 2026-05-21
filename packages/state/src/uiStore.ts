@@ -75,7 +75,7 @@ export const useUIStore = create<UIStore>()(
       activeSourceFilter: 'all',
       activeMoodFilter: null,
       openPanels: [],
-      theme: 'cosmic',
+      theme: 'newsprint',
       showHelp: false,
       showDetail: false,
       discoverFilter: { type: 'none' },
@@ -87,7 +87,7 @@ export const useUIStore = create<UIStore>()(
       nowPlayingExpanded: false,
       fontSize: 'medium',
       visualizerColorSource: 'station',
-      customVisualizerColor: '#a855f7',
+      customVisualizerColor: '#FF4D2E',
       audioReactivityIntensity: 1,
       toasts: [],
 

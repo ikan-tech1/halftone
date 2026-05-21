@@ -148,7 +148,7 @@ export function NowPlaying() {
           style={{
             background: `radial-gradient(circle, ${station.color} 0%, ${station.color}55 35%, transparent 70%)`,
             transform: `translate3d(${parallax.x * 18}px, ${-60 + parallax.y * 18}px, 0)`,
-            transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 1s var(--ease)',
+            transition: 'transform 0.4s var(--ht-ease-poster), background 1s var(--ease)',
           }}
         />
       </span>
@@ -162,7 +162,7 @@ export function NowPlaying() {
             className="absolute top-1/2 -translate-y-1/2 w-24 h-24 rounded-full pointer-events-none"
             style={{
               [hapticPulse === 'left' ? 'right' : 'left']: '8%',
-              background: 'radial-gradient(circle, var(--accent-purple)55, transparent 70%)',
+              background: 'radial-gradient(circle, var(--ht-accent)55, transparent 70%)',
             }}
             aria-hidden="true"
           />
@@ -174,7 +174,7 @@ export function NowPlaying() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: 0.4, ease: [0.16, 1.04, 0.32, 1.02] }}
           className="relative z-10 flex flex-col items-center text-center max-w-2xl"
         >
           <motion.button
@@ -194,7 +194,7 @@ export function NowPlaying() {
             style={{
               boxShadow: `0 30px 90px -20px ${station.color}88, inset 0 0 60px ${station.color}33`,
               transform: `perspective(800px) rotateX(${parallax.y * -4}deg) rotateY(${parallax.x * 4}deg)`,
-              transition: 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: 'transform 0.18s var(--ht-ease-poster)',
             }}
           >
             <span
@@ -202,7 +202,7 @@ export function NowPlaying() {
               style={{
                 backgroundImage: `url("${artworkUrl}")`,
                 transform: `translate3d(${parallax.x * 10}px, ${parallax.y * 10}px, 0) scale(1.08)`,
-                transition: 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: 'transform 0.18s var(--ht-ease-poster)',
               }}
               aria-hidden="true"
             />
@@ -226,7 +226,7 @@ export function NowPlaying() {
               {station.icon}
             </span>
             {isBuffering && (
-              <span className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-20">
+              <span className="absolute inset-0 flex items-center justify-center bg-black/40 z-20">
                 <Loader2 className="animate-spin-slow text-white" size={36} />
               </span>
             )}
@@ -256,7 +256,7 @@ export function NowPlaying() {
           <motion.div
             initial={{ opacity: 0, scaleX: 0.6 }}
             animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ duration: 0.55, delay: 0.18, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: 0.55, delay: 0.18, ease: [0.16, 1.04, 0.32, 1.02] }}
             className="mb-4 w-full max-w-2xl mx-auto"
             aria-hidden="true"
             style={{
@@ -331,7 +331,11 @@ export function NowPlaying() {
                 key={b.key}
                 initial={{ opacity: 0, y: 10, scale: 0.85 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.25 + i * 0.05, duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                transition={{
+                  delay: 0.25 + i * 0.05,
+                  duration: 0.3,
+                  ease: [0.16, 1.04, 0.32, 1.02],
+                }}
               >
                 {b.node}
               </motion.span>
@@ -350,7 +354,7 @@ export function NowPlaying() {
                 className={cn(
                   'relative flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all hover:scale-[1.03]',
                   isFavorite
-                    ? 'bg-[var(--accent-pink)]/15 border-[var(--accent-pink)]/40 text-[var(--accent-pink)]'
+                    ? 'bg-[var(--ht-hot-coral)]/15 border-[var(--ht-hot-coral)]/40 text-[var(--ht-hot-coral)]'
                     : 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]',
                 )}
               >
@@ -363,7 +367,7 @@ export function NowPlaying() {
                   />
                   <AnimatePresence>
                     {heartBurst > 0 && isFavorite && (
-                      <HeartBurst key={heartBurst} color="var(--accent-pink)" />
+                      <HeartBurst key={heartBurst} color="var(--ht-hot-coral)" />
                     )}
                   </AnimatePresence>
                 </span>
@@ -465,7 +469,7 @@ function EmptyState() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at 30% 20%, rgba(168, 85, 247, 0.18) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(6, 182, 212, 0.15) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(99, 102, 241, 0.10) 0%, transparent 60%)',
+            'radial-gradient(ellipse at 30% 20%, var(--ht-accent) 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, var(--ht-cobalt) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, var(--ht-cobalt) 0%, transparent 60%)',
         }}
       />
       {/* Soft moving aura behind the logo. */}
@@ -475,7 +479,7 @@ function EmptyState() {
       >
         <span
           className="w-[640px] h-[640px] rounded-full blur-[140px] opacity-50 animate-ambient-drift"
-          style={{ background: 'var(--gradient-primary)' }}
+          style={{ background: 'var(--ht-accent)' }}
         />
       </span>
 
@@ -485,8 +489,8 @@ function EmptyState() {
         transition={{ duration: 0.7, type: 'spring', stiffness: 140, damping: 14 }}
         className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-[44px] mb-8 flex items-center justify-center text-6xl shadow-2xl animate-float-y z-10"
         style={{
-          background: 'var(--gradient-primary)',
-          boxShadow: '0 0 120px rgba(168, 85, 247, 0.5), 0 30px 90px -20px rgba(168, 85, 247, 0.6)',
+          background: 'var(--ht-accent)',
+          boxShadow: '0 0 120px var(--ht-accent), 0 30px 90px -20px var(--ht-accent)',
         }}
         aria-hidden="true"
       >
@@ -506,7 +510,7 @@ function EmptyState() {
           letterSpacing: '-0.02em',
           lineHeight: '1.05',
           color: 'var(--text-primary)',
-          textShadow: '0 0 40px rgba(168,85,247,0.5), 0 0 80px rgba(168,85,247,0.3)',
+          textShadow: '0 0 40px var(--ht-accent), 0 0 80px var(--ht-accent)',
         }}
       >
         Halftone
@@ -522,7 +526,7 @@ function EmptyState() {
         <kbd className="font-mono text-sm px-2 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)]">
           R
         </kbd>{' '}
-        for a random journey.
+        for a random pick.
       </motion.p>
 
       <motion.div
@@ -532,13 +536,13 @@ function EmptyState() {
         className="flex items-center gap-2 text-xs text-[var(--text-secondary)] font-mono uppercase tracking-[0.2em] mb-10 z-10 relative"
       >
         <Radio size={12} />
-        {`${STATIONS.length} curated streams · 24/7`}
+        {`${STATIONS.length} stations · 24/7`}
       </motion.div>
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.36, ease: [0.4, 0, 0.2, 1] }}
+        transition={{ duration: 0.5, delay: 0.36, ease: [0.16, 1.04, 0.32, 1.02] }}
         className="w-full max-w-5xl z-10 relative"
       >
         <p className="text-xs uppercase tracking-[0.25em] font-mono text-[var(--text-secondary)] mb-4 font-semibold">
@@ -552,7 +556,11 @@ function EmptyState() {
                 key={s.id}
                 initial={{ opacity: 0, y: 12, scale: 0.92 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.4 + i * 0.04, duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                transition={{
+                  delay: 0.4 + i * 0.04,
+                  duration: 0.35,
+                  ease: [0.16, 1.04, 0.32, 1.02],
+                }}
                 whileHover={{ scale: 1.05, y: -4 }}
                 whileTap={{ scale: 0.97 }}
                 type="button"
@@ -624,7 +632,7 @@ function SimilarStationsRow({ station }: { station: (typeof STATIONS)[number] })
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay: 0.4, ease: [0.4, 0, 0.2, 1] }}
+      transition={{ duration: 0.45, delay: 0.4, ease: [0.16, 1.04, 0.32, 1.02] }}
       className="w-full max-w-3xl mb-8"
       aria-label="Similar stations"
     >

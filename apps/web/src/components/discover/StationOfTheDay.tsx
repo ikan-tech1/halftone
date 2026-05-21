@@ -40,7 +40,7 @@ export function StationOfTheDay() {
     <motion.section
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+      transition={{ duration: 0.5, ease: [0.16, 1.04, 0.32, 1.02] }}
       className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] mb-8 group min-h-[300px]"
       aria-label="Station of the day"
       onMouseMove={handleMouseMove}
@@ -81,7 +81,7 @@ export function StationOfTheDay() {
 
       <div className="relative h-full p-6 sm:p-8 flex flex-col justify-between">
         <div className="flex items-center gap-2">
-          <Sparkles size={12} className="text-[var(--accent-yellow)]" aria-hidden="true" />
+          <Sparkles size={12} className="text-[var(--ht-ochre)]" aria-hidden="true" />
           <span className="text-[10px] uppercase tracking-[0.25em] font-mono text-white/75">
             Station of the day
           </span>

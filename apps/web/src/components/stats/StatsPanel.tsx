@@ -7,7 +7,7 @@ export function StatsPanel() {
     <SidePanel
       id="stats"
       title="Listening stats"
-      subtitle="A snapshot of your journey"
+      subtitle="What you played this year."
       width="460px"
     >
       <StatsDashboard />

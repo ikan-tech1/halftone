@@ -127,7 +127,11 @@ export default function NotificationsSettingsRoute() {
             className="flex items-start gap-3 p-4 mb-6"
             style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
           >
-            <BellOff size={16} className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]" aria-hidden="true" />
+            <BellOff
+              size={16}
+              className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]"
+              aria-hidden="true"
+            />
             <div className="flex-1">
               <p
                 className="font-medium text-[var(--text-primary)] mb-1"
@@ -139,7 +143,8 @@ export default function NotificationsSettingsRoute() {
                 className="text-[var(--text-secondary)] mb-3"
                 style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
               >
-                Allow Halftone to send notifications for new releases, concerts, and your weekly digest.
+                Allow Halftone to send notifications for new releases, concerts, and your weekly
+                digest.
               </p>
               <button
                 type="button"
@@ -170,7 +175,8 @@ export default function NotificationsSettingsRoute() {
           className="mt-6 text-[var(--text-tertiary)]"
           style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
         >
-          Notification timing respects your Do Not Disturb settings. We never send promotional push notifications.
+          Notification timing respects your Do Not Disturb settings. We never send promotional push
+          notifications.
         </p>
       </motion.div>
     </div>

@@ -31,7 +31,7 @@ export function MoodFilters() {
             style={
               active
                 ? {
-                    background: `linear-gradient(135deg, ${mood.color}, var(--accent-purple))`,
+                    background: `linear-gradient(135deg, ${mood.color}, var(--ht-accent))`,
                     boxShadow: `0 8px 24px -6px ${mood.color}99, 0 0 0 1px ${mood.color}66, inset 0 1px 0 rgba(255,255,255,0.18)`,
                   }
                 : undefined

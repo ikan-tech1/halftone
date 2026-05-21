@@ -48,7 +48,7 @@ export function SavedSongsPanel() {
             <button
               type="button"
               onClick={clearSavedSongs}
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-red)]"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--ht-hot-coral)]"
               aria-label="Clear saved songs"
             >
               <Trash2 size={11} />
@@ -80,7 +80,7 @@ export function SavedSongsPanel() {
                   type="button"
                   onClick={() => removeSavedSong(song.id)}
                   aria-label={`Remove ${song.stationName} from saved`}
-                  className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)]"
+                  className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)]"
                 >
                   <Trash2 size={11} />
                 </button>

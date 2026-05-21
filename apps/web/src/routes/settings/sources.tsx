@@ -185,8 +185,8 @@ export default function SourcesSettingsRoute() {
             className="text-[var(--text-secondary)] mb-3"
             style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
           >
-            SomaFM, Radionomy, and other stations are available as a discovery surface.
-            They don't require connection — just start exploring.
+            SomaFM, Radionomy, and other stations are available as a discovery surface. They don't
+            require connection — just start exploring.
           </p>
           <button
             type="button"

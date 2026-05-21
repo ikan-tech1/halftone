@@ -40,7 +40,7 @@ function makeGalaxy(count: number, color: THREE.Vector3): THREE.BufferGeometry {
   const randomness = 0.45;
 
   for (let i = 0; i < count; i++) {
-    const r = Math.pow(Math.random(), 0.8) * radius;
+    const r = Math.random() ** 0.8 * radius;
     const branchAngle = ((i % arms) / arms) * Math.PI * 2;
     const spinAngle = r * spin;
 

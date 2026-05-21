@@ -14,10 +14,10 @@
  */
 
 import type butterchurnType from 'butterchurn';
-import type { VisualizerEngine, AudioFeatures, VibrantPalette, CanvasSize } from '../types.ts';
-import { FALLBACK_PALETTE } from '../types.ts';
-import { extractPalette } from '../palette/vibrant.ts';
 import { CURATED_PRESET_NAMES } from '../../presets/curated.ts';
+import { extractPalette } from '../palette/vibrant.ts';
+import type { AudioFeatures, CanvasSize, VibrantPalette, VisualizerEngine } from '../types.ts';
+import { FALLBACK_PALETTE } from '../types.ts';
 
 // Dynamic import to avoid SSR/module issues.
 let _butterchurn: typeof butterchurnType | null = null;
@@ -35,7 +35,9 @@ async function loadButterchurn(): Promise<{
     import('butterchurn-presets'),
   ]);
   _butterchurn = bcMod.default;
-  const allPresets = (presetsMod.default as { getPresets: () => Record<string, unknown> }).getPresets();
+  const allPresets = (
+    presetsMod.default as { getPresets: () => Record<string, unknown> }
+  ).getPresets();
 
   // Filter to curated list; fallback to all presets if none match.
   const curatedPresets: Record<string, unknown> = {};
@@ -105,7 +107,9 @@ export class ButterchurnEngine implements VisualizerEngine {
       this._viz = null;
     });
     canvas.addEventListener('webglcontextrestored', () => {
-      void this._reinit().then(() => { if (this._started) this.start(); });
+      void this._reinit().then(() => {
+        if (this._started) this.start();
+      });
     });
 
     // Failure-mode #4: ResizeObserver for DPR-aware resizing.
@@ -219,7 +223,12 @@ export class ButterchurnEngine implements VisualizerEngine {
     canvas.height = h;
 
     const { bc } = await loadButterchurn();
-    this._viz = bc.createVisualizer(ctx, canvas, { width: w, height: h, pixelRatio: dpr, textureRatio: 1 });
+    this._viz = bc.createVisualizer(ctx, canvas, {
+      width: w,
+      height: h,
+      pixelRatio: dpr,
+      textureRatio: 1,
+    });
     this._viz.connectAudio(src);
     this._loadPresetSafe(this._pickPreset(), 0);
   }

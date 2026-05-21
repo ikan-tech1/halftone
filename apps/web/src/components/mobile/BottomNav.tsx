@@ -52,7 +52,7 @@ export function BottomNav() {
     setActiveSection(id);
   };
 
-  const accent = station?.color ?? 'var(--accent-primary)';
+  const accent = station?.color ?? 'var(--ht-accent)';
   const settingsActive = openPanels.includes('settings');
 
   return (
@@ -75,7 +75,7 @@ export function BottomNav() {
             animate={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
             transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.22, ease: [0.4, 0, 0.2, 1] }
+              prefersReduced ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1.04, 0.32, 1.02] }
             }
             className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border-strong)]"
             role="button"

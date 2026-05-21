@@ -84,10 +84,7 @@ function SliderRow({
 }) {
   const id = label.toLowerCase().replace(/\s+/g, '-');
   return (
-    <div
-      className="py-3.5"
-      style={{ borderBottom: '1px solid var(--border)' }}
-    >
+    <div className="py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
       <div className="flex items-center justify-between mb-2">
         <label
           htmlFor={id}
@@ -100,7 +97,8 @@ function SliderRow({
           className="text-[var(--text-secondary)]"
           style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
         >
-          {value}{unit}
+          {value}
+          {unit}
         </span>
       </div>
       {description && (
@@ -127,11 +125,19 @@ function SliderRow({
         aria-label={`${label}: ${value}${unit ?? ''}`}
       />
       <div className="flex justify-between mt-1">
-        <span className="text-[var(--text-tertiary)]" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px' }}>
-          {min}{unit}
+        <span
+          className="text-[var(--text-tertiary)]"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: '9px' }}
+        >
+          {min}
+          {unit}
         </span>
-        <span className="text-[var(--text-tertiary)]" style={{ fontFamily: 'var(--font-mono)', fontSize: '9px' }}>
-          {max}{unit}
+        <span
+          className="text-[var(--text-tertiary)]"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: '9px' }}
+        >
+          {max}
+          {unit}
         </span>
       </div>
     </div>
@@ -177,7 +183,12 @@ export default function AudioSettingsRoute() {
         <section aria-label="Streaming quality" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Streaming Quality
           </h3>
@@ -224,7 +235,12 @@ export default function AudioSettingsRoute() {
         <section aria-label="Playback settings">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Playback
           </h3>
@@ -241,7 +257,7 @@ export default function AudioSettingsRoute() {
 
           <SliderRow
             label="Crossfade"
-            description="Overlap tracks for seamless transitions"
+            description="Overlap tracks (gapless)"
             min={0}
             max={12}
             step={1}

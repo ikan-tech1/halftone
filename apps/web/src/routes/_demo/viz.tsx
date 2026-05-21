@@ -12,14 +12,13 @@
  * never copies typed arrays per 03-visualizers.md §6).
  */
 
-import { useEffect, useRef, useState, useCallback } from 'react';
 import { AudioGraph } from '@halftone/audio';
-import { ShaderSceneEngine, SCENE_IDS, SCENE_NAMES } from '@halftone/visualizer';
+import { SCENE_IDS, SCENE_NAMES, ShaderSceneEngine } from '@halftone/visualizer';
 import type { SceneId } from '@halftone/visualizer';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Known-good CORS-clean Internet Archive track (Grateful Dead 1977-05-08).
-const ARCHIVE_TRACK_URL =
-  'https://archive.org/download/gd1977-05-08.shnf/gd1977-05-08d01t05.mp3';
+const ARCHIVE_TRACK_URL = 'https://archive.org/download/gd1977-05-08.shnf/gd1977-05-08d01t05.mp3';
 
 const TRACK_INFO = {
   title: 'Grateful Dead — Live 1977-05-08',
@@ -133,11 +132,14 @@ export default function VizDemo() {
   }, []);
 
   // Scene change.
-  const handleSceneChange = useCallback(async (id: SceneId) => {
-    if (prefersReducedMotion) return; // Reduced-motion: always bars.
-    setCurrentScene(id);
-    await engineRef.current?.setScene(id, 5700);
-  }, [prefersReducedMotion]);
+  const handleSceneChange = useCallback(
+    async (id: SceneId) => {
+      if (prefersReducedMotion) return; // Reduced-motion: always bars.
+      setCurrentScene(id);
+      await engineRef.current?.setScene(id, 5700);
+    },
+    [prefersReducedMotion],
+  );
 
   return (
     <div
@@ -164,8 +166,10 @@ export default function VizDemo() {
       {/* Hidden audio element.
           src is set imperatively by togglePlay() AFTER AudioGraph.attach() sets
           crossOrigin='anonymous', which satisfies failure-mode #1 ordering.
-          Leaving src unset here prevents preload CORS errors in non-play state. */}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          Leaving src unset here prevents preload CORS errors in non-play state.
+
+          biome-ignore lint/a11y/useMediaCaption: dev visualizer scaffold — no
+          captions track exists for the raw streaming demo source. */}
       <audio
         ref={audioRef}
         preload="none"
@@ -188,9 +192,7 @@ export default function VizDemo() {
           zIndex: 10,
         }}
       >
-        <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>
-          {TRACK_INFO.title}
-        </span>
+        <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{TRACK_INFO.title}</span>
         {prefersReducedMotion && (
           <span
             style={{
@@ -223,11 +225,7 @@ export default function VizDemo() {
           <Meter label="BASS" value={bass} color="#ff6b6b" />
           <Meter label="MID" value={mid} color="#feca57" />
           <Meter label="TREB" value={treb} color="#48dbfb" />
-          {error && (
-            <span style={{ color: '#ff6b6b', fontSize: 12, marginLeft: 16 }}>
-              {error}
-            </span>
-          )}
+          {error && <span style={{ color: '#ff6b6b', fontSize: 12, marginLeft: 16 }}>{error}</span>}
         </div>
 
         {/* Controls */}
@@ -265,9 +263,7 @@ export default function VizDemo() {
                 aria-pressed={activeScene === id}
                 style={{
                   background:
-                    activeScene === id
-                      ? 'rgba(255,255,255,0.25)'
-                      : 'rgba(255,255,255,0.08)',
+                    activeScene === id ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)',
                   border:
                     activeScene === id
                       ? '1px solid rgba(255,255,255,0.6)'
@@ -293,9 +289,7 @@ export default function VizDemo() {
 function Meter({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 10, minWidth: 32 }}>
-        {label}
-      </span>
+      <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 10, minWidth: 32 }}>{label}</span>
       <div
         style={{
           width: 60,

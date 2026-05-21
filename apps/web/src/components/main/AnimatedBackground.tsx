@@ -24,7 +24,7 @@ interface Particle {
   delay: number;
 }
 
-const DEFAULT_PALETTE = ['var(--accent-purple)', 'var(--accent-cyan)', 'var(--accent-indigo)'];
+const DEFAULT_PALETTE = ['var(--ht-accent)', 'var(--ht-cobalt)', 'var(--ht-cobalt)'];
 
 function createOrbs(width: number, height: number, accent: string): Orb[] {
   const colors = [accent, ...DEFAULT_PALETTE];
@@ -59,7 +59,7 @@ export function AnimatedBackground() {
   const station = usePlayerStore((s) => s.currentStation);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const { analyser, frequencyData } = useAudioAnalyzer();
-  const accent = station?.color ?? 'var(--accent-purple)';
+  const accent = station?.color ?? 'var(--ht-accent)';
   const prefersReduced = usePrefersReducedMotion();
 
   const particles = useMemo(() => createParticles(28), []);

@@ -1,7 +1,14 @@
 import { useSwipe } from '@halftone/util';
 import { usePrefersReducedMotion } from '@halftone/util';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlarmClock as AlarmIcon, BarChart3, Gauge, Minimize2, PictureInPicture2, Waves } from 'lucide-react';
+import {
+  AlarmClock as AlarmIcon,
+  BarChart3,
+  Gauge,
+  Minimize2,
+  PictureInPicture2,
+  Waves,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getNextAlarm } from '../../hooks/useAlarm';
 import { useAlarmStore } from '../../stores/alarmStore';
@@ -106,20 +113,20 @@ export function PlayerBar() {
   const statusColor = !station
     ? 'var(--text-tertiary)'
     : isBuffering
-      ? 'var(--accent-yellow)'
+      ? 'var(--ht-ochre)'
       : isPlaying
-        ? 'var(--accent-green)'
+        ? 'var(--ht-acid-lime)'
         : 'var(--text-secondary)';
 
   const qualityTier = !station
     ? null
     : station.bitrate >= 256
-      ? { label: 'HD', color: 'var(--accent-cyan)', tip: `Hi-fi · ${station.bitrate} kbps` }
+      ? { label: 'HD', color: 'var(--ht-cobalt)', tip: `Hi-fi · ${station.bitrate} kbps` }
       : station.bitrate >= 128
-        ? { label: 'SD', color: 'var(--accent-green)', tip: `Standard · ${station.bitrate} kbps` }
+        ? { label: 'SD', color: 'var(--ht-acid-lime)', tip: `Standard · ${station.bitrate} kbps` }
         : {
             label: 'LO',
-            color: 'var(--accent-yellow)',
+            color: 'var(--ht-ochre)',
             tip: `Low quality · ${station.bitrate} kbps`,
           };
 
@@ -130,7 +137,7 @@ export function PlayerBar() {
   return (
     <footer
       ref={footerRef}
-      className="glass-lg noise relative min-h-20 sm:h-[96px] px-3 sm:px-6 flex items-center gap-3 sm:gap-6 border-t border-[var(--border-strong)] safe-pad-bottom touch-pan-y overflow-hidden"
+      className=" noise relative min-h-20 sm:h-[96px] px-3 sm:px-6 flex items-center gap-3 sm:gap-6 border-t border-[var(--border-strong)] safe-pad-bottom touch-pan-y overflow-hidden"
       style={{
         background: station
           ? `linear-gradient(180deg, ${station.color}12, rgba(14,14,22,0.94))`
@@ -307,10 +314,10 @@ export function PlayerBar() {
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-wider"
                     style={{
-                      background: 'var(--accent-red)',
+                      background: 'var(--ht-hot-coral)',
                       color: '#fff',
                       fontWeight: 700,
-                      boxShadow: '0 0 14px var(--accent-red), 0 1px 3px rgba(0,0,0,0.45)',
+                      boxShadow: '0 0 14px var(--ht-hot-coral), 0 1px 3px rgba(0,0,0,0.45)',
                       textShadow: '0 1px 2px rgba(0,0,0,0.6)',
                     }}
                     aria-label="Live"
@@ -358,9 +365,9 @@ export function PlayerBar() {
                       aria-label="Volume normalization active"
                       className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-mono text-[9px] font-semibold uppercase tracking-wider border transition-colors hover:scale-[1.05]"
                       style={{
-                        color: 'var(--accent-purple)',
-                        borderColor: 'rgba(168,85,247,0.4)',
-                        background: 'rgba(168,85,247,0.12)',
+                        color: 'var(--ht-accent)',
+                        borderColor: 'var(--ht-accent)',
+                        background: 'var(--ht-accent)',
                       }}
                     >
                       <Gauge size={9} aria-hidden="true" />
@@ -402,7 +409,7 @@ export function PlayerBar() {
             className={cn(
               'hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors',
               ambientEnabled
-                ? 'text-[var(--accent-cyan)] bg-[var(--accent-cyan)]/10'
+                ? 'text-[var(--ht-cobalt)] bg-[var(--ht-cobalt)]/10'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
             )}
           >
@@ -417,7 +424,7 @@ export function PlayerBar() {
             className={cn(
               'hidden sm:inline-flex items-center justify-center gap-1.5 h-8 rounded-full px-2.5 transition-colors',
               nextAlarm
-                ? 'text-[var(--accent-yellow)] bg-[var(--accent-yellow)]/10 border border-[var(--accent-yellow)]/30'
+                ? 'text-[var(--ht-ochre)] bg-[var(--ht-ochre)]/10 border border-[var(--ht-ochre)]/30'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
             )}
           >
@@ -473,7 +480,7 @@ export function PlayerBar() {
             className="h-full transition-[width] duration-1000 ease-linear"
             style={{
               width: `${Math.max(0, ((sleepTimerRemaining ?? 0) / 30) * 100)}%`,
-              background: 'linear-gradient(90deg, var(--accent-purple), var(--accent-pink))',
+              background: 'linear-gradient(90deg, var(--ht-accent), var(--ht-hot-coral))',
               opacity: 0.85,
             }}
           />

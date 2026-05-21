@@ -106,11 +106,7 @@ function ConcertCard({ concert, index }: { concert: Concert; index: number }) {
         aria-label={`View ${concert.artist} at ${concert.venue} on ${concert.date}`}
       >
         {/* Color accent bar */}
-        <div
-          className="h-1.5 w-full"
-          style={{ background: concert.accent }}
-          aria-hidden="true"
-        />
+        <div className="h-1.5 w-full" style={{ background: concert.accent }} aria-hidden="true" />
 
         <div className="p-4">
           <div className="flex items-start justify-between gap-3 mb-3">
@@ -118,7 +114,11 @@ function ConcertCard({ concert, index }: { concert: Concert; index: number }) {
               <div className="flex items-center gap-2 mb-1">
                 <h3
                   className="font-bold text-[var(--text-primary)] truncate"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '16px', letterSpacing: '-0.01em' }}
+                  style={{
+                    fontFamily: 'var(--font-body)',
+                    fontSize: '16px',
+                    letterSpacing: '-0.01em',
+                  }}
                 >
                   {concert.artist}
                 </h3>
@@ -213,10 +213,7 @@ export default function ConcertsRoute() {
   const topMatch = MOCK_CONCERTS.reduce((best, c) => (c.match > best.match ? c : best));
 
   return (
-    <div
-      className="flex-1 min-h-0 overflow-y-auto"
-      style={{ background: 'var(--bg-primary)' }}
-    >
+    <div className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
       {/* Header */}
       <div className="px-4 md:px-6 pt-6 pb-2 flex-shrink-0">
         <button
@@ -233,13 +230,23 @@ export default function ConcertsRoute() {
         <div className="mb-6">
           <p
             className="text-[var(--text-tertiary)] mb-1"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.1em',
+            }}
           >
             Near you · New York
           </p>
           <h1
             className="text-[var(--text-primary)] font-bold leading-none"
-            style={{ fontFamily: 'var(--font-display)', fontSize: '36px', fontStyle: 'italic', letterSpacing: '-0.03em' }}
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '36px',
+              fontStyle: 'italic',
+              letterSpacing: '-0.03em',
+            }}
           >
             Concerts
           </h1>
@@ -254,15 +261,13 @@ export default function ConcertsRoute() {
 
       {/* Top match hero */}
       <div className="px-4 md:px-6 mb-6">
-        <div
-          className="relative overflow-hidden"
-          style={{ background: topMatch.accent }}
-        >
+        <div className="relative overflow-hidden" style={{ background: topMatch.accent }}>
           {/* Halftone dot texture */}
           <div
             className="absolute inset-0"
             style={{
-              backgroundImage: 'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+              backgroundImage:
+                'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
               backgroundSize: '12px 12px',
             }}
             aria-hidden="true"
@@ -299,7 +304,13 @@ export default function ConcertsRoute() {
                 >
                   {topMatch.artist}
                 </h2>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '13px', color: 'rgba(244,239,230,0.8)' }}>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-body)',
+                    fontSize: '13px',
+                    color: 'rgba(244,239,230,0.8)',
+                  }}
+                >
                   {topMatch.venue} · {topMatch.date}
                 </p>
               </div>
@@ -307,12 +318,21 @@ export default function ConcertsRoute() {
               <div className="flex flex-col items-end">
                 <span
                   className="font-bold leading-none"
-                  style={{ fontFamily: 'var(--font-mono)', fontSize: '32px', color: 'var(--paper)' }}
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '32px',
+                    color: 'var(--paper)',
+                  }}
                 >
                   {topMatch.match}%
                 </span>
                 <span
-                  style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'rgba(244,239,230,0.7)', letterSpacing: '0.06em' }}
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '9px',
+                    color: 'rgba(244,239,230,0.7)',
+                    letterSpacing: '0.06em',
+                  }}
                 >
                   taste match
                 </span>

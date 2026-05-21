@@ -4,7 +4,7 @@
  * curates music, explains connections, and takes steering requests.
  */
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, ChevronLeft, Radio, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -33,7 +33,13 @@ const SEED_MESSAGES: Message[] = [
     text: "Hey — I'm your Halftone DJ. I've been listening to what you play and I think I know where to take you next. Right now I'm thinking late-night, a little melancholy, some space to breathe.",
     timestamp: new Date(Date.now() - 120_000),
     tracks: [
-      { id: 't1', title: 'Motion Picture Soundtrack', artist: 'Radiohead', duration: '7:01', accent: '#5B1A1A' },
+      {
+        id: 't1',
+        title: 'Motion Picture Soundtrack',
+        artist: 'Radiohead',
+        duration: '7:01',
+        accent: '#5B1A1A',
+      },
       { id: 't2', title: 'Holocene', artist: 'Bon Iver', duration: '5:37', accent: '#1E3FFF' },
       { id: 't3', title: 'Sorrow', artist: 'The National', duration: '5:07', accent: '#3B0F4A' },
     ],
@@ -210,7 +216,7 @@ function TypingIndicator() {
               className="w-1.5 h-1.5 rounded-full"
               style={{ background: 'var(--text-tertiary)' }}
               animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }}
-              transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
+              transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY, delay: i * 0.15 }}
             />
           ))}
         </div>
@@ -261,10 +267,27 @@ export default function DJRoute() {
         timestamp: new Date(),
         tracks: [
           { id: 'r1', title: 'Lua', artist: 'Bright Eyes', duration: '3:48', accent: '#E2A93B' },
-          { id: 'r2', title: 'First Day of My Life', artist: 'Bright Eyes', duration: '3:27', accent: '#C8FF00' },
-          { id: 'r3', title: 'Lua (Live)', artist: 'Bright Eyes', duration: '4:02', accent: '#FF4D2E' },
+          {
+            id: 'r2',
+            title: 'First Day of My Life',
+            artist: 'Bright Eyes',
+            duration: '3:27',
+            accent: '#C8FF00',
+          },
+          {
+            id: 'r3',
+            title: 'Lua (Live)',
+            artist: 'Bright Eyes',
+            duration: '4:02',
+            accent: '#FF4D2E',
+          },
         ],
-        chips: ['Perfect, queue these', 'Too slow, pick up the pace', 'More 2000s indie', 'Surprise me'],
+        chips: [
+          'Perfect, queue these',
+          'Too slow, pick up the pace',
+          'More 2000s indie',
+          'Surprise me',
+        ],
       };
       setMessages((prev) => [...prev, djResponse]);
     }, 1800);
@@ -288,10 +311,7 @@ export default function DJRoute() {
   };
 
   return (
-    <div
-      className="flex-1 min-h-0 flex flex-col"
-      style={{ background: 'var(--bg-primary)' }}
-    >
+    <div className="flex-1 min-h-0 flex flex-col" style={{ background: 'var(--bg-primary)' }}>
       {/* Header */}
       <div
         className="flex items-center gap-3 px-4 md:px-6 py-4 flex-shrink-0"
@@ -349,7 +369,12 @@ export default function DJRoute() {
       >
         <p
           className="text-[var(--ink)]"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+          }}
         >
           Based on your listening — late night · melancholy · indie
         </p>
@@ -378,7 +403,14 @@ export default function DJRoute() {
       >
         {/* Quick steer pills */}
         <div className="flex gap-2 mb-3 overflow-x-auto pb-1 -mx-1 px-1">
-          {['More energy', 'Slow it down', 'Add strings', 'Go obscure', 'Something happy', 'Different era'].map((suggestion) => (
+          {[
+            'More energy',
+            'Slow it down',
+            'Add strings',
+            'Go obscure',
+            'Something happy',
+            'Different era',
+          ].map((suggestion) => (
             <button
               key={suggestion}
               type="button"
@@ -397,10 +429,7 @@ export default function DJRoute() {
         </div>
 
         <div className="flex gap-3 items-end">
-          <div
-            className="flex-1 relative"
-            style={{ border: '1px solid var(--border-strong)' }}
-          >
+          <div className="flex-1 relative" style={{ border: '1px solid var(--border-strong)' }}>
             <textarea
               ref={textareaRef}
               value={input}

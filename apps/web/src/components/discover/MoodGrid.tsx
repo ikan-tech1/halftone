@@ -171,7 +171,7 @@ export function MoodGrid() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.14 }}
-            className="fixed z-50 min-w-[200px] glass-surface rounded-[var(--radius)] border border-[var(--border-hover)] py-1 shadow-2xl"
+            className="fixed z-50 min-w-[200px]  rounded-[var(--radius)] border border-[var(--border-hover)] py-1 shadow-2xl"
             style={{ top: pos.y, left: pos.x }}
             onMouseLeave={closeContext}
             role="menu"

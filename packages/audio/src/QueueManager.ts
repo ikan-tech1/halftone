@@ -16,9 +16,9 @@
 
 import { AudioGraph } from './AudioGraph.ts';
 import { crossfade, cutTo } from './Crossfade.ts';
-import { MusicKitNotImplementedError } from './errors.ts';
 import type { ProviderAdapter, TrackRef } from './ProviderAdapters/index.ts';
 import { applyReplayGain } from './ReplayGain.ts';
+import { MusicKitNotImplementedError } from './errors.ts';
 
 export type RepeatMode = 'off' | 'one' | 'all';
 export type ShuffleMode = 'off' | 'smart' | 'dumb';

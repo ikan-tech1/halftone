@@ -171,7 +171,7 @@ export function RecordingsList() {
               type="button"
               onClick={() => removeRecording(r.id)}
               aria-label={`Delete recording from ${r.stationName}`}
-              className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-colors"
+              className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-colors"
             >
               <Trash2 size={13} />
             </button>

@@ -13,10 +13,15 @@ interface SettingsNavItem {
 }
 
 const NAV_ITEMS: SettingsNavItem[] = [
-  { path: '/settings/sources', label: 'Music Sources', description: 'Apple Music, Spotify, Subsonic' },
+  {
+    path: '/settings/sources',
+    label: 'Music Sources',
+    description: 'Apple Music, Spotify, Subsonic',
+  },
   { path: '/settings/audio', label: 'Audio', description: 'EQ, quality, crossfade' },
   { path: '/settings/visualizer', label: 'Visualizer', description: 'Style, colors, reactivity' },
-  { path: '/settings/ai', label: 'AI', description: 'DJ, recommendations, voice' },
+  // Per VISION ethos #3 — the tab is called "DJ", not "AI."
+  { path: '/settings/dj', label: 'DJ', description: 'Persona, voice, recommendations' },
   { path: '/settings/notifications', label: 'Notifications', description: 'Alerts, desktop push' },
   { path: '/settings/account', label: 'Account', description: 'Profile, subscription' },
   { path: '/settings/privacy', label: 'Privacy', description: 'Data, analytics, history' },
@@ -39,10 +44,7 @@ function NavItem({ item }: { item: SettingsNavItem }) {
       {({ isActive }: { isActive: boolean }) => (
         <>
           <div>
-            <p
-              className="font-medium"
-              style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-            >
+            <p className="font-medium" style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}>
               {item.label}
             </p>
             <p
@@ -54,7 +56,11 @@ function NavItem({ item }: { item: SettingsNavItem }) {
           </div>
           <ChevronRight
             size={12}
-            className={isActive ? 'opacity-60' : 'text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)]'}
+            className={
+              isActive
+                ? 'opacity-60'
+                : 'text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)]'
+            }
             aria-hidden="true"
           />
         </>
@@ -67,10 +73,7 @@ export default function SettingsLayout() {
   const navigate = useNavigate();
 
   return (
-    <div
-      className="flex-1 min-h-0 flex flex-col"
-      style={{ background: 'var(--bg-primary)' }}
-    >
+    <div className="flex-1 min-h-0 flex flex-col" style={{ background: 'var(--bg-primary)' }}>
       {/* Mobile/top header */}
       <div
         className="flex items-center gap-3 px-4 md:px-6 py-4 flex-shrink-0 lg:hidden"

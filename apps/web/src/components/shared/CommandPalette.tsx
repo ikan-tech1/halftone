@@ -66,10 +66,10 @@ interface CommandItem {
 }
 
 const THEMES: Array<{ id: ThemeName; label: string }> = [
-  { id: 'cosmic', label: 'Cosmic theme' },
-  { id: 'ocean', label: 'Ocean theme' },
-  { id: 'forest', label: 'Forest theme' },
-  { id: 'sunset', label: 'Sunset theme' },
+  { id: 'newsprint', label: 'Newsprint canvas' },
+  { id: 'press-black', label: 'Press Black canvas' },
+  { id: 'bruise', label: 'Bruise canvas' },
+  { id: 'adaptive', label: 'Adaptive canvas (track-driven)' },
 ];
 
 const VISUALIZERS: Array<{ id: VisualizerMode; label: string }> = [
@@ -511,7 +511,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.18 }}
-          className="fixed inset-0 z-[55] flex items-start justify-center pt-[10vh] px-4 bg-black/70 backdrop-blur-md"
+          className="fixed inset-0 z-[55] flex items-start justify-center pt-[10vh] px-4 bg-black/70"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -524,7 +524,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             transition={
               prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 28 }
             }
-            className="w-full max-w-2xl rounded-[var(--radius-xl)] overflow-hidden glass-surface border border-[var(--border-hover)] shadow-2xl"
+            className="w-full max-w-2xl rounded-[var(--radius-xl)] overflow-hidden  border border-[var(--border-hover)] shadow-2xl"
             style={{ background: 'rgba(10, 10, 16, 0.94)' }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleKeyDown}

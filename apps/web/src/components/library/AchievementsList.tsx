@@ -35,7 +35,7 @@ export function AchievementsList() {
               className="absolute inset-y-0 left-0 rounded-full"
               style={{
                 width: `${(unlockedCount / totalCount) * 100}%`,
-                background: 'var(--gradient-primary)',
+                background: 'var(--ht-accent)',
               }}
             />
           </div>

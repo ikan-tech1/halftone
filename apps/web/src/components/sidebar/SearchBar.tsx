@@ -12,9 +12,9 @@ import { getSearchSuggestions } from '../../utils/filterStations';
 import type { SearchSuggestion } from '../../utils/filterStations';
 import { Tooltip } from '../shared/Tooltip';
 
-const VIBE_HINTS = [
+const MOOD_HINTS = [
   'rainy day coding music',
-  'late night cosmic trip',
+  'late night drift',
   'workout energy boost',
   'mellow focus session',
 ];
@@ -74,7 +74,7 @@ export function SearchBar() {
   useEffect(() => {
     if (focused || query) return;
     const id = window.setInterval(() => {
-      setHintIndex((i) => (i + 1) % VIBE_HINTS.length);
+      setHintIndex((i) => (i + 1) % MOOD_HINTS.length);
     }, 4500);
     return () => window.clearInterval(id);
   }, [focused, query]);
@@ -188,20 +188,18 @@ export function SearchBar() {
         className={cn(
           'relative flex items-center px-4 py-3 mx-3 my-2 rounded-[var(--radius)] bg-[var(--bg-surface)] border transition-all duration-300',
           focused
-            ? 'border-[var(--accent-purple)]/60'
+            ? 'border-[var(--ht-accent)]/60'
             : 'border-[var(--border-strong)] hover:border-[var(--border-hover)]',
         )}
         style={{
-          boxShadow: focused
-            ? '0 0 0 4px rgba(168, 85, 247, 0.10), 0 8px 24px -10px rgba(168, 85, 247, 0.45)'
-            : undefined,
+          boxShadow: focused ? 'var(--ht-elev-paper)' : undefined,
         }}
       >
         <Search
           size={16}
           className={cn(
             'shrink-0 transition-colors',
-            focused ? 'text-[var(--accent-purple)]' : 'text-[var(--text-tertiary)]',
+            focused ? 'text-[var(--ht-accent)]' : 'text-[var(--text-tertiary)]',
           )}
           aria-hidden="true"
         />
@@ -212,7 +210,7 @@ export function SearchBar() {
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
           onKeyDown={handleKeyDown}
-          placeholder={`Try "${VIBE_HINTS[hintIndex]}"`}
+          placeholder={`Try "${MOOD_HINTS[hintIndex]}"`}
           aria-label="Search stations"
           aria-autocomplete="list"
           aria-controls="search-suggestions"
@@ -247,7 +245,7 @@ export function SearchBar() {
             animate={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={prefersReduced ? { duration: 0 } : { duration: 0.15 }}
-            className="absolute left-3 right-3 z-30 glass-surface rounded-[var(--radius)] border border-[var(--border-hover)] shadow-2xl py-1 mt-0.5 overflow-hidden"
+            className="absolute left-3 right-3 z-30  rounded-[var(--radius)] border border-[var(--border-hover)] shadow-2xl py-1 mt-0.5 overflow-hidden"
             role="listbox"
             aria-label="Search suggestions"
           >
@@ -278,7 +276,7 @@ export function SearchBar() {
             animate={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={prefersReduced ? { duration: 0 } : { duration: 0.15 }}
-            className="absolute left-3 right-3 z-30 glass-surface rounded-[var(--radius)] border border-[var(--border-hover)] shadow-2xl py-1 mt-0.5 overflow-hidden"
+            className="absolute left-3 right-3 z-30  rounded-[var(--radius)] border border-[var(--border-hover)] shadow-2xl py-1 mt-0.5 overflow-hidden"
             role="listbox"
             aria-label="Recent searches"
           >
@@ -441,7 +439,7 @@ function highlightMatch(text: string, query: string): React.ReactNode {
     <>
       {text.slice(0, idx)}
       <mark
-        className="bg-transparent text-[var(--accent-primary)] font-semibold"
+        className="bg-transparent text-[var(--ht-accent)] font-semibold"
         style={{ background: 'transparent' }}
       >
         {text.slice(idx, idx + q.length)}

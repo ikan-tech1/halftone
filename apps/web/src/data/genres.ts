@@ -36,8 +36,8 @@ export const GENRES: GenreDefinition[] = [
     label: 'Space',
     icon: '🪐',
     color: '#8b5cf6',
-    description: 'Cosmic, vast, transcendent.',
-    match: (s) => has(s, ['space', 'cosmic', 'nasa', 'celestial']),
+    description: 'Vast, transcendent, far-out.',
+    match: (s) => has(s, ['space', 'nasa', 'celestial']),
   },
   {
     id: 'lounge',

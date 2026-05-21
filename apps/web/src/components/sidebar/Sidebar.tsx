@@ -106,47 +106,41 @@ export function Sidebar() {
           type="button"
           aria-label="Close sidebar"
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-sm"
+          className="lg:hidden fixed inset-0 z-30 bg-black/60"
         />
       )}
       <aside
         ref={asideRef}
         className={cn(
-          'fixed lg:relative inset-y-0 left-0 z-40 w-[85vw] max-w-[420px] lg:w-[380px] flex flex-col h-full safe-pad-top',
-          'bg-[var(--bg-secondary)] border-r border-[var(--border)]',
-          'transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          // On md+ the AppShell renders this column in its own grid track —
+          // we collapse the fixed positioning there. On mobile this stays as
+          // a left-drawer overlay.
+          'md:relative md:inset-auto md:translate-x-0 md:w-full md:max-w-none md:h-full',
+          'fixed inset-y-0 left-0 z-40 w-[85vw] max-w-[420px] flex flex-col h-full safe-pad-top',
+          'bg-[var(--ht-surface-sunk)] border-r border-[var(--ht-rule)]',
+          'transition-transform duration-300 ease-[var(--ht-ease-poster)]',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
         )}
         aria-label="Sidebar"
       >
         <header className="px-5 pt-5 pb-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
+            {/* Brand glyph — flat orange ink-stamp, no gradient, no glow. */}
             <div
-              className="relative w-9 h-9 rounded-[12px] flex items-center justify-center text-white font-display font-bold text-lg overflow-hidden"
+              className="relative w-9 h-9 flex items-center justify-center font-machine font-bold text-lg"
               style={{
-                background: 'var(--gradient-primary)',
-                boxShadow: isPlaying
-                  ? `0 8px 22px -6px ${currentStation?.color ?? 'rgba(168,85,247,0.6)'}, 0 0 0 1px rgba(255,255,255,0.08)`
-                  : '0 6px 18px -8px rgba(168,85,247,0.6), 0 0 0 1px rgba(255,255,255,0.05)',
+                background: 'var(--ht-accent)',
+                color: 'var(--ht-accent-text)',
+                borderRadius: 'var(--ht-radius-sharp)',
               }}
               aria-hidden="true"
             >
-              <span className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">✦</span>
-              <span
-                className="absolute inset-0 opacity-50 pointer-events-none"
-                style={{
-                  background:
-                    'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.55), transparent 55%)',
-                }}
-              />
+              <span className="relative z-10">H</span>
             </div>
             <div className="flex flex-col">
               <h1
-                className="font-display text-base font-semibold leading-tight"
-                style={{
-                  color: 'var(--text-primary)',
-                  textShadow: '0 0 20px rgba(168,85,247,0.4)',
-                }}
+                className="font-machine text-base font-semibold leading-tight tracking-tight"
+                style={{ color: 'var(--ht-text)' }}
               >
                 Halftone
               </h1>
@@ -164,8 +158,15 @@ export function Sidebar() {
                   />
                 </span>
               ) : (
-                <p className="font-mono text-[10px] text-[var(--text-secondary)] leading-tight">
-                  v1.0 · cosmic
+                <p
+                  className="font-mono leading-tight"
+                  style={{
+                    fontSize: 'var(--ht-size-micro)',
+                    color: 'var(--ht-text-muted)',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  music, structured around you
                 </p>
               )}
             </div>
@@ -229,11 +230,11 @@ export function Sidebar() {
                 {active && (
                   <motion.span
                     layoutId="sidebar-nav-indicator"
-                    className="absolute inset-0 rounded-[var(--radius)] border border-[var(--border-hover)]"
+                    className="absolute inset-0 border border-[var(--ht-rule-strong)]"
                     style={{
-                      background: 'var(--bg-surface-hover)',
-                      boxShadow:
-                        'inset 0 0 0 1px rgba(255,255,255,0.04), 0 4px 16px -6px rgba(168,85,247,0.25)',
+                      background: 'var(--ht-surface)',
+                      borderRadius: 'var(--ht-radius-sharp)',
+                      boxShadow: 'var(--ht-elev-paper)',
                     }}
                     transition={{ type: 'spring', stiffness: 360, damping: 32 }}
                     aria-hidden="true"
@@ -273,11 +274,11 @@ export function Sidebar() {
         {activeSection === 'discover' && (
           <>
             <div className="px-5 pt-2 pb-3">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-tertiary)] font-mono mb-2">
-                Vibe
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--ht-text-muted)] font-mono mb-2">
+                Mood
               </p>
-              <p className="font-display text-sm text-[var(--text-secondary)]">
-                Pick a mood, find your station.
+              <p className="font-display text-sm text-[var(--ht-text-muted)]">
+                Pick a room. Find a station.
               </p>
             </div>
             <MoodFilters />

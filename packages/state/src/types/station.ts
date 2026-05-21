@@ -28,7 +28,18 @@ export type VisualizerMode =
 
 export type ParticleQuality = 'low' | 'medium' | 'high';
 
-export type ThemeName = 'cosmic' | 'ocean' | 'forest' | 'sunset';
+/**
+ * The four canvases declared in `@halftone/ui` tokens.css.
+ * Per DESIGN_MANIFESTO §3:
+ *   - newsprint   — warm cream daytime default
+ *   - press-black — nighttime / cinematic
+ *   - bruise      — late-night / after-midnight
+ *   - adaptive    — derived from album art via Vibrant
+ *
+ * The legacy 'cosmic' | 'ocean' | 'forest' | 'sunset' theme set has been
+ * deleted along with the dead [data-theme="…"] CSS blocks.
+ */
+export type ThemeName = 'newsprint' | 'press-black' | 'bruise' | 'adaptive';
 
 export type FontSize = 'small' | 'medium' | 'large';
 

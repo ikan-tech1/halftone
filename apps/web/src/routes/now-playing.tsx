@@ -16,6 +16,7 @@
  * - No glow — shadows are paper-on-paper flat, 8px offset, 4% opacity
  */
 
+import { BreathingPulse, PosterPeel } from '@halftone/ui/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
@@ -49,12 +50,12 @@ type Panel = 'none' | 'lyrics' | 'queue' | 'why' | 'dj' | 'info';
 // Mock lyrics for demo
 const MOCK_LYRICS = [
   { time: 0, text: "I don't need you to save me" },
-  { time: 4000, text: "I just need you to stay" },
-  { time: 8000, text: "Stay for the night" },
-  { time: 12000, text: "Stay till the light" },
-  { time: 16000, text: "finds its way in through the window" },
-  { time: 20000, text: "Hold the dark like a secret" },
-  { time: 24000, text: "Keep the cold from my bones" },
+  { time: 4000, text: 'I just need you to stay' },
+  { time: 8000, text: 'Stay for the night' },
+  { time: 12000, text: 'Stay till the light' },
+  { time: 16000, text: 'finds its way in through the window' },
+  { time: 20000, text: 'Hold the dark like a secret' },
+  { time: 24000, text: 'Keep the cold from my bones' },
   { time: 28000, text: "I'm not done" },
   { time: 32000, text: "I'm not done" },
 ];
@@ -70,7 +71,8 @@ const STEER_CHIPS = [
 
 // Why-am-I-hearing-this mock
 const WHY_MOCK = {
-  reason: "You played Nala Sinephro twice last week. This sits next to her records on the same shelf.",
+  reason:
+    'You played Nala Sinephro twice last week. This sits next to her records on the same shelf.',
   similarity: 0.84,
   novelty: 0.6,
   cluster: 'post-rock chamber pop',
@@ -88,9 +90,7 @@ export default function NowPlayingRoute() {
   const nowPlaying = usePlayerStore((s) => s.nowPlaying);
   const volume = usePlayerStore((s) => s.volume);
   const setVolume = usePlayerStore((s) => s.setVolume);
-  const isFavorite = useLibraryStore((s) =>
-    station ? s.favorites.includes(station.id) : false,
-  );
+  const isFavorite = useLibraryStore((s) => (station ? s.favorites.includes(station.id) : false));
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
 
   const [panel, setPanel] = useState<Panel>('none');
@@ -100,7 +100,10 @@ export default function NowPlayingRoute() {
   const [heartBurst, setHeartBurst] = useState(false);
   const [djInput, setDjInput] = useState('');
   const [djMessages, setDjMessages] = useState<Array<{ role: 'user' | 'dj'; text: string }>>([
-    { role: 'dj', text: "Hi. I've been listening to what you've been listening to. Here's an hour I think you'll like. I'll talk a little between tracks. Skip me anytime." },
+    {
+      role: 'dj',
+      text: "Hi. I've been listening to what you've been listening to. Here's an hour I think you'll like. I'll talk a little between tracks. Skip me anytime.",
+    },
   ]);
 
   const artworkUrl = station ? generateStationArtURL(station) : '';
@@ -110,7 +113,9 @@ export default function NowPlayingRoute() {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, []);
 
   // Advance lyrics every 4s for demo
@@ -145,7 +150,7 @@ export default function NowPlayingRoute() {
     setDjMessages((msgs) => [
       ...msgs,
       { role: 'user', text: userMsg },
-      { role: 'dj', text: "Got it. Bringing in something that fits. Stay with it." },
+      { role: 'dj', text: 'Got it. Bringing in something that fits. Stay with it.' },
     ]);
   }, [djInput]);
 
@@ -198,24 +203,33 @@ export default function NowPlayingRoute() {
         className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
-          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E\")",
+          backgroundImage:
+            "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E\")",
           mixBlendMode: 'overlay',
           opacity: 0.5,
         }}
       />
 
-      {/* Layer 1: Visualizer (hero motion — VISION ethos #2) */}
+      {/* Layer 1: Visualizer (hero motion — VISION ethos #2)
+       *
+       * HALFTONE-FIX2-IDLE-AMBIENT: when the user is listening but not
+       * interacting, this surface should become the generative idle field
+       * described in DESIGN_MANIFESTO §6 (Three.js / OGL fragment shader
+       * keyed to track features + time-of-day + seasonal evolution).
+       * Today we ship the existing VisualizerCanvas as a placeholder; the
+       * idle ambient shader is its own task wave per the fix-agent brief.
+       */}
       {panel === 'none' && (
         <div className="absolute inset-0 opacity-70 pointer-events-none" aria-hidden="true">
           <VisualizerCanvas />
         </div>
       )}
 
-      {/* Layer 2: Foreground UI */}
-      <motion.div
-        initial={{ opacity: 0, rotateX: -8, y: 60, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, rotateX: 0, y: 0, filter: 'blur(0)' }}
-        transition={{ duration: 0.52, ease: [0.16, 1.04, 0.32, 1.02] }}
+      {/* Layer 2: Foreground UI — uses the PosterPeel primitive from
+          @halftone/ui/motion so the signature mini-player → Now Playing
+          unfold is the same animation everywhere it's used. */}
+      <PosterPeel
+        open
         className="relative z-10 flex flex-col flex-1 min-h-0"
         style={{ perspective: '1200px' }}
       >
@@ -268,7 +282,11 @@ export default function NowPlayingRoute() {
                 />
                 {isBuffering && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                    <Loader2 className="animate-spin-slow text-white" size={32} aria-hidden="true" />
+                    <Loader2
+                      className="animate-spin-slow text-white"
+                      size={32}
+                      aria-hidden="true"
+                    />
                   </div>
                 )}
               </motion.div>
@@ -283,16 +301,24 @@ export default function NowPlayingRoute() {
                     exit={{ opacity: 0, y: -12 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <h1
-                      className="ht-display font-bold text-[var(--text-primary)] leading-[0.92] text-left px-4"
-                      style={{
-                        fontSize: 'clamp(48px, 10vw, 96px)',
-                        letterSpacing: '-0.03em',
-                        marginLeft: '-4px', /* deliberate bleed */
-                      }}
-                    >
-                      {title}
-                    </h1>
+                    {/* Hero title at album-cover scale per DESIGN_MANIFESTO
+                        §4 — `clamp(96px, 14vw, 180px)` in PP Editorial New
+                        italic, with a deliberate left bleed so the type
+                        crops magazine-cover style. Wrapped in BreathingPulse
+                        so the letter-spacing expands on each downbeat. */}
+                    <BreathingPulse bpm={isPlaying ? 124 : 0} shape="tracking" intensity={0.4}>
+                      <h1
+                        className="font-display italic font-bold text-[var(--ht-text)] leading-[0.92] text-left px-4"
+                        style={{
+                          fontSize: 'clamp(96px, 14vw, 180px)',
+                          letterSpacing: '-0.03em',
+                          marginLeft: '-12px' /* magazine-cover bleed */,
+                          fontStyle: 'italic',
+                        }}
+                      >
+                        {title}
+                      </h1>
+                    </BreathingPulse>
                     <p
                       className="text-[var(--text-secondary)] mt-2 px-4"
                       style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
@@ -305,9 +331,7 @@ export default function NowPlayingRoute() {
 
               {/* Quality + metadata caption */}
               <div className="flex items-center gap-3 mt-3 px-4">
-                <span className="ht-caption">
-                  F# min · 124 bpm
-                </span>
+                <span className="ht-caption">F# min · 124 bpm</span>
                 <span
                   className="ht-quality-badge"
                   data-quality="lossless"
@@ -326,12 +350,16 @@ export default function NowPlayingRoute() {
                     onClick={() => toggleSteerChip(chip.id)}
                     aria-pressed={activeSteerChips.has(chip.id)}
                     className={cn(
-                      "px-3 py-1 border text-xs transition-all",
+                      'px-3 py-1 border text-xs transition-all',
                       activeSteerChips.has(chip.id)
-                        ? "bg-[var(--text-primary)] text-[var(--bg)] border-[var(--text-primary)]"
-                        : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--text-primary)]",
+                        ? 'bg-[var(--text-primary)] text-[var(--bg)] border-[var(--text-primary)]'
+                        : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--text-primary)]',
                     )}
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '0.02em' }}
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '11px',
+                      letterSpacing: '0.02em',
+                    }}
                   >
                     {chip.label}
                   </button>
@@ -345,11 +373,17 @@ export default function NowPlayingRoute() {
             <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4">
               <div className="max-w-md mx-auto">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="font-semibold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}>
+                  <h2
+                    className="font-semibold text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
+                  >
                     Lyrics
                   </h2>
                   <div className="flex items-center gap-2">
-                    <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                    <span
+                      className="ht-mono text-[var(--text-tertiary)]"
+                      style={{ fontSize: '11px' }}
+                    >
                       Vocal level
                     </span>
                     <input
@@ -363,29 +397,32 @@ export default function NowPlayingRoute() {
                     />
                   </div>
                 </div>
-                <ul className="space-y-4 text-center" role="list">
+                <ul className="space-y-4 text-center">
                   {MOCK_LYRICS.map((line, i) => (
                     <li key={i}>
                       <p
                         className={cn(
-                          "ht-display transition-all duration-300 leading-tight",
+                          'ht-display transition-all duration-300 leading-tight',
                           i === activeLyricIdx
-                            ? "text-[var(--text-primary)] opacity-100"
+                            ? 'text-[var(--text-primary)] opacity-100'
                             : i < activeLyricIdx
-                            ? "text-[var(--text-tertiary)] opacity-30"
-                            : "text-[var(--text-secondary)] opacity-50",
+                              ? 'text-[var(--text-tertiary)] opacity-30'
+                              : 'text-[var(--text-secondary)] opacity-50',
                         )}
                         style={{
                           fontSize: i === activeLyricIdx ? 'clamp(22px, 4vw, 32px)' : '18px',
                           maxWidth: '28ch',
                           margin: '0 auto',
                           /* Karaoke wipe: hot-coral horizontal mask on current line */
-                          ...(i === activeLyricIdx && isPlaying ? {
-                            background: `linear-gradient(90deg, var(--hot-coral) 0%, var(--hot-coral) 60%, transparent 60%)`,
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            backgroundClip: 'text',
-                          } : {}),
+                          ...(i === activeLyricIdx && isPlaying
+                            ? {
+                                background:
+                                  'linear-gradient(90deg, var(--hot-coral) 0%, var(--hot-coral) 60%, transparent 60%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: 'text',
+                              }
+                            : {}),
                         }}
                       >
                         {line.text}
@@ -401,7 +438,10 @@ export default function NowPlayingRoute() {
           {panel === 'why' && (
             <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4">
               <div className="max-w-md mx-auto space-y-6">
-                <h2 className="font-semibold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}>
+                <h2
+                  className="font-semibold text-[var(--text-primary)]"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
+                >
                   Why am I hearing this?
                 </h2>
                 <p
@@ -411,8 +451,14 @@ export default function NowPlayingRoute() {
                   {WHY_MOCK.reason}
                 </p>
 
-                <div className="border border-[var(--border-strong)] p-4 space-y-3" style={{ background: 'var(--bg-inset)' }}>
-                  <p className="ht-mono text-[var(--text-tertiary)] uppercase tracking-widest" style={{ fontSize: '10px' }}>
+                <div
+                  className="border border-[var(--border-strong)] p-4 space-y-3"
+                  style={{ background: 'var(--bg-inset)' }}
+                >
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] uppercase tracking-widest"
+                    style={{ fontSize: '10px' }}
+                  >
                     Signal weights
                   </p>
                   {[
@@ -421,14 +467,18 @@ export default function NowPlayingRoute() {
                     { label: 'Paid promotion', value: WHY_MOCK.boost },
                   ].map((row) => (
                     <div key={row.label} className="flex items-center justify-between">
-                      <span className="ht-mono text-[var(--text-secondary)]" style={{ fontSize: '12px' }}>{row.label}</span>
+                      <span
+                        className="ht-mono text-[var(--text-secondary)]"
+                        style={{ fontSize: '12px' }}
+                      >
+                        {row.label}
+                      </span>
                       <span
                         className="ht-mono"
                         style={{
                           fontSize: '12px',
-                          color: row.label === 'Paid promotion'
-                            ? 'var(--acid-lime)'
-                            : 'var(--cobalt)',
+                          color:
+                            row.label === 'Paid promotion' ? 'var(--acid-lime)' : 'var(--cobalt)',
                         }}
                       >
                         {row.label === 'Paid promotion' ? 'None, ever.' : row.value.toFixed(2)}
@@ -448,12 +498,15 @@ export default function NowPlayingRoute() {
             <div className="flex-1 flex flex-col overflow-hidden px-5 pt-4">
               <div className="flex items-center justify-between mb-4">
                 <h2
-                  className="font-semibold"
-                  style={{ fontFamily: 'var(--font-machina)', fontSize: '14px', color: 'var(--text-primary)' }}
+                  className="font-display italic"
+                  style={{ fontSize: 'var(--ht-size-section)', color: 'var(--ht-text)' }}
                 >
-                  AI DJ
+                  The DJ
                 </h2>
-                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                <span
+                  className="font-mono text-[var(--ht-text-muted)]"
+                  style={{ fontSize: 'var(--ht-size-micro)' }}
+                >
                   Sonnet 4.6
                 </span>
               </div>
@@ -462,16 +515,14 @@ export default function NowPlayingRoute() {
                   <div
                     key={i}
                     className={cn(
-                      "max-w-xs",
-                      msg.role === 'user' ? "ml-auto text-right" : "mr-auto",
+                      'max-w-xs',
+                      msg.role === 'user' ? 'ml-auto text-right' : 'mr-auto',
                     )}
                   >
                     <div
                       className="inline-block px-4 py-3"
                       style={{
-                        background: msg.role === 'user'
-                          ? 'var(--text-primary)'
-                          : 'var(--bg-inset)',
+                        background: msg.role === 'user' ? 'var(--text-primary)' : 'var(--bg-inset)',
                         color: msg.role === 'user' ? 'var(--bg)' : 'var(--text-primary)',
                         border: msg.role === 'dj' ? '1px solid var(--border-strong)' : 'none',
                         fontFamily: msg.role === 'dj' ? 'var(--font-machina)' : 'var(--font-body)',
@@ -489,7 +540,9 @@ export default function NowPlayingRoute() {
                   type="text"
                   value={djInput}
                   onChange={(e) => setDjInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleDjSend(); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleDjSend();
+                  }}
                   placeholder="More upbeat, fewer male vocals..."
                   className="flex-1 px-4 py-2.5 bg-[var(--bg-inset)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--cobalt)]"
                   style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
@@ -512,7 +565,10 @@ export default function NowPlayingRoute() {
           {/* Queue panel stub */}
           {panel === 'queue' && (
             <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4">
-              <h2 className="font-semibold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}>
+              <h2
+                className="font-semibold text-[var(--text-primary)] mb-4"
+                style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
+              >
                 Queue
               </h2>
               <p className="text-[var(--text-secondary)] text-sm">
@@ -524,7 +580,10 @@ export default function NowPlayingRoute() {
           {/* Info panel */}
           {panel === 'info' && (
             <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4">
-              <h2 className="font-semibold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}>
+              <h2
+                className="font-semibold text-[var(--text-primary)] mb-4"
+                style={{ fontFamily: 'var(--font-body)', fontSize: '15px' }}
+              >
                 Signal path
               </h2>
               <div className="space-y-2">
@@ -534,9 +593,22 @@ export default function NowPlayingRoute() {
                   { label: 'Volume leveling', value: 'EBU R128 −14 LUFS' },
                   { label: 'Output', value: 'AirPods Pro — AAC' },
                 ].map((row, i) => (
-                  <div key={i} className="flex justify-between py-2 border-b border-[var(--border)]">
-                    <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>{row.label}</span>
-                    <span className="ht-mono text-[var(--text-primary)]" style={{ fontSize: '11px' }}>{row.value}</span>
+                  <div
+                    key={i}
+                    className="flex justify-between py-2 border-b border-[var(--border)]"
+                  >
+                    <span
+                      className="ht-mono text-[var(--text-tertiary)]"
+                      style={{ fontSize: '11px' }}
+                    >
+                      {row.label}
+                    </span>
+                    <span
+                      className="ht-mono text-[var(--text-primary)]"
+                      style={{ fontSize: '11px' }}
+                    >
+                      {row.value}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -670,7 +742,7 @@ export default function NowPlayingRoute() {
             <button
               type="button"
               onClick={() => setPanel(panel === 'dj' ? 'none' : 'dj')}
-              aria-label="Open AI DJ chat"
+              aria-label="Open the DJ chat"
               aria-pressed={panel === 'dj'}
               className="p-2 transition-colors"
               style={{ color: panel === 'dj' ? 'var(--acid-lime)' : 'var(--text-tertiary)' }}
@@ -690,7 +762,7 @@ export default function NowPlayingRoute() {
             </button>
           </div>
         </div>
-      </motion.div>
+      </PosterPeel>
     </div>
   );
 }

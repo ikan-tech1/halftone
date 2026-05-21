@@ -97,7 +97,7 @@ export function HelpOverlay() {
           exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.2 }}
           onClick={() => setShowHelp(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70"
           role="dialog"
           aria-modal="true"
           aria-label="Keyboard shortcuts"
@@ -109,10 +109,10 @@ export function HelpOverlay() {
             }
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16 }}
             transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.25, ease: [0.4, 0, 0.2, 1] }
+              prefersReduced ? { duration: 0 } : { duration: 0.25, ease: [0.16, 1.04, 0.32, 1.02] }
             }
             onClick={(e) => e.stopPropagation()}
-            className="glass-surface relative w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-[var(--radius-xl)] p-8"
+            className=" relative w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-[var(--radius-xl)] p-8"
             style={{ background: 'rgba(14, 14, 22, 0.85)' }}
           >
             <Tooltip content="Close (Esc)" position="left">
@@ -127,9 +127,7 @@ export function HelpOverlay() {
             </Tooltip>
 
             <div className="mb-5">
-              <h2 className="font-display text-2xl font-semibold gradient-text mb-1">
-                Keyboard Shortcuts
-              </h2>
+              <h2 className="font-display text-2xl font-semibold mb-1">Keyboard Shortcuts</h2>
               <p className="text-[var(--text-secondary)] text-sm">Move faster. Listen deeper.</p>
             </div>
 

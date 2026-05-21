@@ -19,12 +19,12 @@ interface ConnectionQualityIndicatorProps {
 }
 
 const QUALITY_STYLES = {
-  excellent: { color: 'var(--accent-green)', label: 'Excellent', Icon: SignalHigh },
-  good: { color: 'var(--accent-yellow)', label: 'Good', Icon: SignalMedium },
-  poor: { color: 'var(--accent-red)', label: 'Poor', Icon: SignalLow },
-  buffering: { color: 'var(--accent-yellow)', label: 'Buffering…', Icon: Loader2 },
+  excellent: { color: 'var(--ht-acid-lime)', label: 'Excellent', Icon: SignalHigh },
+  good: { color: 'var(--ht-ochre)', label: 'Good', Icon: SignalMedium },
+  poor: { color: 'var(--ht-hot-coral)', label: 'Poor', Icon: SignalLow },
+  buffering: { color: 'var(--ht-ochre)', label: 'Buffering…', Icon: Loader2 },
   idle: { color: 'var(--text-tertiary)', label: 'Idle', Icon: SignalZero },
-  error: { color: 'var(--accent-red)', label: 'Offline', Icon: SignalZero },
+  error: { color: 'var(--ht-hot-coral)', label: 'Offline', Icon: SignalZero },
 } as const;
 
 function codecFor(url: string): string {
@@ -156,16 +156,16 @@ export function ConnectionQualityIndicator({
                 value={bufferHealth}
                 valueColor={
                   bufferHealth === 'healthy'
-                    ? 'var(--accent-green)'
+                    ? 'var(--ht-acid-lime)'
                     : bufferHealth === 'choppy'
-                      ? 'var(--accent-yellow)'
-                      : 'var(--accent-red)'
+                      ? 'var(--ht-ochre)'
+                      : 'var(--ht-hot-coral)'
                 }
               />
               <Stat
                 label="Stalls"
                 value={stallCount.toString()}
-                valueColor={stallCount === 0 ? 'var(--accent-green)' : 'var(--accent-yellow)'}
+                valueColor={stallCount === 0 ? 'var(--ht-acid-lime)' : 'var(--ht-ochre)'}
               />
             </ul>
             {(quality === 'poor' || isReconnecting) && (
@@ -175,7 +175,7 @@ export function ConnectionQualityIndicator({
                   setStation(station);
                   setOpen(false);
                 }}
-                className="w-full px-3 py-2.5 border-t border-[var(--border-strong)] flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--accent-purple)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                className="w-full px-3 py-2.5 border-t border-[var(--border-strong)] flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--ht-accent)] hover:bg-[var(--bg-surface-hover)] transition-colors"
               >
                 <RefreshCcw size={11} />
                 Try a lower-bitrate stream

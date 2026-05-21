@@ -9,7 +9,7 @@
 import { type ReactNode, createElement } from 'react';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
-import type { ViewStyle, TextStyle } from './types.ts';
+import type { TextStyle, ViewStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -64,7 +64,14 @@ export function BottomTab({ icon, label, active, onPress }: RNBottomTabProps) {
     },
     createElement(
       View,
-      { style: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' } as ViewStyle },
+      {
+        style: {
+          width: 22,
+          height: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+        } as ViewStyle,
+      },
       icon,
     ),
     createElement(

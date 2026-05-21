@@ -48,7 +48,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         style={{ background: 'var(--bg-primary)' }}
       >
         <div
-          className="glass-surface max-w-md w-full rounded-[var(--radius-lg)] p-8 text-center border border-[var(--border-strong)]"
+          className=" max-w-md w-full rounded-[var(--radius-lg)] p-8 text-center border border-[var(--border-strong)]"
           style={{ background: 'rgba(20, 8, 8, 0.92)' }}
         >
           <div
@@ -59,7 +59,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             }}
             aria-hidden="true"
           >
-            <AlertTriangle size={24} className="text-[var(--accent-red)]" />
+            <AlertTriangle size={24} className="text-[var(--ht-hot-coral)]" />
           </div>
           <h2 className="font-display text-xl text-[var(--text-primary)] mb-2">Something broke</h2>
           <p className="text-sm text-[var(--text-secondary)] mb-1">
@@ -72,7 +72,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleRetry}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[var(--accent-purple)] text-white text-sm font-medium hover:opacity-90 transition-opacity min-h-[44px] min-w-[44px]"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[var(--ht-accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity min-h-[44px] min-w-[44px]"
             >
               <RotateCw size={14} aria-hidden="true" />
               Try again

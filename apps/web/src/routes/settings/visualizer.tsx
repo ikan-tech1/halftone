@@ -20,7 +20,11 @@ const MODES: Array<{ id: VisualizerMode; label: string; note?: string }> = [
 ];
 
 const COLOR_SOURCES = [
-  { id: 'station' as const, label: 'Album art', description: 'Extracted Vibrant palette from artwork' },
+  {
+    id: 'station' as const,
+    label: 'Album art',
+    description: 'Extracted Vibrant palette from artwork',
+  },
   { id: 'rainbow' as const, label: 'Rainbow', description: 'Slowly cycles through the spectrum' },
   { id: 'custom' as const, label: 'Custom color', description: 'Your choice of tint' },
 ];
@@ -117,7 +121,12 @@ export default function VisualizerSettingsRoute() {
         <section aria-label="Visualizer mode" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Mode
           </h3>
@@ -147,7 +156,12 @@ export default function VisualizerSettingsRoute() {
         <section aria-label="Color source" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Color
           </h3>
@@ -214,7 +228,12 @@ export default function VisualizerSettingsRoute() {
         <section aria-label="Reactivity" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Reactivity
           </h3>

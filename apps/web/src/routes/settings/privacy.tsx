@@ -106,13 +106,17 @@ export default function PrivacySettingsRoute() {
           className="flex items-start gap-3 p-4 mb-6"
           style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
         >
-          <Shield size={14} className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]" aria-hidden="true" />
+          <Shield
+            size={14}
+            className="flex-shrink-0 mt-0.5 text-[var(--text-secondary)]"
+            aria-hidden="true"
+          />
           <p
             className="text-[var(--text-secondary)]"
             style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.6' }}
           >
-            Halftone stores your listening history locally and uses it only to power the AI DJ and recommendations.
-            We never sell or share your data with advertisers.
+            Halftone stores your listening history locally and uses it only to power the AI DJ and
+            recommendations. We never sell or share your data with advertisers.
           </p>
         </div>
 
@@ -120,7 +124,12 @@ export default function PrivacySettingsRoute() {
         <section aria-label="Data collection" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-1"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Data Collection
           </h3>
@@ -158,7 +167,12 @@ export default function PrivacySettingsRoute() {
         <section aria-label="History retention" className="mb-8">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             History Retention
           </h3>
@@ -188,7 +202,12 @@ export default function PrivacySettingsRoute() {
         <section aria-label="Delete data">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Delete Data
           </h3>
@@ -208,8 +227,8 @@ export default function PrivacySettingsRoute() {
                 className="text-[var(--text-secondary)] mb-3"
                 style={{ fontFamily: 'var(--font-body)', fontSize: '12px', lineHeight: '1.5' }}
               >
-                This will permanently erase your play history, taste vector, and saved data.
-                This action cannot be undone.
+                This will permanently erase your play history, taste vector, and saved data. This
+                action cannot be undone.
               </p>
               <div className="flex gap-2">
                 <button

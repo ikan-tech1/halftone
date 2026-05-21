@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import type { AlbumSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
-import type { ViewStyle, TextStyle } from './types.ts';
+import type { TextStyle, ViewStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -33,7 +33,11 @@ export function AlbumCard({ album, size = 160, onPress, testID }: RNAlbumCardPro
           source: { uri: album.coverUrl },
           resizeMode: 'cover',
           accessibilityLabel: `${album.title} cover`,
-          style: { width: size, height: size, backgroundColor: color.role.surfaceSunk } as ViewStyle,
+          style: {
+            width: size,
+            height: size,
+            backgroundColor: color.role.surfaceSunk,
+          } as ViewStyle,
         })
       : createElement(View, {
           style: { width: size, height: size, backgroundColor: color.house.ochre } as ViewStyle,

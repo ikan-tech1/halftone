@@ -35,7 +35,7 @@ export function VolumeSlider() {
 
   const Icon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
-  const accent = currentStation?.color ?? 'var(--accent-purple)';
+  const accent = currentStation?.color ?? 'var(--ht-accent)';
 
   return (
     <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function VolumeSlider() {
       {hasMemorizedVolume && (
         <Tooltip content="Volume remembered per station">
           <span
-            className="hidden lg:inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider text-[var(--accent-cyan)] border border-[var(--accent-cyan)]/30 cursor-help"
+            className="hidden lg:inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider text-[var(--ht-cobalt)] border border-[var(--ht-cobalt)]/30 cursor-help"
             aria-label="Per-station volume memory active"
           >
             <Equal size={9} />

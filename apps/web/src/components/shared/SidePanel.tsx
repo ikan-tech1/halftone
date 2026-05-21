@@ -36,7 +36,7 @@ export function SidePanel({
     if (!isOpen) return;
     previousFocus.current = document.activeElement as HTMLElement | null;
     const focusable = panelRef.current?.querySelector<HTMLElement>(
-      '[data-autofocus], ' + FOCUSABLE_SELECTOR,
+      `[data-autofocus], ${FOCUSABLE_SELECTOR}`,
     );
     focusable?.focus();
     return () => {
@@ -90,7 +90,7 @@ export function SidePanel({
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
             transition={prefersReduced ? { duration: 0 } : undefined}
             onClick={() => closePanel(id)}
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/50"
           />
           <motion.aside
             ref={panelRef}
@@ -104,7 +104,7 @@ export function SidePanel({
             transition={
               prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 }
             }
-            className="fixed z-50 flex flex-col glass-surface shadow-2xl inset-x-0 bottom-0 rounded-t-[var(--radius-xl)] max-h-[92vh] sm:inset-y-0 sm:rounded-none sm:max-h-none border-t border-[var(--border-strong)] sm:border-t-0 sm:border-l"
+            className="fixed z-50 flex flex-col  shadow-2xl inset-x-0 bottom-0 rounded-t-[var(--radius-xl)] max-h-[92vh] sm:inset-y-0 sm:rounded-none sm:max-h-none border-t border-[var(--border-strong)] sm:border-t-0 sm:border-l"
             style={{
               [side]: 0,
               width:

@@ -33,12 +33,12 @@ export function ErrorToast() {
             prefersReduced
               ? { duration: 0 }
               : {
-                  y: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-                  opacity: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-                  x: { duration: 0.5, ease: [0.4, 0, 0.2, 1], delay: 0.2 },
+                  y: { duration: 0.25, ease: [0.16, 1.04, 0.32, 1.02] },
+                  opacity: { duration: 0.25, ease: [0.16, 1.04, 0.32, 1.02] },
+                  x: { duration: 0.5, ease: [0.16, 1.04, 0.32, 1.02], delay: 0.2 },
                 }
           }
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 glass-surface px-4 py-3 rounded-[var(--radius)] flex items-center gap-3 max-w-sm"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50  px-4 py-3 rounded-[var(--radius)] flex items-center gap-3 max-w-sm"
           style={{
             border: '1px solid rgba(239, 68, 68, 0.3)',
             background: 'rgba(20, 8, 8, 0.92)',
@@ -48,7 +48,7 @@ export function ErrorToast() {
         >
           <AlertTriangle
             size={16}
-            className="text-[var(--accent-red)] shrink-0"
+            className="text-[var(--ht-hot-coral)] shrink-0"
             aria-hidden="true"
           />
           <div className="flex-1 min-w-0">

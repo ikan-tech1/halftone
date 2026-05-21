@@ -21,6 +21,7 @@
       "types": "./src/tailwind/plugin.ts",
       "import": "./src/tailwind/plugin.ts"
     },
+    "./tailwind/theme.css": "./src/tailwind/theme.css",
     "./primitives": {
       "types": "./src/primitives/index.ts",
       "import": "./src/primitives/index.ts"

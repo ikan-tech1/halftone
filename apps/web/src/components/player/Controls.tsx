@@ -23,7 +23,7 @@ export function Controls() {
   const [ripples, setRipples] = useState<RipplePoint[]>([]);
   const prefersReduced = usePrefersReducedMotion();
 
-  const accent = station?.color ?? 'var(--accent-purple)';
+  const accent = station?.color ?? 'var(--ht-accent)';
 
   const handlePlayClick = (e: React.MouseEvent<HTMLButtonElement>): void => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -98,7 +98,7 @@ export function Controls() {
             )}
             style={{
               background: station
-                ? `linear-gradient(135deg, ${accent}, var(--accent-indigo))`
+                ? `linear-gradient(135deg, ${accent}, var(--ht-cobalt))`
                 : 'var(--bg-surface)',
               boxShadow: station
                 ? `var(--shadow-lg), 0 0 0 4px ${accent}22, 0 0 36px ${accent}55`

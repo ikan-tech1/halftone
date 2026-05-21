@@ -23,7 +23,7 @@ export function replayGainFactor(trackLufs: number | null, preGainDb = 0, limitD
   if (trackLufs === null) return 1;
   const gainDb = REFERENCE_LUFS - trackLufs + preGainDb;
   const clampedDb = Math.min(gainDb, limitDb);
-  return Math.pow(10, clampedDb / 20);
+  return 10 ** (clampedDb / 20);
 }
 
 /**

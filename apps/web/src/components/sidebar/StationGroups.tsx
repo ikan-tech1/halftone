@@ -98,14 +98,13 @@ export function StationGroups() {
                   }
                 }}
                 placeholder="Folder name"
-                autoFocus
                 aria-label="New folder name"
                 className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] min-w-0"
               />
               <button
                 type="button"
                 onClick={handleCreate}
-                className="text-[10px] font-mono uppercase tracking-wider text-[var(--accent-purple)] hover:text-[var(--text-primary)]"
+                className="text-[10px] font-mono uppercase tracking-wider text-[var(--ht-accent)] hover:text-[var(--text-primary)]"
               >
                 Save
               </button>
@@ -136,7 +135,7 @@ export function StationGroups() {
               className={cn(
                 'rounded-[10px] border transition-colors',
                 isDragOver
-                  ? 'border-[var(--accent-purple)] bg-[var(--accent-purple)]/10'
+                  ? 'border-[var(--ht-accent)] bg-[var(--ht-accent)]/10'
                   : 'border-transparent',
               )}
             >
@@ -191,7 +190,7 @@ export function StationGroups() {
                     type="button"
                     onClick={() => deleteGroup(group.id)}
                     aria-label={`Delete folder ${group.name}`}
-                    className="p-1 text-[var(--text-tertiary)] hover:text-[var(--accent-red)] rounded-full"
+                    className="p-1 text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] rounded-full"
                   >
                     <Trash2 size={10} />
                   </button>
@@ -260,7 +259,7 @@ export function StationGroups() {
                                 type="button"
                                 onClick={() => removeStationFromGroup(group.id, s.id)}
                                 aria-label={`Remove ${s.name} from ${group.name}`}
-                                className="p-0.5 opacity-0 group-hover:opacity-100 text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-opacity"
+                                className="p-0.5 opacity-0 group-hover:opacity-100 text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-opacity"
                               >
                                 <X size={10} />
                               </button>

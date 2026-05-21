@@ -9,7 +9,7 @@ import { type ReactNode, createElement } from 'react';
 import type { TrackSummary } from '../types/index.ts';
 import { rnTokens } from './tokens.ts';
 import { getRN } from './types.ts';
-import type { ViewStyle, TextStyle } from './types.ts';
+import type { TextStyle, ViewStyle } from './types.ts';
 
 const { color, font, space } = rnTokens;
 
@@ -78,7 +78,11 @@ export function NowPlayingShell({
             hitSlop: 12,
             style: { alignSelf: 'flex-start', marginBottom: space[6] } as ViewStyle,
           },
-          createElement(Text, { style: { color: color.role.textMuted, fontSize: 20 } as TextStyle }, '⌃'),
+          createElement(
+            Text,
+            { style: { color: color.role.textMuted, fontSize: 20 } as TextStyle },
+            '⌃',
+          ),
         ),
       createElement(
         Text,

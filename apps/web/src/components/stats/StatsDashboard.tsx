@@ -126,22 +126,22 @@ export function StatsDashboard() {
     <div className="px-5 py-5 flex flex-col gap-7">
       <section aria-label="Overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <StatTile
-          icon={<Headphones size={14} className="text-[var(--accent-purple)]" />}
+          icon={<Headphones size={14} className="text-[var(--ht-accent)]" />}
           label="Total"
           value={formatDuration(stats.totalListenSeconds)}
         />
         <StatTile
-          icon={<Flame size={14} className="text-[var(--accent-yellow)]" />}
+          icon={<Flame size={14} className="text-[var(--ht-ochre)]" />}
           label="Streak"
           value={`${stats.streak}d`}
         />
         <StatTile
-          icon={<Radio size={14} className="text-[var(--accent-cyan)]" />}
+          icon={<Radio size={14} className="text-[var(--ht-cobalt)]" />}
           label="Stations"
           value={`${totalStations}`}
         />
         <StatTile
-          icon={<Clock size={14} className="text-[var(--accent-pink)]" />}
+          icon={<Clock size={14} className="text-[var(--ht-hot-coral)]" />}
           label="Avg session"
           value={averageSession > 0 ? formatDuration(averageSession) : '—'}
         />
@@ -165,8 +165,8 @@ export function StatsDashboard() {
                     style={{
                       height: `${Math.max(2, heightPct)}%`,
                       background: bar.isToday
-                        ? 'linear-gradient(180deg, var(--accent-purple), var(--accent-indigo))'
-                        : 'linear-gradient(180deg, rgba(168,85,247,0.55), rgba(99,102,241,0.35))',
+                        ? 'linear-gradient(180deg, var(--ht-accent), var(--ht-cobalt))'
+                        : 'linear-gradient(180deg, var(--ht-accent), var(--ht-cobalt))',
                     }}
                     aria-hidden="true"
                   />
@@ -211,7 +211,7 @@ export function StatsDashboard() {
                     background:
                       seconds === 0
                         ? 'rgba(255,255,255,0.04)'
-                        : `linear-gradient(180deg, rgba(168,85,247,0.85), rgba(6,182,212,0.5))`,
+                        : 'linear-gradient(180deg, var(--ht-accent), var(--ht-cobalt))',
                   }}
                   aria-hidden="true"
                 />

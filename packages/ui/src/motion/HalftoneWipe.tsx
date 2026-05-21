@@ -11,7 +11,7 @@ import { type Variants, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useReducedMotion } from '../utils/useReducedMotion.ts';
 
-const dotsBackground = `radial-gradient(circle at 50% 50%, currentColor 18%, transparent 22%)`;
+const dotsBackground = 'radial-gradient(circle at 50% 50%, currentColor 18%, transparent 22%)';
 
 export interface HalftoneWipeProps {
   /** Children render after the wipe; this component is the *mask*. */

@@ -89,10 +89,7 @@ export default function AccountSettingsRoute() {
         </div>
 
         {/* Stats */}
-        <div
-          className="grid grid-cols-3 gap-0 mb-6"
-          style={{ border: '1px solid var(--border)' }}
-        >
+        <div className="grid grid-cols-3 gap-0 mb-6" style={{ border: '1px solid var(--border)' }}>
           {[
             { label: 'Member since', value: MOCK_ACCOUNT.memberSince },
             { label: 'Tracks played', value: MOCK_ACCOUNT.tracksPlayed.toLocaleString() },
@@ -123,7 +120,12 @@ export default function AccountSettingsRoute() {
         <section aria-label="Data management">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-3"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Listening Data
           </h3>
@@ -134,7 +136,11 @@ export default function AccountSettingsRoute() {
             style={{ borderBottom: '1px solid var(--border)' }}
             aria-label="Export listening history as JSON"
           >
-            <Download size={15} className="text-[var(--text-secondary)] flex-shrink-0" aria-hidden="true" />
+            <Download
+              size={15}
+              className="text-[var(--text-secondary)] flex-shrink-0"
+              aria-hidden="true"
+            />
             <div className="flex-1 text-left">
               <p
                 className="font-medium text-[var(--text-primary)]"
@@ -157,7 +163,11 @@ export default function AccountSettingsRoute() {
             style={{ borderBottom: '1px solid var(--border)' }}
             aria-label="Import listening history"
           >
-            <Upload size={15} className="text-[var(--text-secondary)] flex-shrink-0" aria-hidden="true" />
+            <Upload
+              size={15}
+              className="text-[var(--text-secondary)] flex-shrink-0"
+              aria-hidden="true"
+            />
             <div className="flex-1 text-left">
               <p
                 className="font-medium text-[var(--text-primary)]"

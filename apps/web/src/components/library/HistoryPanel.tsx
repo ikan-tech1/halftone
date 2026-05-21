@@ -19,7 +19,7 @@ export function HistoryPanel() {
         <EmptyState
           icon="⏱"
           title="No history yet"
-          description="As you play, your journey appears here."
+          description="As you play, your history fills in here."
         />
       ) : (
         <ul className="px-3 py-3 flex flex-col gap-1" aria-label="Listening history">

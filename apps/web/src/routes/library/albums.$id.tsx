@@ -24,9 +24,7 @@ export default function AlbumDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const albumName = id
-    ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Album';
+  const albumName = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Album';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -51,13 +49,17 @@ export default function AlbumDetailRoute() {
             className="w-28 h-28 flex-shrink-0"
             style={{
               background: 'linear-gradient(135deg, #5B1A1A, #E2A93B)',
-              backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)",
-              backgroundSize: "16px 16px",
+              backgroundImage:
+                'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
+              backgroundSize: '16px 16px',
             }}
             aria-hidden="true"
           />
           <div>
-            <p className="ht-mono text-[var(--text-tertiary)] mb-1" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+            <p
+              className="ht-mono text-[var(--text-tertiary)] mb-1"
+              style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}
+            >
               Album
             </p>
             <h1
@@ -101,7 +103,7 @@ export default function AlbumDetailRoute() {
 
       {/* Track list */}
       <div className="px-4 md:px-6 pb-32">
-        <ul className="divide-y divide-[var(--border)]" role="list">
+        <ul className="divide-y divide-[var(--border)]">
           {MOCK_TRACKS.map((track, i) => (
             <motion.li
               key={track.id}
@@ -121,15 +123,23 @@ export default function AlbumDetailRoute() {
                 >
                   {track.trackNumber}
                 </span>
-                <span className="hidden group-hover:flex items-center justify-center" aria-hidden="true">
+                <span
+                  className="hidden group-hover:flex items-center justify-center"
+                  aria-hidden="true"
+                >
                   <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
                 </span>
                 <div className="text-left min-w-0">
-                  <p className="truncate text-[var(--text-primary)] font-medium" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                  <p
+                    className="truncate text-[var(--text-primary)] font-medium"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                  >
                     {track.title}
                   </p>
                 </div>
-                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>{track.duration}</span>
+                <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>
+                  {track.duration}
+                </span>
               </button>
             </motion.li>
           ))}

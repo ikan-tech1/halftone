@@ -18,27 +18,27 @@ const TONE_STYLES: Record<
   }
 > = {
   info: {
-    border: 'border-[var(--accent-indigo)]/40',
-    background: 'rgba(99,102,241,0.12)',
-    color: 'var(--accent-indigo)',
+    border: 'border-[var(--ht-cobalt)]/40',
+    background: 'var(--ht-cobalt)',
+    color: 'var(--ht-cobalt)',
     Icon: Info,
   },
   success: {
-    border: 'border-[var(--accent-green)]/40',
+    border: 'border-[var(--ht-acid-lime)]/40',
     background: 'rgba(52,211,153,0.12)',
-    color: 'var(--accent-green)',
+    color: 'var(--ht-acid-lime)',
     Icon: CheckCircle2,
   },
   warning: {
-    border: 'border-[var(--accent-yellow)]/40',
+    border: 'border-[var(--ht-ochre)]/40',
     background: 'rgba(251,191,36,0.12)',
-    color: 'var(--accent-yellow)',
+    color: 'var(--ht-ochre)',
     Icon: AlertTriangle,
   },
   error: {
-    border: 'border-[var(--accent-red)]/40',
+    border: 'border-[var(--ht-hot-coral)]/40',
     background: 'rgba(239,68,68,0.12)',
-    color: 'var(--accent-red)',
+    color: 'var(--ht-hot-coral)',
     Icon: AlertCircle,
   },
 };
@@ -64,7 +64,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 28 }
       }
       className={cn(
-        'glass-surface flex items-start gap-3 px-4 py-3.5 rounded-[var(--radius)] border-2 shadow-2xl min-w-[280px] max-w-[400px]',
+        ' flex items-start gap-3 px-4 py-3.5 rounded-[var(--radius)] border-2 shadow-2xl min-w-[280px] max-w-[400px]',
         tone.border,
       )}
       style={{
@@ -94,13 +94,13 @@ function ToastItem({ toast }: { toast: Toast }) {
             r={10}
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }}
           />
           <motion.path
             d="M8 12.5 L11 15.5 L16.5 9.5"
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.45, delay: 0.2, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: 0.45, delay: 0.2, ease: [0.16, 1.04, 0.32, 1.02] }}
           />
         </svg>
       ) : (

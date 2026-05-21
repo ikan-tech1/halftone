@@ -19,9 +19,9 @@ export function useListenTracker(): void {
     const tick = (): void => {
       const player = usePlayerStore.getState();
       const activelyPlaying = player.isPlaying && player.currentStation && !player.isBuffering;
-      if (activelyPlaying) {
+      if (activelyPlaying && player.currentStation) {
         if (sessionStartedAt === null) sessionStartedAt = Date.now();
-        useLibraryStore.getState().recordListenTick(player.currentStation!.id, TICK_SECONDS);
+        useLibraryStore.getState().recordListenTick(player.currentStation.id, TICK_SECONDS);
       } else if (sessionStartedAt !== null) {
         flush();
       }

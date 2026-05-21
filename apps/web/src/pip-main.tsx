@@ -19,7 +19,8 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/index.css';
+import './styles/animations.css';
+import '@halftone/ui/tailwind/theme.css';
 import { PipApp } from './components/pip/PipApp';
 
 const rootEl = document.getElementById('pip-root');

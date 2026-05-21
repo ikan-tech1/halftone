@@ -26,7 +26,7 @@ const StationDetail = lazy(() =>
 
 const SECTION_ORDER: UIState['activeSection'][] = ['discover', 'stations', 'library'];
 
-const pageTransition = { duration: 0.45, ease: [0.4, 0, 0.2, 1] };
+const pageTransition = { duration: 0.45, ease: [0.16, 1.04, 0.32, 1.02] };
 
 function buildPageVariants(direction: 1 | -1 | 0): {
   initial: Record<string, number | string>;

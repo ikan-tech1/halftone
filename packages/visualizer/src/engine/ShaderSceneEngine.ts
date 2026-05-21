@@ -10,25 +10,25 @@
  * - #5: webglcontextlost forces reinit of active scene
  */
 
-import type {
-  VisualizerEngine,
-  Scene,
-  VisualizerContext,
-  AudioFeatures,
-  VibrantPalette,
-  CanvasSize,
-  FrameTime,
-} from '../types.ts';
-import { FALLBACK_PALETTE } from '../types.ts';
 import { extractPalette } from '../palette/vibrant.ts';
 import { BarsScene } from '../scenes/bars.ts';
-import { KaleidoscopeScene } from '../scenes/kaleidoscope.ts';
-import { ParticlesScene } from '../scenes/particles.ts';
-import { WaveformTunnelScene } from '../scenes/waveform-tunnel.ts';
-import { RaymarchedBlobScene } from '../scenes/raymarched-blob.ts';
 import { GenerativeFluidScene } from '../scenes/generative-fluid.ts';
+import { KaleidoscopeScene } from '../scenes/kaleidoscope.ts';
 import { KineticLyricTypeScene } from '../scenes/kinetic-lyric-type.ts';
 import { LiveVjScene } from '../scenes/live-vj.ts';
+import { ParticlesScene } from '../scenes/particles.ts';
+import { RaymarchedBlobScene } from '../scenes/raymarched-blob.ts';
+import { WaveformTunnelScene } from '../scenes/waveform-tunnel.ts';
+import type {
+  AudioFeatures,
+  CanvasSize,
+  FrameTime,
+  Scene,
+  VibrantPalette,
+  VisualizerContext,
+  VisualizerEngine,
+} from '../types.ts';
+import { FALLBACK_PALETTE } from '../types.ts';
 
 const ALL_SCENES: Scene[] = [
   new BarsScene(),
@@ -163,7 +163,11 @@ export class ShaderSceneEngine implements VisualizerEngine {
     this._ro?.disconnect();
     this._ro = null;
     for (const scene of this._scenes.values()) {
-      try { scene.dispose(); } catch { /* ok */ }
+      try {
+        scene.dispose();
+      } catch {
+        /* ok */
+      }
     }
     this._activeScene = null;
     this._canvas = null;
@@ -189,7 +193,11 @@ export class ShaderSceneEngine implements VisualizerEngine {
 
     // Dispose previous scene.
     if (this._activeScene && this._activeScene !== scene) {
-      try { this._activeScene.dispose(); } catch { /* ok */ }
+      try {
+        this._activeScene.dispose();
+      } catch {
+        /* ok */
+      }
     }
 
     this._activeScene = scene;
@@ -236,7 +244,11 @@ export class ShaderSceneEngine implements VisualizerEngine {
 
     if (this._activeScene && this._vizCtx) {
       const ctx = this._buildContext();
-      try { this._activeScene.resize(ctx); } catch { /* ok */ }
+      try {
+        this._activeScene.resize(ctx);
+      } catch {
+        /* ok */
+      }
     }
   }
 }

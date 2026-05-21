@@ -143,8 +143,8 @@ function StationCardImpl({
             : 'var(--shadow-sm)',
         ...tiltStyle,
         transition: hovered
-          ? 'transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s ease'
-          : 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s ease',
+          ? 'transform 0.12s var(--ht-ease-poster), box-shadow 0.3s var(--ht-ease-poster), border-color 0.3s ease'
+          : 'transform 0.4s var(--ht-ease-poster), box-shadow 0.3s var(--ht-ease-poster), border-color 0.3s ease',
       }}
       onClick={handlePlay}
       role="button"
@@ -182,7 +182,7 @@ function StationCardImpl({
           transform: hovered
             ? `translate3d(${tilt.x * 6}px, ${tilt.y * 6}px, 0) scale(1.18)`
             : 'scale(1.1)',
-          transition: 'transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'transform 0.5s var(--ht-ease-poster)',
         }}
         aria-hidden="true"
       />
@@ -248,7 +248,7 @@ function StationCardImpl({
 
       {/* Genre badge — top-left pill. */}
       <span
-        className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider backdrop-blur-md"
+        className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider"
         style={{
           background: 'rgba(0,0,0,0.4)',
           color: 'rgba(255,255,255,0.85)',
@@ -264,7 +264,7 @@ function StationCardImpl({
         <span
           className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider text-white animate-badge-pop"
           style={{
-            background: 'var(--gradient-warm)',
+            background: 'var(--ht-accent)',
             boxShadow: '0 4px 14px -2px rgba(244, 114, 182, 0.6)',
             letterSpacing: '0.12em',
           }}
@@ -277,7 +277,7 @@ function StationCardImpl({
       {/* Playing equalizer indicator. */}
       {isCurrent && isPlaying && (
         <span
-          className="absolute top-2 right-2 z-10 px-2 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-md"
+          className="absolute top-2 right-2 z-10 px-2 py-1 rounded-full flex items-center gap-1.5"
           style={{ background: 'rgba(0,0,0,0.4)' }}
         >
           <PlayingEqualizer color={station.color} />
@@ -307,9 +307,9 @@ function StationCardImpl({
                 }}
                 aria-label={isFav ? `Unfavorite ${station.name}` : `Favorite ${station.name}`}
                 className={cn(
-                  'p-1.5 rounded-full backdrop-blur-md transition-all',
+                  'p-1.5 rounded-full transition-all',
                   isFav
-                    ? 'text-[var(--accent-pink)] bg-black/30'
+                    ? 'text-[var(--ht-hot-coral)] bg-black/30'
                     : 'text-white/70 hover:text-white bg-black/30',
                 )}
               >
@@ -322,7 +322,7 @@ function StationCardImpl({
                   addToQueue(station);
                 }}
                 aria-label={`Add ${station.name} to queue`}
-                className="p-1.5 rounded-full text-white/70 hover:text-white bg-black/30 backdrop-blur-md transition-colors"
+                className="p-1.5 rounded-full text-white/70 hover:text-white bg-black/30 transition-colors"
               >
                 <Plus size={14} />
               </button>
@@ -333,7 +333,7 @@ function StationCardImpl({
                   void shareStation(station);
                 }}
                 aria-label={`Share ${station.name}`}
-                className="p-1.5 rounded-full text-white/70 hover:text-white bg-black/30 backdrop-blur-md transition-colors"
+                className="p-1.5 rounded-full text-white/70 hover:text-white bg-black/30 transition-colors"
               >
                 <Share2 size={14} />
               </button>

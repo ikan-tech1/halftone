@@ -73,14 +73,13 @@ export function ListeningHeatmap({ weeks = 13 }: { weeks?: number }) {
       case 0:
         return 'rgba(255,255,255,0.05)';
       case 1:
-        return 'rgba(168, 85, 247, 0.25)';
+        return 'var(--ht-accent)';
       case 2:
-        return 'rgba(168, 85, 247, 0.5)';
+        return 'var(--ht-accent)';
       case 3:
-        return 'rgba(168, 85, 247, 0.75)';
-      case 4:
+        return 'var(--ht-accent)';
       default:
-        return 'rgba(168, 85, 247, 1)';
+        return 'var(--ht-accent)';
     }
   };
 

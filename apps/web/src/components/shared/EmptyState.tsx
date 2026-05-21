@@ -36,14 +36,14 @@ export function EmptyState({
         aria-hidden="true"
         style={{
           background:
-            'radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.20), transparent 55%), radial-gradient(circle at 75% 75%, rgba(6, 182, 212, 0.14), transparent 55%)',
+            'radial-gradient(circle at 30% 25%, var(--ht-accent), transparent 55%), radial-gradient(circle at 75% 75%, var(--ht-cobalt), transparent 55%)',
         }}
       />
       <div
-        className="relative mb-6 w-36 h-36 flex items-center justify-center animate-glow-pulse rounded-full"
+        className="relative mb-6 w-36 h-36 flex items-center justify-center  rounded-full"
         aria-hidden="true"
         style={{
-          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.18), transparent 70%)',
+          background: 'radial-gradient(circle, var(--ht-accent), transparent 70%)',
         }}
       >
         <Illustration kind={resolved} fallbackIcon={icon} />
@@ -100,20 +100,20 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
       viewBox="0 0 120 120"
       width="112"
       height="112"
-      className="animate-float-y drop-shadow-[0_8px_20px_rgba(168,85,247,0.18)]"
+      className="animate-float-y drop-shadow-[0_8px_20px_var(--ht-accent)]"
     >
       <defs>
         <linearGradient id="empty-grad-primary" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--accent-primary)" />
-          <stop offset="100%" stopColor="var(--accent-secondary)" />
+          <stop offset="0%" stopColor="var(--ht-accent)" />
+          <stop offset="100%" stopColor="var(--ht-cobalt)" />
         </linearGradient>
         <linearGradient id="empty-grad-warm" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--accent-pink)" />
-          <stop offset="100%" stopColor="var(--accent-purple)" />
+          <stop offset="0%" stopColor="var(--ht-hot-coral)" />
+          <stop offset="100%" stopColor="var(--ht-accent)" />
         </linearGradient>
         <radialGradient id="empty-grad-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--ht-accent)" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="var(--ht-accent)" stopOpacity="0" />
         </radialGradient>
       </defs>
       <circle cx="60" cy="60" r="56" fill="url(#empty-grad-glow)" />
@@ -131,7 +131,7 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             opacity="0.92"
           />
           {/* Sparkle stars */}
-          <g fill="var(--accent-yellow)">
+          <g fill="var(--ht-ochre)">
             <Star cx={30} cy={36} size={3.6} />
             <Star cx={94} cy={42} size={2.8} />
             <Star cx={84} cy={20} size={4} />
@@ -151,13 +151,13 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             stroke="url(#empty-grad-primary)"
             strokeWidth="3"
           />
-          <circle cx="50" cy="60" r="3" fill="var(--accent-primary)" />
+          <circle cx="50" cy="60" r="3" fill="var(--ht-accent)" />
           <line
             x1="50"
             y1="60"
             x2="50"
             y2="40"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
             strokeLinecap="round"
           />
@@ -166,17 +166,17 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             y1="60"
             x2="64"
             y2="60"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
             strokeLinecap="round"
           />
           {/* Music notes */}
-          <g fill="var(--accent-pink)">
+          <g fill="var(--ht-hot-coral)">
             <circle cx="92" cy="48" r="4" />
             <rect x="95" y="32" width="2" height="18" rx="1" />
             <circle cx="86" cy="84" r="3.5" />
             <rect x="88.5" y="68" width="2" height="17" rx="1" />
-            <path d="M97 32 L97 28 L106 26 L106 30 Z" fill="var(--accent-pink)" opacity="0.85" />
+            <path d="M97 32 L97 28 L106 26 L106 30 Z" fill="var(--ht-hot-coral)" opacity="0.85" />
           </g>
         </g>,
       );
@@ -259,7 +259,7 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             fontFamily="JetBrains Mono, monospace"
             fontSize="22"
             fontWeight="700"
-            fill="var(--accent-pink)"
+            fill="var(--ht-hot-coral)"
           >
             ?
           </text>
@@ -316,7 +316,7 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             y1="60"
             x2="86"
             y2="60"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
             strokeLinecap="round"
             opacity="0.6"
@@ -324,7 +324,7 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
           <path
             d="M40 60 a20 20 0 0 0 40 0"
             fill="none"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
           />
           <line
@@ -332,7 +332,7 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             y1="80"
             x2="60"
             y2="92"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
             strokeLinecap="round"
           />
@@ -341,13 +341,12 @@ function Illustration({ kind, fallbackIcon }: IllustrationProps) {
             y1="92"
             x2="72"
             y2="92"
-            stroke="var(--accent-primary)"
+            stroke="var(--ht-accent)"
             strokeWidth="3"
             strokeLinecap="round"
           />
         </g>,
       );
-    case 'generic':
     default:
       return (
         <div

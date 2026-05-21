@@ -1,6 +1,10 @@
 export type ActiveView = 'all' | 'discover' | 'library' | 'settings';
 
-export type ThemeName = 'cosmic' | 'sunset' | 'forest' | 'mono';
+/**
+ * The four canvases the app supports — mirrors `ThemeName` in station.ts.
+ * Per DESIGN_MANIFESTO §3.
+ */
+export type ThemeName = 'newsprint' | 'press-black' | 'bruise' | 'adaptive';
 
 export interface ToastMessage {
   id: string;

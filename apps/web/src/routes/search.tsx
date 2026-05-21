@@ -1,5 +1,5 @@
 /**
- * Search route — unified catalog search + natural-language / vibe queries.
+ * Search route — unified catalog search + natural-language queries.
  *
  * DESIGN_MANIFESTO:
  * - Hero motion: result list flying in with 50ms stagger
@@ -7,9 +7,9 @@
  * - CLAP / natural language detected and labeled
  */
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Mic, Search, X } from 'lucide-react';
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { cn } from '../utils/cn';
 
 const GENRE_BROWSE = [
@@ -25,9 +25,33 @@ const GENRE_BROWSE = [
 
 // Mock results
 const MOCK_RESULTS = [
-  { id: '1', title: 'Motion Picture Soundtrack', artist: 'Radiohead', album: 'Kid A', year: 2000, duration: '5:15', source: 'apple' },
-  { id: '2', title: 'Black Swan', artist: 'Thom Yorke', album: 'The Eraser', year: 2006, duration: '4:53', source: 'apple' },
-  { id: '3', title: 'Videotape', artist: 'Radiohead', album: 'In Rainbows', year: 2007, duration: '4:41', source: 'apple' },
+  {
+    id: '1',
+    title: 'Motion Picture Soundtrack',
+    artist: 'Radiohead',
+    album: 'Kid A',
+    year: 2000,
+    duration: '5:15',
+    source: 'apple',
+  },
+  {
+    id: '2',
+    title: 'Black Swan',
+    artist: 'Thom Yorke',
+    album: 'The Eraser',
+    year: 2006,
+    duration: '4:53',
+    source: 'apple',
+  },
+  {
+    id: '3',
+    title: 'Videotape',
+    artist: 'Radiohead',
+    album: 'In Rainbows',
+    year: 2007,
+    duration: '4:41',
+    source: 'apple',
+  },
 ];
 
 export default function SearchRoute() {
@@ -46,15 +70,31 @@ export default function SearchRoute() {
       return;
     }
     setLoading(true);
-    // Detect natural-language query heuristic
-    const nlKeywords = ['like', 'similar', 'sounds', 'feel', 'something', 'vibe', 'mood', 'that song'];
+    // Detect natural-language query heuristic — these are the input words
+    // the user might type. The banned-word policy in DESIGN_MANIFESTO §7
+    // applies to copy we write, not to terms we *match* in user queries.
+    const nlKeywords = [
+      'like',
+      'similar',
+      'sounds',
+      'feel',
+      'something',
+      'vibe',
+      'mood',
+      'that song',
+    ];
     setIsNlQuery(nlKeywords.some((kw) => q.toLowerCase().includes(kw)));
 
     window.setTimeout(() => {
-      setResults(MOCK_RESULTS.filter((r) =>
-        r.title.toLowerCase().includes(q.toLowerCase()) ||
-        r.artist.toLowerCase().includes(q.toLowerCase()),
-      ).concat(MOCK_RESULTS).slice(0, 8));
+      setResults(
+        MOCK_RESULTS.filter(
+          (r) =>
+            r.title.toLowerCase().includes(q.toLowerCase()) ||
+            r.artist.toLowerCase().includes(q.toLowerCase()),
+        )
+          .concat(MOCK_RESULTS)
+          .slice(0, 8),
+      );
       setLoading(false);
     }, 280);
   }, []);
@@ -76,11 +116,11 @@ export default function SearchRoute() {
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search music, or try 'something like Nala Sinephro but faster'"
             className={cn(
-              "w-full pl-9 pr-10 py-3",
-              "bg-[var(--bg-inset)] border border-[var(--border-strong)]",
-              "text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]",
-              "focus:outline-none focus:border-[var(--cobalt)]",
-              "transition-colors",
+              'w-full pl-9 pr-10 py-3',
+              'bg-[var(--bg-inset)] border border-[var(--border-strong)]',
+              'text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]',
+              'focus:outline-none focus:border-[var(--cobalt)]',
+              'transition-colors',
             )}
             style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
             aria-label="Search music catalog"
@@ -91,7 +131,11 @@ export default function SearchRoute() {
           {query && (
             <button
               type="button"
-              onClick={() => { setQuery(''); setResults([]); inputRef.current?.focus(); }}
+              onClick={() => {
+                setQuery('');
+                setResults([]);
+                inputRef.current?.focus();
+              }}
               className="absolute right-10 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors p-1"
               aria-label="Clear search"
             >
@@ -123,12 +167,17 @@ export default function SearchRoute() {
                 type="button"
                 onClick={() => setActiveSource(source)}
                 className={cn(
-                  "flex-shrink-0 px-3 py-1 border text-xs font-medium transition-colors",
+                  'flex-shrink-0 px-3 py-1 border text-xs font-medium transition-colors',
                   activeSource === source
-                    ? "bg-[var(--text-primary)] text-[var(--bg)] border-[var(--text-primary)]"
-                    : "bg-transparent text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-[var(--text-secondary)]",
+                    ? 'bg-[var(--text-primary)] text-[var(--bg)] border-[var(--text-primary)]'
+                    : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-[var(--text-secondary)]',
                 )}
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '0.04em', textTransform: 'capitalize' }}
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '11px',
+                  letterSpacing: '0.04em',
+                  textTransform: 'capitalize',
+                }}
                 aria-pressed={activeSource === source}
               >
                 {source === 'all' ? 'All sources' : source}
@@ -165,13 +214,18 @@ export default function SearchRoute() {
                     className="absolute inset-0"
                     aria-hidden="true"
                     style={{
-                      backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.1) 1px, transparent 1px)",
-                      backgroundSize: "14px 14px",
+                      backgroundImage:
+                        'radial-gradient(circle, rgba(244,239,230,0.1) 1px, transparent 1px)',
+                      backgroundSize: '14px 14px',
                     }}
                   />
                   <span
                     className="relative font-bold text-[var(--paper)]"
-                    style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}
+                    style={{
+                      fontFamily: 'var(--font-body)',
+                      fontSize: '15px',
+                      letterSpacing: '-0.01em',
+                    }}
                   >
                     {genre.label}
                   </span>
@@ -214,7 +268,7 @@ export default function SearchRoute() {
               <p className="ht-mono text-[var(--text-tertiary)] mb-4" style={{ fontSize: '11px' }}>
                 {results.length} results
               </p>
-              <ul className="divide-y divide-[var(--border)]" role="list">
+              <ul className="divide-y divide-[var(--border)]">
                 {results.map((result, i) => (
                   <motion.li
                     key={`${result.id}-${i}`}
@@ -232,7 +286,13 @@ export default function SearchRoute() {
                         style={{ background: 'var(--bg-inset)', border: '1px solid var(--border)' }}
                         aria-hidden="true"
                       >
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-tertiary)' }}>
+                        <span
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '10px',
+                            color: 'var(--text-tertiary)',
+                          }}
+                        >
                           {i + 1}
                         </span>
                       </div>
@@ -243,11 +303,17 @@ export default function SearchRoute() {
                         >
                           {result.title}
                         </p>
-                        <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                        <p
+                          className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                          style={{ fontSize: '11px' }}
+                        >
                           {result.artist} · {result.album} · {result.year}
                         </p>
                       </div>
-                      <span className="ht-mono text-[var(--text-tertiary)] flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ fontSize: '11px' }}>
+                      <span
+                        className="ht-mono text-[var(--text-tertiary)] flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{ fontSize: '11px' }}
+                      >
                         {result.duration}
                       </span>
                     </button>
@@ -270,7 +336,10 @@ export default function SearchRoute() {
               >
                 Nothing here under that name.
               </p>
-              <p className="text-[var(--text-tertiary)] mt-2" style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}>
+              <p
+                className="text-[var(--text-tertiary)] mt-2"
+                style={{ fontSize: '13px', fontFamily: 'var(--font-body)' }}
+              >
                 Try a misspelling, a producer, or a year.
               </p>
             </motion.div>

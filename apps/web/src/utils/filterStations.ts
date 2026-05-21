@@ -35,6 +35,9 @@ const STOP_WORDS = new Set([
   'songs',
   'song',
   'mix',
+  // The next two are user-input stopwords, not microcopy. DESIGN_MANIFESTO
+  // §7 bans the word from product copy we *write*, not from terms we *match*
+  // in user queries — we recognize and strip them, we don't show them back.
   'vibes',
   'vibe',
   'mood',
@@ -45,9 +48,8 @@ const SYNONYMS: Record<string, string[]> = {
   rain: ['ambient', 'chill', 'mellow', 'lofi'],
   night: ['ambient', 'sleep', 'mellow', 'chill', 'lofi'],
   late: ['ambient', 'sleep', 'mellow', 'chill', 'lofi'],
-  cosmic: ['space', 'ambient', 'drone', 'trippy'],
-  galaxy: ['space', 'ambient', 'cosmic'],
-  space: ['space', 'ambient', 'cosmic', 'drone'],
+  space: ['space', 'ambient', 'drone'],
+  galaxy: ['space', 'ambient'],
   coding: ['focus', 'electronic', 'instrumental'],
   code: ['focus', 'electronic', 'instrumental'],
   work: ['focus', 'instrumental'],

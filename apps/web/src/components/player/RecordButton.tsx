@@ -32,7 +32,7 @@ export function RecordButton() {
         className={cn(
           'relative inline-flex items-center justify-center gap-1.5 px-2.5 h-8 rounded-full text-[11px] font-medium border transition-colors',
           recording
-            ? 'border-[var(--accent-red)]/60 text-[var(--accent-red)] bg-[var(--accent-red)]/10'
+            ? 'border-[var(--ht-hot-coral)]/60 text-[var(--ht-hot-coral)] bg-[var(--ht-hot-coral)]/10'
             : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]',
         )}
         style={
@@ -47,7 +47,7 @@ export function RecordButton() {
           <>
             <span
               className="w-2 h-2 rounded-full animate-pulse-soft"
-              style={{ background: 'var(--accent-red)' }}
+              style={{ background: 'var(--ht-hot-coral)' }}
               aria-hidden="true"
             />
             <Square size={11} fill="currentColor" aria-hidden="true" />

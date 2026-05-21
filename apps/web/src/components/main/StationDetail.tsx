@@ -145,7 +145,7 @@ export function StationDetail() {
 
   const panelClass = isMobile
     ? 'fixed inset-0 z-50 flex flex-col bg-[var(--bg-secondary)] overflow-y-auto safe-pad-top safe-pad-bottom'
-    : 'absolute top-6 bottom-6 right-6 z-30 w-[420px] max-w-[calc(100vw-3rem)] flex flex-col glass-surface rounded-[var(--radius-xl)] overflow-hidden shadow-2xl';
+    : 'absolute top-6 bottom-6 right-6 z-30 w-[420px] max-w-[calc(100vw-3rem)] flex flex-col  rounded-[var(--radius-xl)] overflow-hidden shadow-2xl';
 
   return (
     <AnimatePresence>
@@ -162,7 +162,7 @@ export function StationDetail() {
             className={cn(
               isMobile
                 ? 'fixed inset-0 z-40 bg-transparent'
-                : 'absolute inset-0 z-20 bg-black/40 backdrop-blur-sm cursor-default',
+                : 'absolute inset-0 z-20 bg-black/40 cursor-default',
             )}
           />
           <motion.div
@@ -184,13 +184,13 @@ export function StationDetail() {
                   : { opacity: 0, x: 60 }
             }
             transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }
+              prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }
             }
             className={panelClass}
             style={
               isMobile
                 ? undefined
-                : { boxShadow: `0 30px 80px -20px ${station.color}66, var(--shadow-glow)` }
+                : { boxShadow: `0 30px 80px -20px ${station.color}66, var(--ht-elev-paper)` }
             }
             role="dialog"
             aria-modal={isMobile ? 'true' : undefined}
@@ -202,7 +202,7 @@ export function StationDetail() {
                 type="button"
                 onClick={() => setShowDetail(false)}
                 aria-label="Close detail"
-                className="absolute top-3 right-3 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--text-primary)] bg-black/30 backdrop-blur-md hover:bg-black/50 transition-colors"
+                className="absolute top-3 right-3 z-20 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--text-primary)] bg-black/30 hover:bg-black/50 transition-colors"
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -305,7 +305,7 @@ export function StationDetail() {
                     className={cn(
                       'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[var(--radius)] border transition-all',
                       isFavorite
-                        ? 'bg-[var(--accent-pink)]/15 border-[var(--accent-pink)]/40 text-[var(--accent-pink)]'
+                        ? 'bg-[var(--ht-hot-coral)]/15 border-[var(--ht-hot-coral)]/40 text-[var(--ht-hot-coral)]'
                         : 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                     )}
                   >

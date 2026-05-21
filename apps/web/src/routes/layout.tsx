@@ -1,16 +1,27 @@
 /**
  * Root layout — wraps all routes.
- * Keeps MiniPlayer, BottomNav, Sidebar, panels, and overlays persistent.
- * Route content renders in the <Outlet> inside the main content area.
+ *
+ * Structurally Halftone, not Spotify. We use the `<AppShell>` from
+ * `@halftone/ui` (full-width TopBar + Nav column + Main + full-width
+ * MiniPlayer) rather than the legacy sidebar-list-bottom-player triplet
+ * (banned per DESIGN_MANIFESTO.md §10).
+ *
+ * The persistent panels (Queue, Saved, History, Settings, Stats, etc.) sit
+ * as overlays alongside the shell — they portal themselves via Framer
+ * Motion. The legacy PlayerBar is gone; the mini-player slot owns the
+ * always-visible player chrome.
  */
 
-import { Suspense, lazy } from 'react';
+import { AppShell } from '@halftone/ui/layout';
+import { Menu } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { HistoryPanel } from '../components/library/HistoryPanel';
 import { ListeningTimelinePanel } from '../components/library/ListeningTimelinePanel';
 import { SavedSongsPanel } from '../components/library/SavedSongsPanel';
 import { BottomNav } from '../components/mobile/BottomNav';
 import { OfflineIndicator } from '../components/mobile/OfflineIndicator';
+import { FirstTimeDetector } from '../components/onboarding/FirstTimeDetector';
 import { AlarmClock } from '../components/player/AlarmClock';
 import { AmbientMixer } from '../components/player/AmbientMixer';
 import { MiniPlayer } from '../components/player/MiniPlayer';
@@ -27,10 +38,6 @@ import { Sidebar } from '../components/sidebar/Sidebar';
 import { NowPlayingView } from '../components/views/NowPlayingView';
 import { useUIStore } from '../stores/uiStore';
 
-import { Menu } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { FirstTimeDetector } from '../components/onboarding/FirstTimeDetector';
-
 const SettingsPanel = lazy(() =>
   import('../components/settings/SettingsPanel').then((m) => ({ default: m.SettingsPanel })),
 );
@@ -38,6 +45,47 @@ const SettingsPanel = lazy(() =>
 const StatsPanel = lazy(() =>
   import('../components/stats/StatsPanel').then((m) => ({ default: m.StatsPanel })),
 );
+
+/**
+ * TopBar — a slim brand strip with the menu trigger for mobile and the
+ * skip-to-content link. We deliberately keep this calm: a glyph, a name,
+ * one affordance. Per Manifesto §9, the chrome stays quiet so content can
+ * shout.
+ */
+function TopBar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
+  return (
+    <div className="flex items-center gap-3 px-4 sm:px-6 h-[56px]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:inline-flex focus:items-center focus:px-3 focus:py-1.5 focus:bg-[var(--ht-ink)] focus:text-[var(--ht-paper)]"
+      >
+        Skip to main content
+      </a>
+      <button
+        type="button"
+        onClick={onOpenSidebar}
+        aria-label="Open navigation"
+        className="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 text-[var(--ht-text)]"
+      >
+        <Menu size={18} aria-hidden="true" />
+      </button>
+      <div className="flex items-baseline gap-2">
+        <span
+          className="font-machine font-semibold text-[var(--ht-text)] tracking-tight"
+          style={{ fontSize: 'var(--ht-size-body)' }}
+        >
+          HALFTONE
+        </span>
+        <span
+          className="font-mono uppercase tracking-[0.18em] text-[var(--ht-text-muted)] hidden sm:inline"
+          style={{ fontSize: 'var(--ht-size-micro)' }}
+        >
+          music, structured around you
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function RootLayout() {
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
@@ -89,42 +137,17 @@ export default function RootLayout() {
   }, [sidebarOpen, setSidebarOpen]);
 
   return (
-    <div
-      className="h-full w-full flex flex-col lg:flex-row"
-      style={{ background: 'var(--bg-primary)' }}
+    <AppShell
+      className="ht-grain"
+      topBar={<TopBar onOpenSidebar={() => setSidebarOpen(true)} />}
+      nav={<Sidebar />}
+      miniPlayer={<PlayerBar />}
     >
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[99999] focus:px-4 focus:py-2 focus:bg-[var(--ink)] focus:text-[var(--paper)] focus:rounded-none"
-      >
-        Skip to main content
-      </a>
-
-      <Sidebar />
-
-      <button
-        type="button"
-        onClick={() => setSidebarOpen(true)}
-        aria-label="Open sidebar"
-        className="lg:hidden fixed top-4 left-4 z-20 p-2"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-strong)',
-          color: 'var(--text-primary)',
-        }}
-      >
-        <Menu size={16} aria-hidden="true" />
-      </button>
-
-      {/* Route content */}
-      <div id="main-content" className="flex-1 min-w-0 flex flex-col h-full">
-        <main className="flex-1 min-h-0 overflow-hidden flex flex-col" style={{ background: 'var(--bg-primary)' }}>
-          <Outlet />
-        </main>
-        <PlayerBar />
+      <div id="main-content" className="flex flex-col min-h-[calc(100vh-56px-88px)]">
+        <Outlet />
       </div>
 
-      {/* Persistent panels and overlays */}
+      {/* Persistent panels and overlays — portaled by the components */}
       <QueuePanel />
       <SavedSongsPanel />
       <HistoryPanel />
@@ -151,6 +174,6 @@ export default function RootLayout() {
       <FirstTimeDetector />
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
       <AppLoader />
-    </div>
+    </AppShell>
   );
 }

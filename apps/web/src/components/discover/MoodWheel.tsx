@@ -128,8 +128,8 @@ export function MoodWheel() {
             height: INNER_BUTTON_SIZE,
             left: WHEEL_SIZE / 2 - INNER_BUTTON_SIZE / 2,
             top: WHEEL_SIZE / 2 - INNER_BUTTON_SIZE / 2,
-            background: 'var(--gradient-primary)',
-            boxShadow: 'var(--shadow-glow), 0 0 0 6px rgba(168, 85, 247, 0.12)',
+            background: 'var(--ht-accent)',
+            boxShadow: 'var(--ht-elev-paper), 0 0 0 6px var(--ht-accent)',
           }}
         >
           <Shuffle size={22} aria-hidden="true" />

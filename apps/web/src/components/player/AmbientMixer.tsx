@@ -156,7 +156,7 @@ export function AmbientMixer() {
               onClick={() => setEnabled(!enabled)}
               className={cn(
                 'relative w-11 h-6 rounded-full transition-colors',
-                enabled ? 'bg-[var(--accent-purple)]' : 'bg-[var(--bg-surface-hover)]',
+                enabled ? 'bg-[var(--ht-accent)]' : 'bg-[var(--bg-surface-hover)]',
               )}
             >
               <span
@@ -201,7 +201,7 @@ export function AmbientMixer() {
                   className={cn(
                     'relative flex items-center gap-2 px-3 py-2 rounded-[var(--radius)] border text-left transition-all',
                     isActive
-                      ? 'border-[var(--accent-purple)] bg-[var(--bg-surface-hover)]'
+                      ? 'border-[var(--ht-accent)] bg-[var(--bg-surface-hover)]'
                       : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)]',
                   )}
                   aria-pressed={isActive}
@@ -220,7 +220,7 @@ export function AmbientMixer() {
                         deleteCustomPreset(preset.id);
                       }}
                       aria-label={`Delete preset ${preset.name}`}
-                      className="p-0.5 rounded text-[var(--text-tertiary)] hover:text-[var(--accent-red)]"
+                      className="p-0.5 rounded text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)]"
                     >
                       <Trash2 size={10} />
                     </button>
@@ -247,7 +247,7 @@ export function AmbientMixer() {
               onClick={handleSavePreset}
               disabled={!newPresetName.trim() || activeCount === 0}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--radius)] text-[11px] font-medium text-white transition-opacity disabled:opacity-40"
-              style={{ background: 'var(--gradient-primary)' }}
+              style={{ background: 'var(--ht-accent)' }}
             >
               <Save size={11} />
               Save
@@ -263,7 +263,7 @@ export function AmbientMixer() {
             <button
               type="button"
               onClick={resetVolumes}
-              className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-colors"
+              className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-colors"
               aria-label="Reset all layer volumes"
             >
               <RotateCcw size={10} />

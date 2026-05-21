@@ -24,9 +24,7 @@ export default function ArtistDetailRoute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const artistName = id
-    ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Artist';
+  const artistName = id ? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Artist';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg)]">
@@ -54,7 +52,10 @@ export default function ArtistDetailRoute() {
           aria-hidden="true"
         />
 
-        <p className="ht-mono text-[var(--text-tertiary)] mb-1" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+        <p
+          className="ht-mono text-[var(--text-tertiary)] mb-1"
+          style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em' }}
+        >
           Artist
         </p>
         <h1
@@ -81,10 +82,13 @@ export default function ArtistDetailRoute() {
       <div className="px-4 md:px-6 pb-32 space-y-8">
         {/* Popular tracks */}
         <section aria-label="Popular tracks">
-          <h2 className="font-semibold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}>
+          <h2
+            className="font-semibold text-[var(--text-primary)] mb-4"
+            style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}
+          >
             Popular
           </h2>
-          <ul className="divide-y divide-[var(--border)]" role="list">
+          <ul className="divide-y divide-[var(--border)]">
             {MOCK_TOP_TRACKS.map((track, i) => (
               <motion.li
                 key={track.id}
@@ -97,21 +101,38 @@ export default function ArtistDetailRoute() {
                   className="w-full flex items-center gap-3 py-2.5 hover:bg-[var(--bg-inset)] transition-colors -mx-2 px-2 group"
                   aria-label={`Play track ${i + 1}: ${track.title}`}
                 >
-                  <span className="ht-mono text-[var(--text-tertiary)] w-5 text-center group-hover:hidden" style={{ fontSize: '11px' }}>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)] w-5 text-center group-hover:hidden"
+                    style={{ fontSize: '11px' }}
+                  >
                     {i + 1}
                   </span>
-                  <span className="hidden group-hover:flex items-center justify-center w-5" aria-hidden="true">
+                  <span
+                    className="hidden group-hover:flex items-center justify-center w-5"
+                    aria-hidden="true"
+                  >
                     <Play size={11} fill="currentColor" className="text-[var(--text-primary)]" />
                   </span>
                   <div className="flex-1 min-w-0 text-left">
-                    <p className="truncate font-medium text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}>
+                    <p
+                      className="truncate font-medium text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-body)', fontSize: '14px' }}
+                    >
                       {track.title}
                     </p>
-                    <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                    <p
+                      className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                      style={{ fontSize: '11px' }}
+                    >
                       {track.album}
                     </p>
                   </div>
-                  <span className="ht-mono text-[var(--text-tertiary)]" style={{ fontSize: '11px' }}>{track.duration}</span>
+                  <span
+                    className="ht-mono text-[var(--text-tertiary)]"
+                    style={{ fontSize: '11px' }}
+                  >
+                    {track.duration}
+                  </span>
                 </button>
               </motion.li>
             ))}
@@ -120,7 +141,10 @@ export default function ArtistDetailRoute() {
 
         {/* Albums */}
         <section aria-label="Albums">
-          <h2 className="font-semibold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}>
+          <h2
+            className="font-semibold text-[var(--text-primary)] mb-4"
+            style={{ fontFamily: 'var(--font-body)', fontSize: '15px', letterSpacing: '-0.01em' }}
+          >
             Albums
           </h2>
           <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 md:-mx-6 px-4 md:px-6 snap-x">
@@ -145,15 +169,22 @@ export default function ArtistDetailRoute() {
                     <div
                       className="w-full h-full"
                       style={{
-                        backgroundImage: "radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)",
-                        backgroundSize: "14px 14px",
+                        backgroundImage:
+                          'radial-gradient(circle, rgba(244,239,230,0.12) 1px, transparent 1px)',
+                        backgroundSize: '14px 14px',
                       }}
                     />
                   </div>
-                  <p className="font-semibold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}>
+                  <p
+                    className="font-semibold text-[var(--text-primary)] truncate"
+                    style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
+                  >
                     {album.title}
                   </p>
-                  <p className="ht-mono text-[var(--text-tertiary)] mt-0.5" style={{ fontSize: '11px' }}>
+                  <p
+                    className="ht-mono text-[var(--text-tertiary)] mt-0.5"
+                    style={{ fontSize: '11px' }}
+                  >
                     {album.year}
                   </p>
                 </button>

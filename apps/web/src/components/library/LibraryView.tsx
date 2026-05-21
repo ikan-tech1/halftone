@@ -54,8 +54,8 @@ export function LibraryView() {
       onClick={() => setActiveSection('discover')}
       className="inline-flex items-center gap-2 px-6 rounded-full text-sm font-bold text-white transition-transform hover:scale-105"
       style={{
-        background: 'var(--gradient-primary)',
-        boxShadow: '0 14px 36px -10px rgba(168,85,247,0.65), 0 0 24px rgba(168,85,247,0.3)',
+        background: 'var(--ht-accent)',
+        boxShadow: '0 14px 36px -10px var(--ht-accent), 0 0 24px var(--ht-accent)',
         minHeight: '48px',
       }}
     >
@@ -101,7 +101,7 @@ export function LibraryView() {
 
   const handleCreatePlaylist = (): void => {
     const name = window.prompt('Name your playlist');
-    if (name && name.trim()) createPlaylist(name.trim());
+    if (name?.trim()) createPlaylist(name.trim());
   };
 
   const handleRenameSubmit = (id: string): void => {
@@ -118,7 +118,7 @@ export function LibraryView() {
               Library
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] leading-tight">
-              Your <span className="gradient-text">collection</span>
+              Your <span className="">collection</span>
             </h1>
           </div>
 
@@ -136,7 +136,7 @@ export function LibraryView() {
         </header>
 
         <nav
-          className="relative flex gap-1 mb-6 overflow-x-auto p-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/60 backdrop-blur-md w-fit"
+          className="relative flex gap-1 mb-6 overflow-x-auto p-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/60 w-fit"
           aria-label="Library sections"
         >
           {TABS.map((t) => {
@@ -174,9 +174,9 @@ export function LibraryView() {
                     layoutId="library-tab-pill"
                     className="absolute inset-0 rounded-full"
                     style={{
-                      background: 'var(--gradient-primary)',
+                      background: 'var(--ht-accent)',
                       opacity: 0.18,
-                      boxShadow: '0 0 0 1px rgba(168,85,247,0.35), 0 0 18px rgba(168,85,247,0.25)',
+                      boxShadow: '0 0 0 1px var(--ht-accent), 0 0 18px var(--ht-accent)',
                     }}
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                   />
@@ -235,7 +235,7 @@ export function LibraryView() {
                   illustration="history"
                   icon="⏱"
                   title="No listening history yet"
-                  description="Play to a station and your journey will appear here so you can rediscover it later."
+                  description="Play a station. Your history fills in here so you can come back to it."
                   action={discoverAction}
                 />
               ) : (
@@ -338,7 +338,7 @@ export function LibraryView() {
                           type="button"
                           onClick={() => removeSavedSong(song.id)}
                           aria-label={`Remove ${song.stationName} from saved`}
-                          className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)] transition-colors"
+                          className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)] transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -354,7 +354,7 @@ export function LibraryView() {
                   <button
                     type="button"
                     onClick={handleCreatePlaylist}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-primary)] text-white hover:scale-105 transition-transform"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--ht-accent)] text-white hover:scale-105 transition-transform"
                     aria-label="Create playlist"
                   >
                     <Plus size={12} />
@@ -371,7 +371,7 @@ export function LibraryView() {
                       <button
                         type="button"
                         onClick={handleCreatePlaylist}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-primary)] text-white"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--ht-accent)] text-white"
                       >
                         <Plus size={12} />
                         Create your first playlist
@@ -401,7 +401,6 @@ export function LibraryView() {
                                   if (e.key === 'Enter') handleRenameSubmit(p.id);
                                   if (e.key === 'Escape') setRenamingId(null);
                                 }}
-                                autoFocus
                                 className="flex-1 px-2 py-1 rounded bg-[var(--bg-surface-hover)] border border-[var(--border-hover)] text-sm text-[var(--text-primary)]"
                                 aria-label={`Rename ${p.name}`}
                               />
@@ -437,7 +436,7 @@ export function LibraryView() {
                                     deletePlaylist(p.id);
                                 }}
                                 aria-label={`Delete playlist ${p.name}`}
-                                className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)]"
+                                className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)]"
                               >
                                 <Trash2 size={12} />
                               </button>
@@ -478,7 +477,7 @@ export function LibraryView() {
                                     type="button"
                                     onClick={() => removeFromPlaylist(p.id, s.id)}
                                     aria-label={`Remove ${s.name} from ${p.name}`}
-                                    className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-red)]"
+                                    className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-hot-coral)]"
                                   >
                                     <Trash2 size={10} />
                                   </button>

@@ -71,10 +71,7 @@ async function setCached(trackId: string, palette: VibrantPalette): Promise<void
  * Results are cached in IndexedDB keyed by trackId.
  * Returns FALLBACK_PALETTE on any failure.
  */
-export async function extractPalette(
-  trackId: string,
-  artUrl: string,
-): Promise<VibrantPalette> {
+export async function extractPalette(trackId: string, artUrl: string): Promise<VibrantPalette> {
   if (!artUrl) {
     return defaultPalette();
   }
@@ -90,10 +87,14 @@ export async function extractPalette(
     });
     const swatches = await v.getPalette();
 
-    const vibrant = swatches.Vibrant?.hex ?? '#6366f1';
-    const muted = swatches.Muted?.hex ?? '#4b5563';
-    const dark = swatches.DarkVibrant?.hex ?? swatches.DarkMuted?.hex ?? '#111827';
-    const light = swatches.LightVibrant?.hex ?? swatches.LightMuted?.hex ?? '#f9fafb';
+    // Fallbacks are the eight named house colors per DESIGN_MANIFESTO §3,
+    // NEVER Tailwind indigo / generic dark-mode greys. When the extractor
+    // misses a swatch, the chrome lands on Riso orange / Press Black /
+    // Newsprint — the four-color minimum the brand guarantees.
+    const vibrant = swatches.Vibrant?.hex ?? '#FF4D2E'; // Risograph Orange
+    const muted = swatches.Muted?.hex ?? '#E2A93B'; // Mustard Ochre
+    const dark = swatches.DarkVibrant?.hex ?? swatches.DarkMuted?.hex ?? '#0B0A07'; // Press Black
+    const light = swatches.LightVibrant?.hex ?? swatches.LightMuted?.hex ?? '#F4EFE6'; // Newsprint
 
     // Accent = most saturated swatch.
     const vPop = swatches.Vibrant?.population ?? 0;
@@ -110,11 +111,14 @@ export async function extractPalette(
 }
 
 function defaultPalette(): VibrantPalette {
+  // House colors only — see DESIGN_MANIFESTO §3. Risograph Orange leads,
+  // Press Black sits behind it, Newsprint is the lifted layer, Mustard
+  // Ochre fills the muted slot. Never Tailwind indigo / aurora purple.
   return {
-    vibrant: '#6366f1',
-    muted: '#4b5563',
-    dark: '#111827',
-    light: '#f9fafb',
-    accent: '#6366f1',
+    vibrant: '#FF4D2E', // Risograph Orange
+    muted: '#E2A93B', // Mustard Ochre
+    dark: '#0B0A07', // Press Black
+    light: '#F4EFE6', // Newsprint
+    accent: '#FF4D2E',
   };
 }

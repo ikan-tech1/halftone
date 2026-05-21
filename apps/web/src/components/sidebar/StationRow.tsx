@@ -220,7 +220,7 @@ function StationRowImpl({ station }: StationRowProps) {
             />
           )}
           {showLoading && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[1px]">
+            <span className="absolute inset-0 flex items-center justify-center bg-black/40">
               <Loader2 size={14} className="text-white animate-spin" />
             </span>
           )}
@@ -267,10 +267,10 @@ function StationRowImpl({ station }: StationRowProps) {
               style={{
                 color:
                   station.bitrate >= 256
-                    ? 'var(--accent-cyan)'
+                    ? 'var(--ht-cobalt)'
                     : station.bitrate >= 128
-                      ? 'var(--accent-green)'
-                      : 'var(--accent-yellow)',
+                      ? 'var(--ht-acid-lime)'
+                      : 'var(--ht-ochre)',
                 opacity: 0.95,
                 fontWeight: 500,
               }}
@@ -306,7 +306,7 @@ function StationRowImpl({ station }: StationRowProps) {
               className={cn(
                 'relative p-1.5 rounded-full hover:bg-[var(--bg-surface-hover)] transition-all duration-200 ease-out',
                 isFavorite
-                  ? 'text-[var(--accent-pink)] opacity-100 translate-x-0'
+                  ? 'text-[var(--ht-hot-coral)] opacity-100 translate-x-0'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0',
                 heartPop && 'animate-heart-pop',
               )}
@@ -330,8 +330,8 @@ function StationRowImpl({ station }: StationRowProps) {
                         transition={{ duration: 0.5, ease: 'easeOut' }}
                         className="absolute w-1 h-1 rounded-full"
                         style={{
-                          background: 'var(--accent-pink)',
-                          boxShadow: '0 0 4px var(--accent-pink)',
+                          background: 'var(--ht-hot-coral)',
+                          boxShadow: '0 0 4px var(--ht-hot-coral)',
                         }}
                       />
                     );
@@ -380,7 +380,7 @@ function StationRowImpl({ station }: StationRowProps) {
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             transition={prefersReduced ? { duration: 0 } : { duration: 0.12 }}
             style={{ top: menuPos.y, left: menuPos.x }}
-            className="fixed z-50 min-w-[180px] glass-surface rounded-[var(--radius)] border border-[var(--border-strong)] py-1 shadow-2xl"
+            className="fixed z-50 min-w-[180px]  rounded-[var(--radius)] border border-[var(--border-strong)] py-1 shadow-2xl"
             role="menu"
             aria-label={`${station.name} actions`}
             onClick={(e) => e.stopPropagation()}
@@ -415,7 +415,7 @@ function StationRowImpl({ station }: StationRowProps) {
                 <Heart
                   size={12}
                   fill={isFavorite ? 'currentColor' : 'none'}
-                  className={isFavorite ? 'text-[var(--accent-pink)]' : ''}
+                  className={isFavorite ? 'text-[var(--ht-hot-coral)]' : ''}
                 />
               }
               label={isFavorite ? 'Unfavorite' : 'Favorite'}

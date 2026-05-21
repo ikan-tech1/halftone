@@ -127,7 +127,7 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={prefersReduced ? { duration: 0 } : { duration: 0.3 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-xl"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-black/80"
           role="dialog"
           aria-modal="true"
           aria-label="Welcome to Halftone"
@@ -135,13 +135,13 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
           {/* Animated orbs behind everything */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <div
-              className="absolute w-[520px] h-[520px] rounded-full blur-[100px] opacity-40 animate-float-orb"
-              style={{ background: 'var(--accent-purple)', top: '-10%', left: '10%' }}
+              className="absolute w-[520px] h-[520px] rounded-full blur-[100px] opacity-40 "
+              style={{ background: 'var(--ht-accent)', top: '-10%', left: '10%' }}
             />
             <div
-              className="absolute w-[420px] h-[420px] rounded-full blur-[100px] opacity-30 animate-float-orb"
+              className="absolute w-[420px] h-[420px] rounded-full blur-[100px] opacity-30 "
               style={{
-                background: 'var(--accent-cyan)',
+                background: 'var(--ht-cobalt)',
                 bottom: '-15%',
                 right: '5%',
                 animationDelay: '5s',
@@ -154,9 +154,9 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
             transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.4, 0, 0.2, 1] }
+              prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }
             }
-            className="relative w-full max-w-xl rounded-[var(--radius-xl)] glass-surface overflow-hidden"
+            className="relative w-full max-w-xl rounded-[var(--radius-xl)]  overflow-hidden"
             style={{ background: 'rgba(10, 10, 16, 0.88)' }}
             onPointerDown={() => setInteracted(true)}
             onKeyDown={() => setInteracted(true)}
@@ -191,11 +191,9 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
                       key={i}
                       className={cn(
                         'h-1.5 rounded-full transition-all duration-300',
-                        i === step
-                          ? 'w-8 bg-[var(--accent-primary)]'
-                          : 'w-1.5 bg-[var(--border-hover)]',
+                        i === step ? 'w-8 bg-[var(--ht-accent)]' : 'w-1.5 bg-[var(--border-hover)]',
                       )}
-                      style={i === step ? { background: 'var(--gradient-primary)' } : undefined}
+                      style={i === step ? { background: 'var(--ht-accent)' } : undefined}
                     />
                   ))}
                 </div>
@@ -215,8 +213,8 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
                     }}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-white transition-transform hover:scale-105"
                     style={{
-                      background: 'var(--gradient-primary)',
-                      boxShadow: 'var(--shadow-glow)',
+                      background: 'var(--ht-accent)',
+                      boxShadow: 'var(--ht-elev-paper)',
                     }}
                   >
                     {step < STEP_COUNT - 1 ? 'Next' : selectedMood ? 'Start listening' : 'Finish'}
@@ -293,7 +291,7 @@ function WelcomeStep({ previewIcons }: { previewIcons: typeof STATIONS }) {
           animate={{ scale: 1 }}
           transition={{ duration: 0.5, delay: 0.5, type: 'spring' }}
           className="text-4xl w-14 h-14 rounded-3xl flex items-center justify-center relative z-10"
-          style={{ background: 'var(--gradient-primary)', boxShadow: 'var(--shadow-glow)' }}
+          style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
           aria-hidden="true"
         >
           ✦
@@ -303,12 +301,15 @@ function WelcomeStep({ previewIcons }: { previewIcons: typeof STATIONS }) {
       <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
         Welcome
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold gradient-text mb-3">
-        Your personal radio universe
+      <h2
+        className="font-display text-3xl sm:text-4xl font-semibold mb-3"
+        style={{ color: 'var(--ht-text)' }}
+      >
+        Your personal radio room
       </h2>
       <p className="text-[var(--text-secondary)] max-w-md leading-relaxed">
-        {STATIONS.length} curated streams. Zero algorithms. Built for late nights, deep focus, and
-        cosmic detours.
+        {STATIONS.length} hand-picked streams. Zero algorithms. Built for late nights, deep focus,
+        and quiet detours.
       </p>
     </motion.div>
   );
@@ -330,7 +331,7 @@ function DiscoverStep() {
         animate={{ scale: 1, rotate: 0 }}
         transition={{ duration: 0.5, type: 'spring' }}
         className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center text-white"
-        style={{ background: 'var(--gradient-warm)', boxShadow: 'var(--shadow-glow)' }}
+        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
         aria-hidden="true"
       >
         <Compass size={26} />
@@ -338,9 +339,7 @@ function DiscoverStep() {
       <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
         Discover
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold gradient-text mb-3">
-        Find your frequency
-      </h2>
+      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">Find your frequency</h2>
       <p className="text-[var(--text-secondary)] max-w-md mb-6">
         Browse by mood, genre, or source. Or hit{' '}
         <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)]">
@@ -395,7 +394,7 @@ function ControlsStep() {
         animate={{ scale: 1, rotate: 0 }}
         transition={{ duration: 0.5, type: 'spring' }}
         className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center"
-        style={{ background: 'var(--gradient-primary)', boxShadow: 'var(--shadow-glow)' }}
+        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
         aria-hidden="true"
       >
         ⌨
@@ -403,7 +402,7 @@ function ControlsStep() {
       <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
         Control
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold gradient-text mb-3">
+      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">
         Move at the speed of thought
       </h2>
       <p className="text-[var(--text-secondary)] max-w-md mb-5">
@@ -461,7 +460,7 @@ function EnjoyStep({
         animate={{ scale: 1 }}
         transition={{ duration: 0.45, type: 'spring' }}
         className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center"
-        style={{ background: 'var(--gradient-warm)', boxShadow: 'var(--shadow-glow)' }}
+        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
         aria-hidden="true"
       >
         <Sparkles size={26} className="text-white" />
@@ -469,9 +468,7 @@ function EnjoyStep({
       <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
         Enjoy
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold gradient-text mb-3">
-        Pick your vibe
-      </h2>
+      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">Pick a mood</h2>
       <p className="text-[var(--text-secondary)] max-w-md mb-6">
         We'll spin up a station that matches. You can change this anytime.
       </p>

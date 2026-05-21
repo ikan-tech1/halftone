@@ -223,7 +223,7 @@ export function ListeningTimeline() {
                     const s = stationById.get(p.entry.stationId);
                     if (s) setStation(s);
                   }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--ht-accent)]"
                   style={{
                     left: `${p.xPct}%`,
                     top: `${p.yPct}%`,
@@ -239,7 +239,7 @@ export function ListeningTimeline() {
 
             {hovered && (
               <div
-                className="absolute z-10 px-2.5 py-2 rounded-[10px] glass-surface border border-[var(--border-hover)] text-[11px] text-[var(--text-primary)] whitespace-nowrap pointer-events-none"
+                className="absolute z-10 px-2.5 py-2 rounded-[10px]  border border-[var(--border-hover)] text-[11px] text-[var(--text-primary)] whitespace-nowrap pointer-events-none"
                 style={{
                   left: `min(${((hovered.timestamp - (now - range.ms)) / range.ms) * 100}%, calc(100% - 180px))`,
                   top: '8px',

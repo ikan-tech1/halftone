@@ -81,7 +81,7 @@ export function SleepTimer() {
               }
               exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.95 }}
               transition={prefersReduced ? { duration: 0 } : { duration: 0.15 }}
-              className="absolute right-0 bottom-full mb-2 z-50 glass-surface rounded-[var(--radius)] p-2 border border-[var(--border-hover)] shadow-2xl flex flex-col gap-1 min-w-[180px]"
+              className="absolute right-0 bottom-full mb-2 z-50  rounded-[var(--radius)] p-2 border border-[var(--border-hover)] shadow-2xl flex flex-col gap-1 min-w-[180px]"
               role="menu"
               aria-label="Sleep timer presets"
             >
@@ -131,8 +131,8 @@ export function SleepTimer() {
         className={cn(
           'relative flex items-center gap-2 px-2.5 py-1 rounded-full border overflow-hidden',
           isFading
-            ? 'bg-[var(--accent-pink)]/10 border-[var(--accent-pink)]/50'
-            : 'bg-[var(--bg-surface)] border-[var(--accent-purple)]/40',
+            ? 'bg-[var(--ht-hot-coral)]/10 border-[var(--ht-hot-coral)]/50'
+            : 'bg-[var(--bg-surface)] border-[var(--ht-accent)]/40',
         )}
         title={`Sleep timer · ${formatRemaining(sleepTimerRemaining ?? 0)} remaining`}
       >
@@ -141,8 +141,8 @@ export function SleepTimer() {
           style={{
             width: `${progress * 100}%`,
             background: isFading
-              ? 'linear-gradient(90deg, var(--accent-pink), transparent)'
-              : 'linear-gradient(90deg, var(--accent-purple), transparent)',
+              ? 'linear-gradient(90deg, var(--ht-hot-coral), transparent)'
+              : 'linear-gradient(90deg, var(--ht-accent), transparent)',
             opacity: 0.28,
           }}
           aria-hidden="true"
@@ -151,9 +151,7 @@ export function SleepTimer() {
           size={12}
           className={cn(
             'relative',
-            isFading
-              ? 'text-[var(--accent-pink)] animate-pulse-soft'
-              : 'text-[var(--accent-purple)]',
+            isFading ? 'text-[var(--ht-hot-coral)] animate-pulse-soft' : 'text-[var(--ht-accent)]',
           )}
           aria-hidden="true"
         />
@@ -161,7 +159,7 @@ export function SleepTimer() {
           {formatRemaining(sleepTimerRemaining ?? 0)}
         </span>
         {isFading && (
-          <span className="relative text-[9px] uppercase tracking-wider text-[var(--accent-pink)] font-mono">
+          <span className="relative text-[9px] uppercase tracking-wider text-[var(--ht-hot-coral)] font-mono">
             fade
           </span>
         )}
@@ -174,7 +172,7 @@ export function SleepTimer() {
             setSleepTimer(additional);
           }}
           aria-label="Snooze sleep timer 10 minutes"
-          className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--accent-purple)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+          className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--ht-accent)] hover:bg-[var(--bg-surface-hover)] transition-colors"
         >
           <Plus size={12} aria-hidden="true" />
         </button>

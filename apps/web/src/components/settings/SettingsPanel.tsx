@@ -258,7 +258,7 @@ function AppearanceTab() {
                 className={cn(
                   'flex flex-col items-center gap-1 px-3 py-3 rounded-[var(--radius)] border transition-all',
                   active
-                    ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
+                    ? 'border-[var(--ht-accent)]/60 bg-[var(--ht-accent)]/10 text-[var(--text-primary)]'
                     : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}
               >
@@ -402,7 +402,7 @@ function AudioTab() {
                   className={cn(
                     'px-2.5 py-1 rounded-full text-[11px] border transition-colors tabular-nums',
                     active
-                      ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
+                      ? 'border-[var(--ht-accent)]/60 bg-[var(--ht-accent)]/10 text-[var(--text-primary)]'
                       : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                   )}
                 >
@@ -453,7 +453,7 @@ function VisualizerTab() {
                 className={cn(
                   'flex flex-col items-center gap-1 px-2 py-3 rounded-[var(--radius)] border transition-all',
                   active
-                    ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
+                    ? 'border-[var(--ht-accent)]/60 bg-[var(--ht-accent)]/10 text-[var(--text-primary)]'
                     : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}
               >
@@ -478,7 +478,7 @@ function VisualizerTab() {
                 className={cn(
                   'px-3 py-2 rounded-[var(--radius)] border text-xs font-medium capitalize transition-colors',
                   active
-                    ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
+                    ? 'border-[var(--ht-accent)]/60 bg-[var(--ht-accent)]/10 text-[var(--text-primary)]'
                     : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}
               >
@@ -505,7 +505,7 @@ function VisualizerTab() {
                 className={cn(
                   'flex flex-col items-start gap-1 px-3 py-2.5 rounded-[var(--radius)] border text-left transition-all',
                   active
-                    ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
+                    ? 'border-[var(--ht-accent)]/60 bg-[var(--ht-accent)]/10 text-[var(--text-primary)]'
                     : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}
               >
@@ -672,7 +672,7 @@ function AboutTab({
           <div className="flex items-center gap-2">
             <span
               className="w-9 h-9 rounded-[10px] flex items-center justify-center text-white font-display font-bold"
-              style={{ background: 'var(--gradient-primary)' }}
+              style={{ background: 'var(--ht-accent)' }}
               aria-hidden="true"
             >
               ✦
@@ -758,7 +758,6 @@ function AboutTab({
             e.target.value = '';
             if (file) void handleImportPlaylist(file);
           }}
-          aria-hidden="true"
         />
         <div className="space-y-2">
           <button
@@ -818,7 +817,6 @@ function AboutTab({
             e.target.value = '';
             if (file) void handleImportSettings(file);
           }}
-          aria-hidden="true"
         />
         <div className="grid grid-cols-2 gap-2 mb-2">
           <button
@@ -840,7 +838,7 @@ function AboutTab({
         </div>
         {showClearConfirm ? (
           <div
-            className="p-3 rounded-[var(--radius)] border border-[var(--accent-red)]/40"
+            className="p-3 rounded-[var(--radius)] border border-[var(--ht-hot-coral)]/40"
             style={{ background: 'rgba(239,68,68,0.08)' }}
           >
             <p className="text-xs text-[var(--text-primary)] mb-2">
@@ -859,7 +857,7 @@ function AboutTab({
                   window.setTimeout(() => window.location.reload(), 600);
                 }}
                 className="flex-1 px-3 py-1.5 rounded-full text-[11px] font-medium text-white"
-                style={{ background: 'var(--accent-red)' }}
+                style={{ background: 'var(--ht-hot-coral)' }}
               >
                 Yes, clear everything
               </button>
@@ -876,7 +874,7 @@ function AboutTab({
           <button
             type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--radius)] border border-[var(--accent-red)]/30 text-xs text-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--radius)] border border-[var(--ht-hot-coral)]/30 text-xs text-[var(--ht-hot-coral)] hover:bg-[var(--ht-hot-coral)]/10 transition-colors"
           >
             <Trash2 size={12} />
             Clear all data

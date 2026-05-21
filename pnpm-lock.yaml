@@ -196,6 +196,9 @@ importers:
       '@halftone/state':
         specifier: workspace:*
         version: link:../../packages/state
+      '@halftone/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@halftone/util':
         specifier: workspace:*
         version: link:../../packages/util

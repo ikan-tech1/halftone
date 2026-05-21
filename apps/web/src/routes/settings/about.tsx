@@ -106,10 +106,7 @@ export default function AboutSettingsRoute() {
         </div>
 
         {/* Links */}
-        <div
-          className="space-y-0 mb-8"
-          style={{ border: '1px solid var(--border)' }}
-        >
+        <div className="space-y-0 mb-8" style={{ border: '1px solid var(--border)' }}>
           {[
             { label: 'GitHub', href: 'https://github.com/halftone-fm', icon: Github },
             { label: 'Report a bug', href: '#', icon: ExternalLink },
@@ -142,7 +139,12 @@ export default function AboutSettingsRoute() {
         <section aria-label="Keyboard shortcuts">
           <h3
             className="font-semibold text-[var(--text-secondary)] mb-4"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
           >
             Keyboard Shortcuts
           </h3>
@@ -152,11 +154,15 @@ export default function AboutSettingsRoute() {
               <div key={group.category}>
                 <p
                   className="font-medium text-[var(--text-secondary)] mb-2"
-                  style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', letterSpacing: '0.06em' }}
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '10px',
+                    letterSpacing: '0.06em',
+                  }}
                 >
                   {group.category}
                 </p>
-                <ul className="space-y-0" role="list">
+                <ul className="space-y-0">
                   {group.items.map((shortcut) => (
                     <li
                       key={shortcut.label}
