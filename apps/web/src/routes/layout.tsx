@@ -38,9 +38,9 @@ import { OfflineBanner } from '../components/shared/OfflineBanner';
 import { SrAnnouncer } from '../components/shared/SrAnnouncer';
 import { Sidebar } from '../components/sidebar/Sidebar';
 import { NowPlayingView } from '../components/views/NowPlayingView';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useLibraryStore } from '../stores/libraryStore';
 import { useUIStore } from '../stores/uiStore';
-import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 
 const SettingsPanel = lazy(() =>
   import('../components/settings/SettingsPanel').then((m) => ({ default: m.SettingsPanel })),

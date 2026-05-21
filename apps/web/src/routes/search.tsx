@@ -110,7 +110,9 @@ export default function SearchRoute() {
 
   // '/' shortcut — focus search from anywhere in the app.
   useEffect(() => {
-    const handler = () => { inputRef.current?.focus(); };
+    const handler = () => {
+      inputRef.current?.focus();
+    };
     window.addEventListener('halftone:focus-search', handler);
     return () => window.removeEventListener('halftone:focus-search', handler);
   }, []);
