@@ -1,0 +1,26 @@
+# Match .gitignore + extras that bloat Vercel uploads but aren't gitignored
+node_modules
+**/node_modules
+dist
+**/dist
+.next
+.turbo
+**/.turbo
+.vercel/output
+**/target
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Storybook static export — built artifact, not source
+packages/ui/storybook-static
+
+# Don't ship platform-specific binaries
+apps/desktop/src-tauri/target
+apps/mobile/ios
+apps/mobile/android
+
+# QA fixtures + screenshots — never needed at build time
+qa
+viz-demo-screenshot.png
