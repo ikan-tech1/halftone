@@ -126,8 +126,14 @@ export class AudioGraph {
    *
    * If the element is already attached (same element, second call) this is a no-op.
    * If a different element is attached, the previous source is disconnected.
+   *
+   * @param el - The HTMLMediaElement to attach.
+   * @param gainNode - Optional per-deck GainNode to insert between source and analyser.
+   *                   When provided the chain is: source → gainNode → analyser → destination.
+   *                   When omitted the chain is: source → analyser → destination.
+   *                   Use this to wire QueueManager's _gainA / _gainB into the graph.
    */
-  async attach(el: HTMLMediaElement): Promise<void> {
+  async attach(el: HTMLMediaElement, gainNode?: GainNode): Promise<void> {
     // Failure-mode #1: CORS must be set before src.
     // We set it here so callers don't have to remember the ordering.
     if (!this._corsConfigured || el.crossOrigin !== 'anonymous') {
@@ -159,8 +165,14 @@ export class AudioGraph {
       return;
     }
 
-    // source → analyser → destination
-    this._source.connect(this.analyser);
+    if (gainNode) {
+      // source → gainNode → analyser → destination
+      this._source.connect(gainNode);
+      gainNode.connect(this.analyser);
+    } else {
+      // source → analyser → destination
+      this._source.connect(this.analyser);
+    }
     this.analyser.connect(this.ctx.destination);
 
     // Optionally boot the AudioWorklet for beat/BPM (non-blocking; fires-and-forgets).

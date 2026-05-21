@@ -74,15 +74,14 @@ export class QueueManager {
     this._audioA = this._createAudioElement();
     this._audioB = this._createAudioElement();
 
-    // Create gain nodes for crossfade.
+    // Create gain nodes for crossfade / ReplayGain.
+    // Both nodes are wired into the audio graph via AudioGraph.attach(el, gainNode):
+    //   source → gainNode → analyser → destination
+    // This ensures crossfade and ReplayGain gain changes actually reach the analyser.
     this._gainA = ctx.createGain();
     this._gainA.gain.value = 1;
     this._gainB = ctx.createGain();
     this._gainB.gain.value = 0;
-
-    // Wire: audioA → gainA → analyser → destination
-    // AudioGraph.attach handles source → analyser → destination.
-    // We insert GainNodes between source and analyser for crossfade + ReplayGain.
   }
 
   /** Register the provider adapter to use for stream resolution. */
@@ -123,12 +122,15 @@ export class QueueManager {
     const el = this._activeEl === 'A' ? this._audioA : this._audioB;
 
     // Failure-mode #1 + #3: crossOrigin set BEFORE src; graph wired BEFORE play().
-    await this._graph.attach(el);
+    // Pass the deck-specific GainNode so the chain is:
+    //   source → gainNode → analyser → destination
+    // This ensures ReplayGain and crossfade gain changes reach the analyser.
+    const gainNode = this._activeEl === 'A' ? this._gainA : this._gainB;
+    await this._graph.attach(el, gainNode);
     el.src = handle.url;
 
-    // Apply ReplayGain.
+    // Apply ReplayGain on the same deck-specific GainNode we wired into the graph.
     if (handle.loudnessLufs !== undefined) {
-      const gainNode = this._activeEl === 'A' ? this._gainA : this._gainB;
       applyReplayGain(gainNode, this._graph.ctx, handle.loudnessLufs ?? null);
     }
 

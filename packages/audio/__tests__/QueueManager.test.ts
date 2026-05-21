@@ -250,3 +250,80 @@ describe('QueueManager — metadata mode (canVisualize=false)', () => {
     expect(adapter.resolveStream).not.toHaveBeenCalled();
   });
 });
+
+// ─── A-1: GainNode wiring tests ─────────────────────────────────────────────
+
+describe('A-1: GainNode wiring — attach() receives the deck GainNode', () => {
+  it('play() calls AudioGraph.attach() with a GainNode argument (not undefined)', async () => {
+    const qm = new QueueManager();
+    qm.setAdapter(makeAdapter());
+
+    // Spy on AudioGraph.attach to capture what arguments it receives.
+    const graph = AudioGraph.get();
+    const attachSpy = vi.spyOn(graph, 'attach');
+
+    await qm.play(makeTrack('1'));
+
+    // attach() should have been called once.
+    expect(attachSpy).toHaveBeenCalledOnce();
+    // The second argument (gainNode) must be a GainNode — not undefined.
+    const [, gainArg] = attachSpy.mock.calls[0]!;
+    expect(gainArg).toBeDefined();
+    // Confirm it has a .gain property (duck-type GainNode check).
+    expect(gainArg).toHaveProperty('gain');
+  });
+
+  it('ReplayGain applyReplayGain is called on the deck GainNode (connected to graph)', async () => {
+    // When play() is called with loudnessLufs set, applyReplayGain should be
+    // called on the gainNode that was already wired into the graph.
+    // We verify by capturing the gain setTargetAtTime calls.
+    const qm = new QueueManager();
+    const adapter = makeAdapter();
+    // Track with LUFS = -20 → factor > 1 (quiet track needs boost).
+    (adapter.resolveStream as ReturnType<typeof vi.fn>).mockResolvedValue({
+      kind: 'mediaElement',
+      url: 'https://example.com/track.mp3',
+      loudnessLufs: -20,
+    });
+    qm.setAdapter(adapter);
+
+    await qm.play(makeTrack('1'));
+
+    // The gainA node is the active deck on first play. Capture it via the graph.
+    // If wired correctly, the GainNode.gain.setTargetAtTime should have been called
+    // by applyReplayGain with a value != 1 (since -20 LUFS != -14 LUFS reference).
+    // We cannot directly inspect the internal gainA, but we can verify the chain
+    // by checking that attach() received a gainNode argument.
+    const graph = AudioGraph.get();
+    const attachSpy = vi.spyOn(graph, 'attach');
+    await qm.play(makeTrack('2'));
+
+    const [, gainArg] = attachSpy.mock.calls[0]!;
+    expect(gainArg).toBeDefined();
+    // Gain should have been modulated (setTargetAtTime called).
+    expect((gainArg as { gain: { setTargetAtTime: ReturnType<typeof vi.fn> } }).gain.setTargetAtTime)
+      .toHaveBeenCalled();
+  });
+
+  it('crossfade uses the deck GainNodes (not zero-gain orphaned nodes)', async () => {
+    const qm = new QueueManager({ crossfadeMs: 100 });
+    const adapter = makeAdapter();
+    qm.setAdapter(adapter);
+
+    // Spy on AudioGraph.attach BEFORE any play() calls.
+    const graph = AudioGraph.get();
+    const attachSpy = vi.spyOn(graph, 'attach');
+
+    // Play first track then second — crossfade path is taken on second play.
+    await qm.play(makeTrack('1'));
+    await qm.play(makeTrack('2'));
+
+    // Two attach() calls total (one per play).
+    expect(attachSpy).toHaveBeenCalledTimes(2);
+    // Each call received a defined gainNode (not undefined).
+    for (const call of attachSpy.mock.calls) {
+      expect(call[1]).toBeDefined();
+      expect(call[1]).toHaveProperty('gain');
+    }
+  });
+});
