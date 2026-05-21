@@ -1,421 +1,498 @@
 /**
- * Concerts route — /concerts
- * Phase 2-ready stub: shows concert discovery shelf with live/upcoming shows.
- * Real ticket data integration is HALFTONE-TEAM-6.
+ * Concerts route — /concerts (HALFTONE_SPEC.md §4.9)
+ *
+ * "Live music near you." Hero → filter chips → magazine-asymmetric grid
+ * → saved shelf. When Bandsintown isn't connected we render an editorial
+ * empty-state hero + a live-recordings fallback shelf instead of crashing.
+ *
+ * Wave B7 — full rebuild. Replaces the prior mock-data card list.
  */
 
 import { motion } from 'framer-motion';
-import { Calendar, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { Bookmark } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ConcertCard } from '../components/concerts/ConcertCard';
+import { ConcertEmptyState } from '../components/concerts/ConcertEmptyState';
+import { ConcertFilters } from '../components/concerts/ConcertFilters';
+import { ConcertHero } from '../components/concerts/ConcertHero';
+import {
+  ConcertErrorState,
+  ConcertLoadingState,
+  ConcertNoMatchesState,
+  SavedEmptyState,
+} from '../components/concerts/ConcertStates';
+import { LiveRecordingCard } from '../components/concerts/LiveRecordingCard';
+import { DEMO_CONCERTS } from '../components/concerts/demoConcerts';
+import { filterConcerts, sortConcerts } from '../components/concerts/filterConcerts';
+import type {
+  Concert,
+  DistanceFilter,
+  MatchFilter,
+  TimeFilter,
+} from '../components/concerts/types';
+import { useConcerts } from '../components/concerts/useConcerts';
+import { useLiveRecordings } from '../components/concerts/useLiveRecordings';
+import { useSavedConcerts } from '../components/concerts/useSavedConcerts';
+import { useTopArtists } from '../components/concerts/useTopArtists';
+import { useLibraryStore } from '../stores/libraryStore';
 import { useUIStore } from '../stores/uiStore';
 
-interface Concert {
-  id: string;
-  artist: string;
-  venue: string;
-  city: string;
-  date: string;
-  time: string;
-  price: string;
-  accent: string;
-  isNew?: boolean;
-  match: number; // 0-100 taste match score
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+interface ConcertGridProps {
+  concerts: Concert[];
+  saved: ReadonlyArray<Concert>;
+  onTickets: (c: Concert) => void;
+  onSaveToggle: (c: Concert) => void;
+  onArtistClick: (c: Concert) => void;
 }
 
-const MOCK_CONCERTS: Concert[] = [
-  {
-    id: '1',
-    artist: 'Mitski',
-    venue: 'Brooklyn Paramount',
-    city: 'Brooklyn, NY',
-    date: 'Jun 14',
-    time: '8:00 PM',
-    price: '$35–65',
-    accent: '#5B1A1A',
-    match: 97,
-    isNew: true,
-  },
-  {
-    id: '2',
-    artist: 'The National',
-    venue: 'Radio City Music Hall',
-    city: 'New York, NY',
-    date: 'Jun 21',
-    time: '7:30 PM',
-    price: '$55–120',
-    accent: '#3B0F4A',
-    match: 93,
-  },
-  {
-    id: '3',
-    artist: 'Big Thief',
-    venue: 'Hollywood Palladium',
-    city: 'Los Angeles, CA',
-    date: 'Jul 3',
-    time: '8:00 PM',
-    price: '$40–75',
-    accent: '#1E3FFF',
-    match: 89,
-  },
-  {
-    id: '4',
-    artist: 'Lana Del Rey',
-    venue: 'Forest Hills Stadium',
-    city: 'Queens, NY',
-    date: 'Jul 12',
-    time: '7:00 PM',
-    price: '$65–150',
-    accent: '#E2A93B',
-    match: 85,
-  },
-  {
-    id: '5',
-    artist: 'Sufjan Stevens',
-    venue: 'Carnegie Hall',
-    city: 'New York, NY',
-    date: 'Aug 1',
-    time: '8:00 PM',
-    price: '$45–90',
-    accent: '#FF4D2E',
-    match: 91,
-    isNew: true,
-  },
-  {
-    id: '6',
-    artist: 'boygenius',
-    venue: 'Madison Square Garden',
-    city: 'New York, NY',
-    date: 'Aug 18',
-    time: '7:30 PM',
-    price: '$80–200',
-    accent: '#C8FF00',
-    match: 96,
-  },
-];
-
-function ConcertCard({
-  concert,
-  index,
+function ConcertGrid({
+  concerts,
+  saved,
   onTickets,
-}: {
-  concert: Concert;
-  index: number;
-  onTickets: (concert: Concert) => void;
-}) {
+  onSaveToggle,
+  onArtistClick,
+}: ConcertGridProps) {
+  // Magazine asymmetric: first card is feature (double-wide on >=md),
+  // rest flow standard. NEVER a 12-identical-squares grid.
+  const [feature, ...rest] = concerts;
+
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, duration: 0.36, ease: [0.2, 0.8, 0.2, 1] }}
-      style={{ border: '1px solid var(--border)' }}
+    <div
+      className="grid gap-4 md:gap-5"
+      style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}
     >
-      <button
-        type="button"
-        onClick={() => onTickets(concert)}
-        className="w-full text-left group"
-        aria-label={`View ${concert.artist} at ${concert.venue} on ${concert.date}`}
-      >
-        {/* Color accent bar */}
-        <div className="h-1.5 w-full" style={{ background: concert.accent }} aria-hidden="true" />
-
-        <div className="p-4">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <h3
-                  className="font-bold text-[var(--text-primary)] truncate"
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '16px',
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  {concert.artist}
-                </h3>
-                {concert.isNew && (
-                  <span
-                    className="flex-shrink-0 px-1.5 py-0.5 text-[var(--ink)]"
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '9px',
-                      background: 'var(--acid-lime)',
-                      letterSpacing: '0.06em',
-                    }}
-                  >
-                    NEW
-                  </span>
-                )}
-              </div>
-              <p
-                className="text-[var(--text-secondary)] truncate"
-                style={{ fontFamily: 'var(--font-body)', fontSize: '13px' }}
-              >
-                {concert.venue}
-              </p>
-            </div>
-
-            {/* Taste match badge */}
-            <div
-              className="flex-shrink-0 flex flex-col items-end"
-              aria-label={`${concert.match}% taste match`}
-            >
-              <span
-                className="font-bold"
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '18px',
-                  color: concert.match >= 90 ? 'var(--risograph-orange)' : 'var(--text-primary)',
-                  lineHeight: 1,
-                }}
-              >
-                {concert.match}%
-              </span>
-              <span
-                className="text-[var(--text-tertiary)]"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', letterSpacing: '0.04em' }}
-              >
-                match
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-1.5 text-[var(--text-tertiary)]">
-                <Calendar size={10} aria-hidden="true" />
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  {concert.date} · {concert.time}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[var(--text-tertiary)]">
-                <MapPin size={10} aria-hidden="true" />
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  {concert.city}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span
-                className="text-[var(--text-primary)] font-medium"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-              >
-                {concert.price}
-              </span>
-              <div
-                className="w-7 h-7 flex items-center justify-center text-[var(--paper)]"
-                style={{ background: 'var(--ink)' }}
-                aria-hidden="true"
-              >
-                <ChevronRight size={12} />
-              </div>
-            </div>
-          </div>
+      {feature && (
+        <div className="md:col-span-2" style={{ gridColumn: 'span 2' }}>
+          <ConcertCard
+            concert={feature}
+            variant="feature"
+            index={0}
+            saved={saved.some((s) => s.id === feature.id)}
+            onTickets={() => onTickets(feature)}
+            onSaveToggle={() => onSaveToggle(feature)}
+            onArtistClick={() => onArtistClick(feature)}
+          />
         </div>
-      </button>
-    </motion.article>
+      )}
+      {rest.map((c, i) => (
+        <ConcertCard
+          key={c.id}
+          concert={c}
+          variant="standard"
+          index={i + 1}
+          saved={saved.some((s) => s.id === c.id)}
+          onTickets={() => onTickets(c)}
+          onSaveToggle={() => onSaveToggle(c)}
+          onArtistClick={() => onArtistClick(c)}
+        />
+      ))}
+    </div>
   );
 }
 
-const FILTER_TABS = ['All', 'This week', 'This month', 'Free', 'Sold out'] as const;
-type FilterTab = (typeof FILTER_TABS)[number];
+interface SectionTitleProps {
+  kicker: string;
+  title: string;
+  caption?: string;
+  testId?: string;
+}
+
+function SectionTitle({ kicker, title, caption, testId }: SectionTitleProps) {
+  return (
+    <header className="mb-5" data-testid={testId}>
+      <p
+        className="uppercase mb-1"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '10px',
+          letterSpacing: '0.12em',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        {kicker}
+      </p>
+      <h2
+        className="italic"
+        style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 'clamp(32px, 4.5vw, 56px)',
+          letterSpacing: '-0.02em',
+          color: 'var(--text-primary)',
+          lineHeight: 1,
+        }}
+      >
+        {title}
+      </h2>
+      {caption && (
+        <p
+          className="mt-2"
+          style={{
+            fontFamily: 'var(--font-body)',
+            fontSize: '14px',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.55,
+            maxWidth: '52ch',
+          }}
+        >
+          {caption}
+        </p>
+      )}
+    </header>
+  );
+}
+
+// ── Route ─────────────────────────────────────────────────────────────────────
 
 export default function ConcertsRoute() {
   const navigate = useNavigate();
   const pushToast = useUIStore((s) => s.pushToast);
-  const [activeFilter, setActiveFilter] = useState<FilterTab>('All');
+  const htPlaylists = useLibraryStore((s) => s.htPlaylists);
 
-  const topMatch = MOCK_CONCERTS.reduce((best, c) => (c.match > best.match ? c : best));
+  const topArtists = useTopArtists(8);
+  const { concerts, loading, error, degraded, retry, note } = useConcerts();
+  const { saved, isSaved, toggle: toggleSaved } = useSavedConcerts();
+
+  const [time, setTime] = useState<TimeFilter>('any');
+  const [distance, setDistance] = useState<DistanceFilter>('any');
+  const [match, setMatch] = useState<MatchFilter>('all');
+
+  const topArtistsLower = useMemo(() => topArtists.map((a) => a.name.toLowerCase()), [topArtists]);
+
+  const filtered = useMemo(() => {
+    const result = filterConcerts({
+      concerts,
+      time,
+      distance,
+      match,
+      topArtistsLower,
+    });
+    return sortConcerts(result);
+  }, [concerts, time, distance, match, topArtistsLower]);
+
+  const heroConcert = filtered[0] ?? concerts[0] ?? null;
+  const restConcerts = heroConcert ? filtered.filter((c) => c.id !== heroConcert.id) : filtered;
+
+  // Fallback path: degraded API → editorial empty state hero + live recordings shelf.
+  const liveRecordings = useLiveRecordings(topArtists, { enabled: degraded, perArtist: 3 });
 
   function handleTickets(concert: Concert) {
+    // Honour the actual <a target="_blank"> from the card; the toast is
+    // here so users see something happened on a synthetic click in tests.
     pushToast({
-      message: `${concert.artist} · ${concert.venue}`,
-      description: `${concert.date} · ${concert.price} — real ticket links coming soon`,
+      message: `Opening ${concert.artist} on Bandsintown`,
+      description: `${concert.venue} · ${concert.date}`,
       tone: 'info',
     });
   }
 
+  function handleHeroTickets() {
+    if (!heroConcert) return;
+    handleTickets(heroConcert);
+    window.open(heroConcert.ticketsUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  function handleArtistClick(concert: Concert) {
+    const slug = concert.artist
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    // If the user has the artist in any saved playlist or library, prefer
+    // the in-app artist page. Otherwise route to /search with the artist
+    // as the query — search will produce playable results across sources.
+    const inLibrary = htPlaylists.some((p) =>
+      p.name.toLowerCase().includes(concert.artist.toLowerCase()),
+    );
+    if (inLibrary) {
+      navigate(`/library/artists/${slug}`);
+    } else {
+      navigate(`/search?q=${encodeURIComponent(concert.artist)}`);
+    }
+  }
+
+  function clearFilters() {
+    setTime('any');
+    setDistance('any');
+    setMatch('all');
+  }
+
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
-      {/* Header */}
-      <div className="px-4 md:px-6 pt-6 pb-2 flex-shrink-0">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors mb-6"
-          style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-          aria-label="Go back"
+    <div
+      className="flex-1 min-h-0 overflow-y-auto"
+      style={{ background: 'var(--bg-primary)' }}
+      data-testid="concerts-route"
+    >
+      {/* ── Hero ─────────────────────────────────────────────────────────────── */}
+      {degraded ? (
+        <ConcertEmptyState />
+      ) : heroConcert ? (
+        <ConcertHero
+          concert={heroConcert}
+          saved={isSaved(heroConcert.id)}
+          onSaveToggle={() => toggleSaved(heroConcert)}
+          onTickets={handleHeroTickets}
+        />
+      ) : loading ? (
+        // First-paint skeleton hero: tall ink panel + halftone dot pulse
+        <div
+          className="relative overflow-hidden"
+          style={{
+            background: 'var(--ink)',
+            minHeight: 'clamp(420px, 60vh, 640px)',
+          }}
+          aria-hidden="true"
         >
-          <ChevronLeft size={14} aria-hidden="true" />
-          Back
-        </button>
-
-        <div className="mb-6">
-          <p
-            className="text-[var(--text-tertiary)] mb-1"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.1em',
-            }}
-          >
-            Near you · New York
-          </p>
-          <h1
-            className="text-[var(--text-primary)] font-bold leading-none"
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '36px',
-              fontStyle: 'italic',
-              letterSpacing: '-0.03em',
-            }}
-          >
-            Concerts
-          </h1>
-          <p
-            className="text-[var(--text-secondary)] mt-2"
-            style={{ fontFamily: 'var(--font-body)', fontSize: '14px', lineHeight: '1.4' }}
-          >
-            Shows matched to your taste — ranked by how well they fit what you play.
-          </p>
-        </div>
-      </div>
-
-      {/* Top match hero */}
-      <div className="px-4 md:px-6 mb-6">
-        <div className="relative overflow-hidden" style={{ background: topMatch.accent }}>
-          {/* Halftone dot texture */}
           <div
             className="absolute inset-0"
             style={{
               backgroundImage:
-                'radial-gradient(circle, rgba(244,239,230,0.15) 1px, transparent 1px)',
-              backgroundSize: '12px 12px',
+                'radial-gradient(circle, rgba(244,239,230,0.16) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
             }}
-            aria-hidden="true"
           />
-
-          <button
-            type="button"
-            onClick={() => handleTickets(topMatch)}
-            className="relative w-full text-left p-5"
-            aria-label={`Top match: ${topMatch.artist} at ${topMatch.venue} on ${topMatch.date}`}
+          <motion.div
+            className="absolute bottom-10 left-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.7 }}
+            transition={{ duration: 0.5 }}
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p
-                  className="mb-1"
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '10px',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    color: 'rgba(244,239,230,0.7)',
-                  }}
-                >
-                  Top match
-                </p>
-                <h2
-                  className="font-bold leading-none mb-1"
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '28px',
-                    fontStyle: 'italic',
-                    letterSpacing: '-0.03em',
-                    color: 'var(--paper)',
-                  }}
-                >
-                  {topMatch.artist}
-                </h2>
-                <p
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '13px',
-                    color: 'rgba(244,239,230,0.8)',
-                  }}
-                >
-                  {topMatch.venue} · {topMatch.date}
-                </p>
-              </div>
-
-              <div className="flex flex-col items-end">
-                <span
-                  className="font-bold leading-none"
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '32px',
-                    color: 'var(--paper)',
-                  }}
-                >
-                  {topMatch.match}%
-                </span>
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '9px',
-                    color: 'rgba(244,239,230,0.7)',
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  taste match
-                </span>
-              </div>
-            </div>
-
-            <div
-              className="inline-flex items-center gap-1.5 mt-4 px-3 py-1.5"
-              style={{ background: 'var(--paper)', color: 'var(--ink)' }}
-            >
-              <span style={{ fontFamily: 'var(--font-body)', fontSize: '12px', fontWeight: 600 }}>
-                Get tickets · {topMatch.price}
-              </span>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter tabs */}
-      <div
-        className="px-4 md:px-6 mb-4 flex gap-3 overflow-x-auto pb-1"
-        role="tablist"
-        aria-label="Concert filters"
-      >
-        {FILTER_TABS.map((tab) => {
-          const isActive = activeFilter === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveFilter(tab)}
-              className="flex-shrink-0 px-3 py-1.5 transition-colors"
+            <p
+              className="italic"
               style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '11px',
-                background: isActive ? 'var(--ink)' : 'transparent',
-                color: isActive ? 'var(--paper)' : 'var(--text-secondary)',
-                border: isActive ? 'none' : '1px solid var(--border)',
-                letterSpacing: '0.04em',
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(72px, 10vw, 144px)',
+                lineHeight: 0.9,
+                color: 'var(--paper)',
+                opacity: 0.18,
               }}
             >
-              {tab}
-            </button>
-          );
-        })}
-      </div>
+              Loading shows…
+            </p>
+          </motion.div>
+        </div>
+      ) : null}
 
-      {/* Concert list */}
-      <div className="px-4 md:px-6 pb-32 space-y-3">
-        {MOCK_CONCERTS.map((concert, i) => (
-          <ConcertCard key={concert.id} concert={concert} index={i} onTickets={handleTickets} />
+      <div className="px-5 md:px-10 py-8 md:py-12 max-w-[1440px] mx-auto">
+        {/* ── Filters ──────────────────────────────────────────────────────── */}
+        {!degraded && (
+          <section className="mb-10" aria-label="Concert filters">
+            <ConcertFilters
+              time={time}
+              distance={distance}
+              match={match}
+              hasUserTaste={topArtists.length > 0}
+              onChangeTime={setTime}
+              onChangeDistance={setDistance}
+              onChangeMatch={setMatch}
+            />
+            {note && (
+              <p
+                className="mt-3 uppercase"
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10px',
+                  letterSpacing: '0.08em',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                · {note}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* ── Main feed ───────────────────────────────────────────────────── */}
+        {!degraded && (
+          <section className="mb-16" aria-label="Upcoming concerts">
+            {loading && concerts.length === 0 ? (
+              <ConcertLoadingState />
+            ) : error && concerts.length === 0 ? (
+              <ConcertErrorState message={error} onRetry={retry} />
+            ) : filtered.length === 0 ? (
+              <ConcertNoMatchesState onClearFilters={clearFilters} />
+            ) : restConcerts.length > 0 ? (
+              <>
+                <SectionTitle
+                  kicker={`Up next · ${restConcerts.length + 1} shows`}
+                  title="More live music for you."
+                  caption="Ranked by your top artists, your location, and what's coming up."
+                  testId="concerts-feed-title"
+                />
+                <ConcertGrid
+                  concerts={restConcerts}
+                  saved={saved}
+                  onTickets={handleTickets}
+                  onSaveToggle={toggleSaved}
+                  onArtistClick={handleArtistClick}
+                />
+              </>
+            ) : null}
+          </section>
+        )}
+
+        {/* ── Degraded fallback: live recordings shelf ─────────────────────── */}
+        {degraded && (
+          <section className="mb-16" aria-label="Live recordings from your top artists">
+            <SectionTitle
+              kicker="Crate-digging · Internet Archive"
+              title="Live recordings on tap."
+              caption={
+                topArtists.length > 0
+                  ? `Pulled from your saved artists on the Internet Archive's etree collection.`
+                  : `Once you've listened to a few tracks, this shelf will pull live recordings from your saved artists.`
+              }
+              testId="concerts-live-recordings-title"
+            />
+            {topArtists.length === 0 ? (
+              <DemoGrid />
+            ) : liveRecordings.loading ? (
+              <ConcertLoadingState />
+            ) : liveRecordings.recordings.length === 0 ? (
+              <p
+                style={{
+                  fontFamily: 'var(--font-body)',
+                  fontSize: '14px',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                }}
+              >
+                {liveRecordings.error
+                  ? 'Could not reach the Internet Archive. Try again later.'
+                  : 'No live recordings turned up for your top artists yet.'}
+              </p>
+            ) : (
+              <div
+                className="grid gap-3 md:gap-4"
+                style={{
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                }}
+              >
+                {liveRecordings.recordings.map((rec, i) => (
+                  <LiveRecordingCard key={rec.id} recording={rec} index={i} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ── Saved shelf ─────────────────────────────────────────────────── */}
+        <section aria-label="Saved concerts" data-testid="concerts-saved-shelf">
+          <SectionTitle kicker={`Saved · ${saved.length}`} title="Saved for the calendar." />
+          {saved.length === 0 ? (
+            <SavedEmptyState />
+          ) : (
+            <div
+              className="grid gap-4 md:gap-5"
+              style={{
+                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+              }}
+            >
+              {saved.map((c, i) => (
+                <ConcertCard
+                  key={c.id}
+                  concert={c}
+                  variant="standard"
+                  index={i}
+                  saved
+                  onTickets={() => handleTickets(c)}
+                  onSaveToggle={() => toggleSaved(c)}
+                  onArtistClick={() => handleArtistClick(c)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── Colophon (editorial footer) ─────────────────────────────────── */}
+        <footer className="mt-16 pt-6" style={{ borderTop: '1px solid var(--border)' }}>
+          <p
+            className="uppercase"
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.1em',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            Concerts · {degraded ? 'Source: Internet Archive (etree)' : 'Source: Bandsintown'} ·
+            Ranked by your taste, never paid
+          </p>
+        </footer>
+
+        {/* ── A11y: hidden bookmark icon hint for screen readers ───────── */}
+        <span className="sr-only">
+          <Bookmark size={1} aria-hidden="true" /> Saved concerts live in your browser only.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Demo grid (only shown when degraded + no user history) ───────────────────
+
+function DemoGrid() {
+  const { saved, isSaved, toggle } = useSavedConcerts();
+  const pushToast = useUIStore((s) => s.pushToast);
+  const navigate = useNavigate();
+
+  function handleTickets(c: Concert) {
+    pushToast({
+      message: `Opening ${c.artist} on Bandsintown`,
+      description: 'Find venues + dates worldwide',
+      tone: 'info',
+    });
+  }
+
+  function handleArtistClick(c: Concert) {
+    navigate(`/search?q=${encodeURIComponent(c.artist)}`);
+  }
+
+  return (
+    <div className="space-y-4">
+      <p
+        className="uppercase"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '10px',
+          letterSpacing: '0.08em',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        · Editorial picks while we wait for your listening data
+      </p>
+      <div
+        className="grid gap-4 md:gap-5"
+        style={{
+          gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+        }}
+      >
+        {DEMO_CONCERTS.map((c, i) => (
+          <ConcertCard
+            key={c.id}
+            concert={c}
+            variant="standard"
+            index={i}
+            saved={isSaved(c.id)}
+            onTickets={() => handleTickets(c)}
+            onSaveToggle={() => toggle(c)}
+            onArtistClick={() => handleArtistClick(c)}
+          />
         ))}
       </div>
-
-      {/* Phase 2 note — internal, not shown to users */}
-      {/* HALFTONE-TEAM-6: wire Ticketmaster/SeatGeek API for real concert data */}
+      <p
+        className="uppercase"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '10px',
+          letterSpacing: '0.08em',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        * Sample placements — every "Get tickets" goes to a Bandsintown artist search.
+      </p>
+      <p className="sr-only">{saved.length} concerts saved so far.</p>
     </div>
   );
 }

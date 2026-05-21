@@ -239,3 +239,62 @@ Wave B5 scope notes for future waves:
   some time during the task (likely due to the pre-existing build errors
   in RecentTab). Per the brief, the agent did not restart it — verification
   fell back to per-file `tsc --noEmit` and `biome check`.
+
+---
+
+## Wave B7 (Concerts) → Wave B3 (Library) — second item
+
+**File**: `apps/web/src/routes/library/artists.$id.tsx`
+
+Four TypeScript `'artist' is possibly 'null'` errors at lines 156/162/174/187
+block whole-project typecheck. NOT introduced by Wave B7 — present at task
+dispatch (file is modified-but-not-staged by another agent).
+
+Wave B7 own files type-clean.
+
+**Action**: Library agent — add `if (!artist) return null;` guard or chain
+`artist?.` accesses through those JSX expressions.
+
+---
+
+## Wave B8 (Settings) → Lead
+
+Settings rebuild verified type-clean and lint-clean for its own scope:
+- `apps/web/src/routes/settings/*.tsx` (9 sub-pages + layout)
+- `apps/web/src/components/settings/EditorialSettings.tsx` (shared primitives)
+
+Whole-project `pnpm --filter @halftone/web typecheck` still fails on
+**pre-existing** issues from earlier waves:
+
+- `src/routes/library/artists.$id.tsx` — `artist` possibly null (B3 / B7 note above)
+- `src/components/concerts/ConcertCard.tsx` — JSX closing-tag error around
+  lines 144-146 (B7 surface, current on disk)
+
+Both files are owned by other waves; B8 did not modify them. Settings code
+in `routes/settings/*` and `components/settings/EditorialSettings.tsx`
+compiles cleanly when checked in isolation.
+
+Scope notes for future waves:
+- The Audio EQ uses a perceptual 5-band UI that maps to the 10-band store.
+  Custom preset is the only band-editable preset; presets lock the bands.
+- The 5-band sliders write to two underlying bands at the average value
+  the user chose — when revisiting Custom the per-band fidelity is preserved
+  inside the store (we don't down-sample).
+- Settings sources writes a small set of `halftone:sources:*` keys to
+  localStorage. The `useUIStore` is not extended; if a future wave wants
+  Apple/Subsonic credentials in the central store, the keys are listed
+  in `STORAGE_KEYS` at the top of `routes/settings/sources.tsx`.
+- The DJ settings persist tools as a JSON array under
+  `halftone:dj:tools`. The DJ runtime reads from this set to enable/disable
+  the corresponding tool callbacks.
+- The Visualizer settings page maps four high-level engines (Halftone /
+  Butterchurn / Three.js / Off) onto the playerStore's lower-level
+  `VisualizerMode` set via `ENGINE_TO_MODE`. Other engine choices the store
+  exposes (waveform, circular, etc.) are still reachable from the inline
+  Now Playing visualizer picker but are not surfaced as top-level engines
+  in the editorial settings — match the spec which lists exactly four.
+- The Privacy "Delete all my data" button wipes every `halftone*`
+  localStorage key. It does NOT call any IDB store's clear method directly;
+  the persisted Zustand stores rehydrate to defaults on the next reload.
+  A future wave can extend with a `clearAllIDB()` call if a full disk wipe
+  is desired (the Storage page already has uploads / cache clears).
