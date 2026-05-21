@@ -17,6 +17,59 @@ import { STATIONS } from '../data/stations';
 import { useLibraryStore } from './libraryStore';
 import { useUIStore } from './uiStore';
 
+/**
+ * CatalogTrack — the lightweight IA-sourced track model used on the web.
+ * Separate from the full @halftone/catalog Track (which requires Zod, UUIDs, etc).
+ * Every field that comes from the IA seed catalog lives here.
+ */
+export interface CatalogTrack {
+  id: string;
+  iaIdentifier: string;
+  title: string;
+  artist: string;
+  album: string;
+  genre: string;
+  durationMs: number;
+  streamUrl: string;
+  artworkUrl: string;
+  year?: number;
+  description?: string;
+  license?: string;
+  shelf?: string;
+  /** Accent color derived from artwork via Vibrant — populated after first play. */
+  accentColor?: string;
+}
+
+// ── 30-second play tracking ───────────────────────────────────────────────────
+// We track the currently-playing station id + start time. After 30 continuous
+// seconds, we call recordPlay() in the library store (which writes to IDB).
+let _playTimerHandle: ReturnType<typeof setTimeout> | null = null;
+let _playTimerStart = 0;
+let _playTimerTrackId: string | null = null;
+
+function startPlayTimer(stationId: string): void {
+  clearPlayTimer();
+  _playTimerTrackId = stationId;
+  _playTimerStart = Date.now();
+  _playTimerHandle = setTimeout(() => {
+    const durationMs = Date.now() - _playTimerStart;
+    try {
+      useLibraryStore.getState().recordPlay(stationId, durationMs);
+    } catch {
+      // ignore — library store may not be initialised in some test envs
+    }
+    _playTimerHandle = null;
+  }, 30_000);
+}
+
+function clearPlayTimer(): void {
+  if (_playTimerHandle !== null) {
+    clearTimeout(_playTimerHandle);
+    _playTimerHandle = null;
+  }
+  _playTimerTrackId = null;
+}
+
 interface PlayerStore extends PlayerState {
   sound: Howl | null;
   audioContext: AudioContext | null;
@@ -24,7 +77,19 @@ interface PlayerStore extends PlayerState {
   sourceNode: MediaElementAudioSourceNode | null;
   gainNode: GainNode | null;
   eqNodes: BiquadFilterNode[] | null;
+  /** The currently-playing IA catalog track, if any. Null when playing a radio station. */
+  currentTrack: CatalogTrack | null;
+  /** Catalog track queue (separate from the legacy station queue). */
+  trackQueue: CatalogTrack[];
+  /** Position in milliseconds within the current track (updated by the seek/tick). */
+  trackPositionMs: number;
   setStation: (station: Station, options?: { skipCrossfade?: boolean }) => void;
+  /**
+   * playTrack — the primary "play" action for IA catalog tracks.
+   * Accepts a CatalogTrack and starts Howl playback via the existing audio path.
+   * Clears currentStation so the UI shows track mode (art, title, progress).
+   */
+  playTrack: (track: CatalogTrack, options?: { queue?: CatalogTrack[] }) => void;
   play: () => void;
   pause: () => void;
   togglePlay: () => void;
@@ -41,8 +106,13 @@ interface PlayerStore extends PlayerState {
   cycleVisualizer: () => void;
   setBuffering: (buffering: boolean) => void;
   addToQueue: (station: Station) => void;
+  addTrackToQueue: (track: CatalogTrack) => void;
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
+  /** Seek the current track to a position in milliseconds. */
+  seekTo: (positionMs: number) => void;
+  /** Called by a rAF tick to update trackPositionMs from Howl. */
+  tickTrackPosition: () => void;
   setCrossfadeDuration: (seconds: number) => void;
   setEQ: (band: keyof EQSettings, value: number) => void;
   resetEQ: () => void;
@@ -156,6 +226,9 @@ interface PersistedPlayerState {
   perStationVolumeEnabled: boolean;
   volumeNormalizationEnabled: boolean;
   playbackRate: number;
+  /** Persist current track so refresh restores the last-played track. */
+  currentTrack: CatalogTrack | null;
+  trackQueue: CatalogTrack[];
 }
 
 type HowlInternals = { _sounds?: Array<{ _node?: HTMLMediaElement }> };
@@ -176,6 +249,9 @@ export const usePlayerStore = create<PlayerStore>()(
   persist(
     (set, get) => ({
       currentStation: null,
+      currentTrack: null,
+      trackQueue: [],
+      trackPositionMs: 0,
       isPlaying: false,
       volume: 0.75,
       isMuted: false,
@@ -296,9 +372,17 @@ export const usePlayerStore = create<PlayerStore>()(
               }
               // Wire up Web Audio analysis once the element exists and is playing.
               window.setTimeout(() => get().initAudioContext(), 80);
+              // Start 30-second play timer for IDB history recording.
+              startPlayTimer(station.id);
             },
-            onpause: () => set({ isPlaying: false }),
-            onstop: () => set({ isPlaying: false }),
+            onpause: () => {
+              clearPlayTimer();
+              set({ isPlaying: false });
+            },
+            onstop: () => {
+              clearPlayTimer();
+              set({ isPlaying: false });
+            },
             onloaderror: () => {
               if (resolved && currentHowl === howl) return;
               clearAttemptTimeout();
@@ -416,6 +500,146 @@ export const usePlayerStore = create<PlayerStore>()(
         attempt();
       },
 
+      playTrack: (track: CatalogTrack, options?: { queue?: CatalogTrack[] }) => {
+        const state = get();
+        const previousSound = state.sound;
+
+        // Stop previous playback immediately.
+        if (previousSound) {
+          try {
+            previousSound.unload();
+          } catch {
+            // ignore
+          }
+        }
+
+        const targetVolume = state.isMuted ? 0 : state.volume;
+
+        // Ensure AudioContext is running (call from user gesture context).
+        void AudioGraph.get().resume();
+
+        const howl = new Howl({
+          src: [track.streamUrl],
+          html5: true, // Stream without preloading entire file.
+          volume: targetVolume,
+          format: ['mp3', 'ogg', 'aac'],
+          onplay: () => {
+            set({ isPlaying: true, isBuffering: false, lastError: null, fallbackNotice: null });
+            // Apply persisted playback rate.
+            try {
+              howl.rate(get().playbackRate);
+            } catch {
+              // ignore
+            }
+            // Wire up audio graph for visualizer.
+            window.setTimeout(() => get().initAudioContext(), 80);
+          },
+          onpause: () => set({ isPlaying: false }),
+          onstop: () => set({ isPlaying: false }),
+          onend: () => {
+            // Auto-advance to next track in queue.
+            const nextTracks = get().trackQueue;
+            if (nextTracks.length > 0) {
+              const [head, ...rest] = nextTracks;
+              set({ trackQueue: rest });
+              get().playTrack(head);
+            } else {
+              set({ isPlaying: false });
+            }
+          },
+          onloaderror: (_id, err) => {
+            set({
+              isBuffering: false,
+              isPlaying: false,
+              lastError: `Could not load "${track.title}". The file may have moved.`,
+            });
+            console.warn('[playTrack] load error:', err);
+          },
+          onplayerror: (_id, err) => {
+            // Try resuming AudioContext and retrying.
+            void AudioGraph.get().resume();
+            try {
+              howl.play();
+            } catch {
+              set({
+                isBuffering: false,
+                isPlaying: false,
+                lastError: `Playback blocked. Tap play again.`,
+              });
+            }
+            console.warn('[playTrack] play error:', err);
+          },
+        });
+
+        // Set crossOrigin on the underlying audio element for CORS-clean analysis.
+        // Howl's html5 mode creates an <audio> element under the hood.
+        try {
+          const node = (howl as unknown as HowlInternals)._sounds?.[0]?._node;
+          if (node) node.crossOrigin = 'anonymous';
+        } catch {
+          // ignore
+        }
+
+        howl.play();
+
+        const historyEntry: HistoryEntry = {
+          stationId: track.id,
+          stationName: `${track.title} · ${track.artist}`,
+          timestamp: Date.now(),
+          icon: '🎵',
+          color: track.accentColor ?? '#E2A93B',
+        };
+
+        set({
+          sound: howl,
+          currentStation: null, // Track mode — not radio mode.
+          currentTrack: track,
+          trackQueue: options?.queue ?? state.trackQueue,
+          trackPositionMs: 0,
+          isPlaying: true,
+          isBuffering: true,
+          lastError: null,
+          fallbackNotice: null,
+          nowPlaying: { title: track.title, artist: track.artist, fetchedAt: Date.now() },
+          history: [historyEntry, ...state.history].slice(0, 50),
+          // Reset audio graph nodes.
+          sourceNode: null,
+          analyser: null,
+          gainNode: null,
+          eqNodes: null,
+        });
+
+        try {
+          useLibraryStore.getState().addRecentlyPlayed(historyEntry);
+        } catch {
+          // ignore
+        }
+      },
+
+      seekTo: (positionMs: number) => {
+        const { sound, currentTrack } = get();
+        if (!sound || !currentTrack) return;
+        try {
+          sound.seek(positionMs / 1000);
+          set({ trackPositionMs: positionMs });
+        } catch {
+          // ignore
+        }
+      },
+
+      tickTrackPosition: () => {
+        const { sound, currentTrack, isPlaying } = get();
+        if (!sound || !currentTrack || !isPlaying) return;
+        try {
+          const secs = sound.seek();
+          if (typeof secs === 'number' && !Number.isNaN(secs)) {
+            set({ trackPositionMs: Math.round(secs * 1000) });
+          }
+        } catch {
+          // ignore
+        }
+      },
+
       play: () => {
         const { sound } = get();
         // A-2: always resume through the shared AudioGraph singleton.
@@ -436,6 +660,16 @@ export const usePlayerStore = create<PlayerStore>()(
 
       next: () => {
         const state = get();
+        // Track mode: advance track queue.
+        if (state.currentTrack) {
+          if (state.trackQueue.length > 0) {
+            const [head, ...rest] = state.trackQueue;
+            set({ trackQueue: rest });
+            state.playTrack(head);
+          }
+          return;
+        }
+        // Station mode: advance station queue.
         if (state.queue.length > 0) {
           const [head, ...rest] = state.queue;
           set({ queue: rest });
@@ -450,7 +684,13 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       prev: () => {
-        const { currentStation } = get();
+        const state = get();
+        // Track mode: seek to beginning (no prev track navigation for now).
+        if (state.currentTrack) {
+          state.seekTo(0);
+          return;
+        }
+        const { currentStation } = state;
         if (!currentStation) return;
         const idx = STATIONS.findIndex((s) => s.id === currentStation.id);
         const prevIdx = (idx - 1 + STATIONS.length) % STATIONS.length;
@@ -570,6 +810,10 @@ export const usePlayerStore = create<PlayerStore>()(
 
       addToQueue: (station: Station) => {
         set((state) => ({ queue: [...state.queue, station] }));
+      },
+
+      addTrackToQueue: (track: CatalogTrack) => {
+        set((state) => ({ trackQueue: [...state.trackQueue, track] }));
       },
 
       removeFromQueue: (index: number) => {
@@ -736,12 +980,16 @@ export const usePlayerStore = create<PlayerStore>()(
         perStationVolumeEnabled: state.perStationVolumeEnabled,
         volumeNormalizationEnabled: state.volumeNormalizationEnabled,
         playbackRate: state.playbackRate,
+        currentTrack: state.currentTrack,
+        trackQueue: state.trackQueue,
       }),
       migrate: (persisted) => {
         const p = (persisted ?? {}) as Partial<PersistedPlayerState> & { eqSettings?: unknown };
         return {
           ...p,
           eqSettings: coerceEQ(p.eqSettings),
+          currentTrack: (p as { currentTrack?: CatalogTrack | null }).currentTrack ?? null,
+          trackQueue: (p as { trackQueue?: CatalogTrack[] }).trackQueue ?? [],
         };
       },
     },

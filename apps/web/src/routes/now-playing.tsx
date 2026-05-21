@@ -29,14 +29,12 @@ import {
   Pause,
   Play,
   Repeat,
-  Repeat1,
   Share2,
   Shuffle,
   SkipBack,
   SkipForward,
-  X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IdleAmbientCanvas } from '../components/visualizer/IdleAmbientCanvas';
 import { useLibraryStore } from '../stores/libraryStore';
@@ -44,6 +42,13 @@ import { usePlayerStore } from '../stores/playerStore';
 import { useUIStore } from '../stores/uiStore';
 import { cn } from '../utils/cn';
 import { generateStationArtURL } from '../utils/generateStationArt';
+
+function formatMs(ms: number): string {
+  const totalSec = Math.floor(ms / 1000);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${min}:${String(sec).padStart(2, '0')}`;
+}
 
 type Panel = 'none' | 'lyrics' | 'queue' | 'why' | 'dj' | 'info';
 
@@ -82,6 +87,7 @@ const WHY_MOCK = {
 export default function NowPlayingRoute() {
   const navigate = useNavigate();
   const station = usePlayerStore((s) => s.currentStation);
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
@@ -90,8 +96,34 @@ export default function NowPlayingRoute() {
   const nowPlaying = usePlayerStore((s) => s.nowPlaying);
   const volume = usePlayerStore((s) => s.volume);
   const setVolume = usePlayerStore((s) => s.setVolume);
-  const isFavorite = useLibraryStore((s) => (station ? s.favorites.includes(station.id) : false));
+  const trackPositionMs = usePlayerStore((s) => s.trackPositionMs);
+  const seekTo = usePlayerStore((s) => s.seekTo);
+  const tickTrackPosition = usePlayerStore((s) => s.tickTrackPosition);
+  const favoriteId = currentTrack?.id ?? station?.id ?? null;
+  const isFavorite = useLibraryStore((s) =>
+    favoriteId ? s.favorites.includes(favoriteId) : false,
+  );
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
+
+  // rAF loop to keep progress bar live while a catalog track plays.
+  const rafRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!currentTrack || !isPlaying) {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      return;
+    }
+    const tick = () => {
+      tickTrackPosition();
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, [currentTrack, isPlaying, tickTrackPosition]);
+
+  const durationMs = currentTrack?.durationMs ?? 0;
+  const progressPercent = durationMs > 0 ? Math.min(100, (trackPositionMs / durationMs) * 100) : 0;
 
   const [panel, setPanel] = useState<Panel>('none');
   const [activeLyricIdx, setActiveLyricIdx] = useState(0);
@@ -106,8 +138,14 @@ export default function NowPlayingRoute() {
     },
   ]);
 
-  const artworkUrl = station ? generateStationArtURL(station) : '';
+  // When a catalog track is playing, use its artwork. Fall back to station art.
+  const artworkUrl = currentTrack?.artworkUrl ?? (station ? generateStationArtURL(station) : '');
   const accent = station?.color ?? 'var(--risograph-orange)';
+
+  // Show track or station data
+  const displayTitle = currentTrack?.title ?? nowPlaying?.title ?? station?.name ?? '';
+  const displayArtist = currentTrack?.artist ?? nowPlaying?.artist ?? station?.genre ?? '';
+  const displayAlbum = currentTrack?.album ?? '';
 
   // Lock scroll
   useEffect(() => {
@@ -128,11 +166,11 @@ export default function NowPlayingRoute() {
   }, [isPlaying]);
 
   const handleHeartClick = useCallback(() => {
-    if (!station) return;
-    toggleFavorite(station.id);
+    if (!favoriteId) return;
+    toggleFavorite(favoriteId);
     setHeartBurst(true);
     window.setTimeout(() => setHeartBurst(false), 400);
-  }, [station, toggleFavorite]);
+  }, [favoriteId, toggleFavorite]);
 
   const toggleSteerChip = useCallback((id: string) => {
     setActiveSteerChips((prev) => {
@@ -154,7 +192,7 @@ export default function NowPlayingRoute() {
     ]);
   }, [djInput]);
 
-  if (!station) {
+  if (!station && !currentTrack) {
     // Per DESIGN_MANIFESTO §6.B ("Paused"), idle is a designed surface —
     // not an error state. We mount IdleAmbientCanvas behind the still-life
     // copy so the field paints from frame 1 even with no audio source
@@ -203,8 +241,8 @@ export default function NowPlayingRoute() {
     );
   }
 
-  const title = nowPlaying?.title ?? station.name;
-  const artist = nowPlaying?.artist ?? station.genre;
+  const title = displayTitle;
+  const artist = displayArtist;
 
   return (
     <div
@@ -313,7 +351,7 @@ export default function NowPlayingRoute() {
               >
                 <img
                   src={artworkUrl}
-                  alt={`${station.name} artwork`}
+                  alt={`${title} artwork`}
                   className="w-full h-full object-cover"
                   style={{ boxShadow: '8px 8px 0px rgba(11,10,7,0.08)' }}
                 />
@@ -655,29 +693,62 @@ export default function NowPlayingRoute() {
 
         {/* Transport controls */}
         <div className="px-5 pb-4">
-          {/* Progress bar */}
+          {/* Progress bar — real seek when a catalog track is playing */}
           <div className="mb-4">
-            <div
-              className="w-full h-0.5 bg-[var(--border-strong)] relative overflow-hidden"
-              role="progressbar"
-              aria-label="Track progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={45}
-            >
+            {currentTrack && durationMs > 0 ? (
+              <>
+                <div
+                  className="w-full h-1.5 bg-[var(--border-strong)] relative overflow-hidden cursor-pointer rounded-full"
+                  role="progressbar"
+                  aria-label="Track progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progressPercent)}
+                  tabIndex={0}
+                  onClick={(e) => {
+                    const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+                    const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    seekTo(Math.round(fraction * durationMs));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') seekTo(Math.min(durationMs, trackPositionMs + 5000));
+                    if (e.key === 'ArrowLeft') seekTo(Math.max(0, trackPositionMs - 5000));
+                  }}
+                >
+                  <div
+                    className="absolute left-0 top-0 h-full rounded-full"
+                    style={{
+                      width: `${progressPercent}%`,
+                      background: 'var(--text-primary)',
+                      transition: 'width 0.25s linear',
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between mt-1">
+                  <span className="ht-caption">{formatMs(trackPositionMs)}</span>
+                  <span className="ht-caption">{formatMs(durationMs)}</span>
+                </div>
+              </>
+            ) : (
               <div
-                className="absolute left-0 top-0 h-full"
-                style={{
-                  width: '45%',
-                  background: 'var(--text-primary)',
-                  transition: 'width 1s linear',
-                }}
-              />
-            </div>
-            <div className="flex justify-between mt-1">
-              <span className="ht-caption">2:04</span>
-              <span className="ht-caption">4:32</span>
-            </div>
+                className="w-full h-0.5 bg-[var(--border-strong)] relative overflow-hidden"
+                role="progressbar"
+                aria-label="Track progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={0}
+              >
+                {/* Live stream — no seekable progress */}
+                <div
+                  className="absolute left-0 top-0 h-full"
+                  style={{
+                    width: isPlaying ? '100%' : '0%',
+                    background: 'var(--text-primary)',
+                    opacity: 0.3,
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Playback controls */}

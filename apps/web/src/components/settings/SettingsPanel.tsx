@@ -626,7 +626,7 @@ function AboutTab({
       return;
     }
     const baseName = file.name.replace(/\.(m3u8?|pls)$/i, '') || 'Imported playlist';
-    const playlistId = createPlaylist(baseName);
+    const playlistId = await createPlaylist(baseName);
     stations.forEach((s) => addToPlaylist(playlistId, s.id));
     pushToast({
       message: `Imported "${baseName}"`,

@@ -38,6 +38,7 @@ import { OfflineBanner } from '../components/shared/OfflineBanner';
 import { SrAnnouncer } from '../components/shared/SrAnnouncer';
 import { Sidebar } from '../components/sidebar/Sidebar';
 import { NowPlayingView } from '../components/views/NowPlayingView';
+import { useLibraryStore } from '../stores/libraryStore';
 import { useUIStore } from '../stores/uiStore';
 
 const SettingsPanel = lazy(() =>
@@ -52,6 +53,12 @@ export default function RootLayout() {
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const [commandOpen, setCommandOpen] = useState(false);
+  const initLibrary = useLibraryStore((s) => s.initLibrary);
+
+  // Hydrate library from IDB once on mount.
+  useEffect(() => {
+    void initLibrary();
+  }, [initLibrary]);
 
   // Listen for the global toggle event from the keyboard hook.
   useEffect(() => {
