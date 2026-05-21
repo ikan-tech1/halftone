@@ -2,14 +2,19 @@
  * _demo/viz — Full-screen visualizer demo route.
  *
  * BUILD_PLAN.md Team 3 acceptance gate:
- *   - Plays a CORS-clean Internet Archive track (Grateful Dead 1977-05-08)
+ *   - Plays a CORS-clean in-tree test track by default (A-6 fix)
  *   - Renders full-screen visualizer at 60fps
  *   - Scene-picker UI (8 scenes)
  *   - Visually reacts to audio (not zero-data fallback)
  *   - prefers-reduced-motion defaults to scene 1 (bars) per WCAG SC 2.3.1
+ *   - Idle ambient scene paints from frame 1 even before Play is pressed
  *
  * The ShaderSceneEngine consumes AudioGraph.features (shared reference;
  * never copies typed arrays per 03-visualizers.md §6).
+ *
+ * A-6: Default audio source is now the in-tree test-track.mp3 so Playwright
+ * tests run headless without CORS errors from external CDNs. The dropdown
+ * lets developers switch to the Internet Archive Grateful Dead recording.
  */
 
 import { AudioGraph } from '@halftone/audio';
@@ -17,14 +22,36 @@ import { SCENE_IDS, SCENE_NAMES, ShaderSceneEngine } from '@halftone/visualizer'
 import type { SceneId } from '@halftone/visualizer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Known-good CORS-clean Internet Archive track (Grateful Dead 1977-05-08).
+// ─── Audio source options ─────────────────────────────────────────────────────
+
+/** A-6: In-tree CORS-clean test tone. No network required; works headless. */
+const IN_TREE_TRACK_URL = '/test-audio/test-track.mp3';
+
+/** External CORS-clean source from the Internet Archive (Grateful Dead 1977). */
 const ARCHIVE_TRACK_URL = 'https://archive.org/download/gd1977-05-08.shnf/gd1977-05-08d01t05.mp3';
 
-const TRACK_INFO = {
-  title: 'Grateful Dead — Live 1977-05-08',
-  artistName: 'Grateful Dead',
-  albumArt: 'https://archive.org/services/img/gd1977-05-08.shnf',
+type AudioSourceKey = 'in-tree' | 'archive' | 'custom';
+
+const AUDIO_SOURCES: Record<AudioSourceKey, { label: string; url: string | null }> = {
+  'in-tree': { label: 'Test tone (in-tree)', url: IN_TREE_TRACK_URL },
+  archive: { label: 'Grateful Dead 1977 (Internet Archive)', url: ARCHIVE_TRACK_URL },
+  custom: { label: 'Custom URL…', url: null },
 };
+
+const TRACK_INFO: Record<AudioSourceKey, { title: string; artistName: string; albumArt: string }> =
+  {
+    'in-tree': {
+      title: 'Halftone Test Tone (A2 + A3 + A4)',
+      artistName: 'Generated',
+      albumArt: '',
+    },
+    archive: {
+      title: 'Grateful Dead — Live 1977-05-08',
+      artistName: 'Grateful Dead',
+      albumArt: 'https://archive.org/services/img/gd1977-05-08.shnf',
+    },
+    custom: { title: 'Custom audio', artistName: 'Unknown', albumArt: '' },
+  };
 
 export default function VizDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -39,6 +66,14 @@ export default function VizDemo() {
   const [bass, setBass] = useState(0);
   const [mid, setMid] = useState(0);
   const [treb, setTreb] = useState(0);
+
+  // A-6: Audio source selection — default to in-tree for headless compatibility.
+  const [audioSource, setAudioSource] = useState<AudioSourceKey>('in-tree');
+  const [customUrl, setCustomUrl] = useState('');
+
+  // Resolve the active URL.
+  const activeUrl = audioSource === 'custom' ? customUrl : (AUDIO_SOURCES[audioSource].url ?? '');
+  const activeTrackInfo = TRACK_INFO[audioSource];
 
   // Detect prefers-reduced-motion — default to bars.
   const prefersReducedMotion =
@@ -56,8 +91,10 @@ export default function VizDemo() {
     engineRef.current = engine;
 
     void engine.mount(canvas).then(async () => {
-      // Set album art for palette extraction.
-      await engine.setTrack(TRACK_INFO.albumArt);
+      // Set album art for palette extraction if available.
+      if (activeTrackInfo.albumArt) {
+        await engine.setTrack(activeTrackInfo.albumArt);
+      }
       engine.start();
     });
 
@@ -112,14 +149,24 @@ export default function VizDemo() {
         // we assign src — this is the critical ordering that prevents CORS taint.
         // Failure-mode #3: attach() wires source→analyser BEFORE play().
         await graph.attach(audio);
-        // Now safe to set src (crossOrigin already set by attach()).
-        if (!audio.src || audio.src === window.location.href) {
-          audio.src = ARCHIVE_TRACK_URL;
+        // A-6: Use the active URL from the source dropdown.
+        // For the in-tree track this is a relative path that always works headless.
+        if (
+          !audio.src ||
+          audio.src === window.location.href ||
+          audio.getAttribute('data-source') !== audioSource
+        ) {
+          audio.src = activeUrl;
+          audio.setAttribute('data-source', audioSource);
           audio.load();
         }
         await audio.play();
         setIsPlaying(true);
         setError(null);
+        // Update engine track info for palette extraction.
+        if (activeTrackInfo.albumArt && engineRef.current) {
+          void engineRef.current.setTrack(activeTrackInfo.albumArt);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Playback failed');
       } finally {
@@ -129,7 +176,7 @@ export default function VizDemo() {
       audio.pause();
       setIsPlaying(false);
     }
-  }, []);
+  }, [activeUrl, audioSource, activeTrackInfo.albumArt]);
 
   // Scene change.
   const handleSceneChange = useCallback(
@@ -192,7 +239,9 @@ export default function VizDemo() {
           zIndex: 10,
         }}
       >
-        <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{TRACK_INFO.title}</span>
+        <span style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>
+          {activeTrackInfo.title}
+        </span>
         {prefersReducedMotion && (
           <span
             style={{
@@ -236,6 +285,7 @@ export default function VizDemo() {
             onClick={togglePlay}
             disabled={isLoading}
             aria-label={isPlaying ? 'Pause' : 'Play'}
+            data-testid="viz-play-btn"
             style={{
               background: 'rgba(255,255,255,0.15)',
               border: '1px solid rgba(255,255,255,0.3)',
@@ -251,6 +301,58 @@ export default function VizDemo() {
           >
             {isLoading ? '...' : isPlaying ? '⏸ Pause' : '▶ Play'}
           </button>
+
+          {/* A-6: Audio source dropdown */}
+          <select
+            aria-label="Audio source"
+            data-testid="audio-source-select"
+            value={audioSource}
+            onChange={(e) => {
+              const key = e.target.value as AudioSourceKey;
+              setAudioSource(key);
+              // Stop current playback when switching sources.
+              if (audioRef.current && !audioRef.current.paused) {
+                audioRef.current.pause();
+                setIsPlaying(false);
+              }
+            }}
+            style={{
+              background: 'rgba(0,0,0,0.6)',
+              border: '1px solid rgba(255,255,255,0.3)',
+              borderRadius: 6,
+              color: '#fff',
+              padding: '6px 10px',
+              cursor: 'pointer',
+              fontSize: 12,
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            {(Object.keys(AUDIO_SOURCES) as AudioSourceKey[]).map((key) => (
+              <option key={key} value={key}>
+                {AUDIO_SOURCES[key].label}
+              </option>
+            ))}
+          </select>
+
+          {/* Custom URL input (shown only when custom is selected) */}
+          {audioSource === 'custom' && (
+            <input
+              type="url"
+              placeholder="https://..."
+              aria-label="Custom audio URL"
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+              style={{
+                background: 'rgba(0,0,0,0.6)',
+                border: '1px solid rgba(255,255,255,0.3)',
+                borderRadius: 6,
+                color: '#fff',
+                padding: '6px 10px',
+                fontSize: 12,
+                width: 280,
+              }}
+            />
+          )}
 
           {/* Scene picker */}
           {!prefersReducedMotion &&
