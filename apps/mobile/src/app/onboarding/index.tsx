@@ -16,20 +16,10 @@ import { router } from 'expo-router';
  * from this file and skip to '/(tabs)' if it returns true.
  */
 import React, { useCallback, useState } from 'react';
-import {
-  Dimensions,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MMKV } from 'react-native-mmkv';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MusicKitNative } from '../../native/MusicKitNative';
 import { useTheme } from '../../providers/ThemeProvider';
 import { colors, spacing, typography } from '../../utils/tokens';
@@ -180,9 +170,7 @@ export default function OnboardingScreen() {
               styles.dot,
               {
                 backgroundColor:
-                  i === step
-                    ? ink
-                    : isDark ? 'rgba(244,239,230,0.2)' : 'rgba(11,10,7,0.2)',
+                  i === step ? ink : isDark ? 'rgba(244,239,230,0.2)' : 'rgba(11,10,7,0.2)',
               },
             ]}
           />
@@ -192,18 +180,13 @@ export default function OnboardingScreen() {
       <Animated.View style={[styles.stepContent, fadeStyle]}>
         {/* ── Hero headline — Playfair italic, one expressive break ── */}
         <View style={styles.heroArea}>
-          <Text style={[styles.headline, { color: ink }]}>
-            {currentStep.headline}
-          </Text>
+          <Text style={[styles.headline, { color: ink }]}>{currentStep.headline}</Text>
         </View>
 
         {/* ── Body copy ── */}
         <View style={styles.bodyArea}>
           <Text
-            style={[
-              styles.body,
-              { color: isDark ? 'rgba(244,239,230,0.6)' : 'rgba(11,10,7,0.6)' },
-            ]}
+            style={[styles.body, { color: isDark ? 'rgba(244,239,230,0.6)' : 'rgba(11,10,7,0.6)' }]}
           >
             {currentStep.body}
           </Text>
@@ -221,9 +204,13 @@ export default function OnboardingScreen() {
                       {
                         borderColor: isSelected
                           ? opt.color
-                          : isDark ? 'rgba(244,239,230,0.12)' : 'rgba(11,10,7,0.12)',
+                          : isDark
+                            ? 'rgba(244,239,230,0.12)'
+                            : 'rgba(11,10,7,0.12)',
                         backgroundColor: isSelected
-                          ? isDark ? 'rgba(244,239,230,0.06)' : 'rgba(11,10,7,0.04)'
+                          ? isDark
+                            ? 'rgba(244,239,230,0.06)'
+                            : 'rgba(11,10,7,0.04)'
                           : 'transparent',
                       },
                     ]}
@@ -260,19 +247,9 @@ export default function OnboardingScreen() {
           {/* Primary CTA */}
           <PrimaryButton
             label={
-              step === 1
-                ? connectingApple
-                  ? 'Connecting...'
-                  : currentStep.cta
-                : currentStep.cta
+              step === 1 ? (connectingApple ? 'Connecting...' : currentStep.cta) : currentStep.cta
             }
-            onPress={
-              step === 0
-                ? () => goToStep(1)
-                : step === 1
-                  ? handleConnect
-                  : handleFinish
-            }
+            onPress={step === 0 ? () => goToStep(1) : step === 1 ? handleConnect : handleFinish}
             disabled={step === 1 && connectingApple}
             isDark={isDark}
           />
@@ -376,7 +353,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[6],
   },
   headline: {
-    fontFamily: typography.display,       // Playfair Display Italic
+    fontFamily: typography.display, // Playfair Display Italic
     fontSize: 48,
     lineHeight: 54,
     letterSpacing: -1,

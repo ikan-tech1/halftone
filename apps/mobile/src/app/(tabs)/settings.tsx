@@ -15,23 +15,15 @@
  *   Privacy  — Analytics, crash reports
  *   About    — Version, licenses, changelog
  */
-import { MMKV } from 'react-native-mmkv';
 import type React from 'react';
 import { useCallback, useState } from 'react';
-import {
-  Alert,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-
-const storage = new MMKV({ id: 'halftone-settings' });
+import { Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { MMKV } from 'react-native-mmkv';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../providers/ThemeProvider';
 import { colors, spacing, typography } from '../../utils/tokens';
+
+const storage = new MMKV({ id: 'halftone-settings' });
 
 // ---------------------------------------------------------------------------
 // DJ voice provider — stored in AsyncStorage, read by DJScreen

@@ -161,13 +161,7 @@ class MusicKitNativeImpl {
     artworkUrl: string,
   ): Promise<void> {
     if (!this.available || !HalftoneMusicKit) return;
-    return HalftoneMusicKit.updateNowPlayingInfo(
-      title,
-      artist,
-      album,
-      durationSeconds,
-      artworkUrl,
-    );
+    return HalftoneMusicKit.updateNowPlayingInfo(title, artist, album, durationSeconds, artworkUrl);
   }
 
   async getNowPlayingTrack(): Promise<MusicKitTrack | null> {
