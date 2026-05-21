@@ -70,7 +70,11 @@ type IncomingMessage =
       type: 'queue_context';
       tracks: TrackRef[];
       currentIndex: number;
-      userId: string;
+      /**
+       * userId is intentionally excluded from the client message — it is set
+       * server-side via the verifiedUserId passed during Durable Object init.
+       * Clients must NOT send userId; any client-supplied userId is ignored.
+       */
       persona: string;
       userProfileSummary?: string;
     }
@@ -96,6 +100,11 @@ export class DJSession implements DurableObject {
   private queueCtx: QueueContext | null = null;
   private conversationHistory: Anthropic.MessageParam[] = [];
   private sessionId: string;
+  /**
+   * verifiedUserId is set from the x-halftone-user-id header, which is only
+   * set by the authenticated WS route handler (ws.ts) — never from client input.
+   */
+  private verifiedUserId: string | null = null;
 
   constructor(state: DurableObjectState, env: DJEnv) {
     this.state = state;
@@ -107,6 +116,15 @@ export class DJSession implements DurableObject {
     const url = new URL(request.url);
 
     if (url.pathname === '/ws') {
+      // The verified userId is passed via a trusted internal header from ws.ts.
+      // This header is stripped from external requests by Cloudflare; only the
+      // internal Worker-to-DO call sets it.
+      const userId = request.headers.get('x-halftone-user-id');
+      if (!userId) {
+        return new Response('Forbidden: missing verified user identity', { status: 403 });
+      }
+      this.verifiedUserId = userId;
+
       const { 0: client, 1: server } = new WebSocketPair();
       server.accept();
       this.handleWebSocket(server);
@@ -149,10 +167,11 @@ export class DJSession implements DurableObject {
     }
 
     if (msg.type === 'queue_context') {
+      // Use the server-verified userId; never trust client-supplied userId.
       this.queueCtx = {
         tracks: msg.tracks,
         currentIndex: msg.currentIndex,
-        userId: msg.userId,
+        userId: this.verifiedUserId ?? '',
         persona: msg.persona,
         userProfileSummary: msg.userProfileSummary,
       };

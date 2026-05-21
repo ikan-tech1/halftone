@@ -10,22 +10,24 @@ import { zValidator } from '@hono/zod-validator';
 import { desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import type { AuthVariables } from '../middleware/auth';
 import { createDb } from '../db';
 import { recommendation } from '../db/schema';
 
 type RecEnv = { DATABASE_URL: string };
-type AppEnv = { Bindings: RecEnv };
+type AppEnv = { Bindings: RecEnv; Variables: AuthVariables };
 
 export const recommendationsRouter = new Hono<AppEnv>();
 
+// userId comes from requireAuth middleware set on the parent app — never from client
 const recQuerySchema = z.object({
-  userId: z.string().uuid(),
   limit: z.coerce.number().min(1).max(50).default(25),
   source: z.string().optional(),
 });
 
 recommendationsRouter.get('/', zValidator('query', recQuerySchema), async (c) => {
-  const { userId, limit, source } = c.req.valid('query');
+  const { limit } = c.req.valid('query');
+  const userId = c.get('userId');
   const db = createDb(c.env);
 
   const recs = await db

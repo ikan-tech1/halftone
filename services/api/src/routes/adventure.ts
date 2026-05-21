@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { createDb } from '../db';
+import type { AuthVariables } from '../middleware/auth';
 import { type AIEnv, callClaude } from '../handlers/ai/router';
 
 type AdventureEnv = AIEnv & {
@@ -20,15 +21,15 @@ type AdventureEnv = AIEnv & {
   MODAL_API_URL?: string;
   MODAL_API_TOKEN?: string;
 };
-type AppEnv = { Bindings: AdventureEnv };
+type AppEnv = { Bindings: AdventureEnv; Variables: AuthVariables };
 
 export const adventureRouter = new Hono<AppEnv>();
 
+// userId comes from requireAuth middleware — never from client body
 const adventureBodySchema = z.object({
   startTrackId: z.string().uuid(),
   destinationTrackId: z.string().uuid(),
   steps: z.number().min(5).max(30).default(15),
-  userId: z.string().uuid().optional(),
 });
 
 const ADVENTURE_SYSTEM = `You are a music path planner. Given a start track and destination track, you plan a
@@ -157,6 +158,7 @@ async function fetchMertVec(env: AdventureEnv, trackId: string): Promise<number[
 
 adventureRouter.post('/', zValidator('json', adventureBodySchema), async (c) => {
   const { startTrackId, destinationTrackId, steps } = c.req.valid('json');
+  // userId available as c.get('userId') if needed for personalisation
   const env = c.env;
 
   // Fetch track metadata to give Sonnet rich context

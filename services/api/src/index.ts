@@ -27,6 +27,7 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { timing } from 'hono/timing';
 import { getCostDashboard, runDailyCostReport } from './handlers/cost-monitor';
+import { requireAdmin, requireAuth } from './middleware/auth';
 import adventureRouter from './routes/adventure';
 import cratediggerRouter from './routes/agents/cratedigger';
 import releaseRadarRouter from './routes/agents/release-radar';
@@ -63,6 +64,7 @@ export interface Env {
   MEILISEARCH_KEY?: string;
   MODAL_API_URL?: string;
   MODAL_API_TOKEN?: string;
+  ADMIN_SECRET?: string;
 
   // Vars
   ENVIRONMENT: string;
@@ -102,9 +104,24 @@ app.get('/health', (c) => {
   });
 });
 
+// ---------------------------------------------------------------------------
 // Route registration
+// Public routes: /health, /search, /cards (track info is not user-specific)
+// All user-data routes require a verified session via requireAuth middleware.
+// ---------------------------------------------------------------------------
+
+// Public — no auth required
 app.route('/search', searchRouter);
 app.route('/cards', cardsRouter);
+
+// Protected — require a verified session; userId is populated by requireAuth
+app.use('/recommendations/*', requireAuth);
+app.use('/adventure/*', requireAuth);
+app.use('/concerts/*', requireAuth);
+app.use('/lyrics/*', requireAuth);
+app.use('/dj/*', requireAuth);
+app.use('/agents/*', requireAuth);
+
 app.route('/recommendations', recommendationsRouter);
 app.route('/adventure', adventureRouter);
 app.route('/concerts', concertsRouter);
@@ -113,8 +130,8 @@ app.route('/dj', djWsRouter);
 app.route('/agents/cratedigger', cratediggerRouter);
 app.route('/agents/release-radar', releaseRadarRouter);
 
-// Admin — internal only; protect with IP allowlist or shared secret in prod
-app.get('/admin/cost', async (c) => {
+// Admin — protected by x-admin-secret header
+app.get('/admin/cost', requireAdmin, async (c) => {
   const days = await getCostDashboard(c.env);
   return c.json({ days });
 });

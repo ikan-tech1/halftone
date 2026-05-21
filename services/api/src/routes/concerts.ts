@@ -9,17 +9,18 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import type { AuthVariables } from '../middleware/auth';
 
 type ConcertEnv = {
   BANDSINTOWN_API_KEY?: string;
   DATABASE_URL: string;
 };
-type AppEnv = { Bindings: ConcertEnv };
+type AppEnv = { Bindings: ConcertEnv; Variables: AuthVariables };
 
 export const concertsRouter = new Hono<AppEnv>();
 
+// userId comes from requireAuth middleware — never from client query params
 const concertQuerySchema = z.object({
-  userId: z.string().uuid(),
   lat: z.coerce.number(),
   lng: z.coerce.number(),
   radiusMi: z.coerce.number().min(1).max(500).default(50),
@@ -37,7 +38,8 @@ interface ConcertResult {
 }
 
 concertsRouter.get('/', zValidator('query', concertQuerySchema), async (c) => {
-  const { userId, lat, lng, radiusMi, daysAhead } = c.req.valid('query');
+  const { lat, lng, radiusMi, daysAhead } = c.req.valid('query');
+  const userId = c.get('userId');
   const env = c.env;
 
   // HALFTONE-TEAM-6: Full Bandsintown integration

@@ -12,11 +12,12 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import type { AuthVariables } from '../../middleware/auth';
 import { type AIEnv, callClaude } from '../../handlers/ai/router';
 import { buildAgentTools as getDJAgentTools } from '../../handlers/ai/tools/dj-tools';
 
 type AgentEnv = AIEnv & { DATABASE_URL: string };
-type AppEnv = { Bindings: AgentEnv };
+type AppEnv = { Bindings: AgentEnv; Variables: AuthVariables };
 
 export const cratediggerRouter = new Hono<AppEnv>();
 
@@ -36,13 +37,14 @@ Strategy:
 
 Format: JSON array of { trackId, explanation, clusterLabel, estimatedPlayCount }`;
 
+// userId comes from requireAuth middleware — never trusted from client body
 const cratediggerBodySchema = z.object({
-  userId: z.string().uuid(),
   count: z.number().min(5).max(25).default(10),
 });
 
 cratediggerRouter.post('/', zValidator('json', cratediggerBodySchema), async (c) => {
-  const { userId, count } = c.req.valid('json');
+  const { count } = c.req.valid('json');
+  const userId = c.get('userId');
   const env = c.env;
 
   const { text } = await callClaude(env, {
