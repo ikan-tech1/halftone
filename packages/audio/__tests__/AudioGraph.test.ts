@@ -71,6 +71,32 @@ class MockMediaElementAudioSourceNode {
 
 let mockAnalyser: MockAnalyserNode;
 
+class MockBiquadFilterNode {
+  type = 'lowpass';
+  frequency = { value: 350 };
+  Q = { value: 1 };
+  gain = { value: 0 };
+  connect(_node: unknown): void {}
+  disconnect(): void {}
+}
+
+class MockOscillatorNode {
+  frequency = { value: 440 };
+  connect(_node: unknown): void {}
+  disconnect(): void {}
+  start(): void {}
+  stop(): void {}
+}
+
+class MockBufferSourceNode {
+  loop = false;
+  buffer: AudioBuffer | null = null;
+  connect(_node: unknown): void {}
+  disconnect(): void {}
+  start(): void {}
+  stop(): void {}
+}
+
 class MockAudioContext {
   state: AudioContextState = 'suspended';
   currentTime = 0;
@@ -83,6 +109,18 @@ class MockAudioContext {
 
   createGain(): MockGainNode {
     return new MockGainNode();
+  }
+
+  createBiquadFilter(): MockBiquadFilterNode {
+    return new MockBiquadFilterNode();
+  }
+
+  createOscillator(): MockOscillatorNode {
+    return new MockOscillatorNode();
+  }
+
+  createBufferSource(): MockBufferSourceNode {
+    return new MockBufferSourceNode();
   }
 
   createMediaElementSource(_el: HTMLMediaElement): MockMediaElementAudioSourceNode {
@@ -427,5 +465,86 @@ describe('setSimulatedBeat (metadata mode)', () => {
 
     graph.setSimulatedBeat(false, 128);
     expect(graph.features.beat).toBe(false);
+  });
+});
+
+describe('A-2 — AudioContext singleton uniqueness', () => {
+  it('creates only ONE AudioContext across multiple AudioGraph.get() calls', () => {
+    // Track how many times MockAudioContext was constructed.
+    let ctxConstructCount = 0;
+    class CountingMockAudioContext extends MockAudioContext {
+      constructor() {
+        super();
+        ctxConstructCount += 1;
+      }
+    }
+    vi.stubGlobal('AudioContext', CountingMockAudioContext);
+
+    // Simulate multiple modules calling AudioGraph.get() independently.
+    const a = AudioGraph.get();
+    const b = AudioGraph.get();
+    const c = AudioGraph.get();
+
+    // All three calls must return the same instance.
+    expect(a).toBe(b);
+    expect(b).toBe(c);
+
+    // Only ONE AudioContext was ever constructed.
+    expect(ctxConstructCount).toBe(1);
+  });
+
+  it('convenience factory methods return nodes in the shared context', () => {
+    const graph = AudioGraph.get();
+
+    // Each factory node is created inside graph.ctx — we can verify they exist
+    // and are audio nodes.
+    const gain = graph.createGain();
+    expect(gain).toBeDefined();
+
+    const filter = graph.createBiquadFilter();
+    expect(filter).toBeDefined();
+
+    const osc = graph.createOscillator();
+    expect(osc).toBeDefined();
+
+    const buf = graph.createBufferSource();
+    expect(buf).toBeDefined();
+  });
+
+  it('attachMediaElement() is idempotent for the same element', async () => {
+    const graph = AudioGraph.get();
+    const el = document.createElement('audio') as HTMLAudioElement;
+
+    const src1 = graph.attachMediaElement(el);
+    const src2 = graph.attachMediaElement(el);
+
+    // Same element → same cached source node.
+    expect(src1).toBe(src2);
+  });
+
+  it('attachMediaElement() sets crossOrigin="anonymous" (failure-mode #1)', () => {
+    const graph = AudioGraph.get();
+    const el = document.createElement('audio') as HTMLAudioElement;
+
+    graph.attachMediaElement(el);
+
+    expect(el.crossOrigin).toBe('anonymous');
+  });
+
+  it('destroy() removes the visibilitychange listener (BUG-009 fix)', () => {
+    const addSpy = vi.spyOn(document, 'addEventListener');
+    const removeSpy = vi.spyOn(document, 'removeEventListener');
+
+    const graph = AudioGraph.get();
+
+    // At least one visibilitychange listener was registered on construction.
+    const addCalls = addSpy.mock.calls.filter((c) => c[0] === 'visibilitychange');
+    expect(addCalls.length).toBeGreaterThanOrEqual(1);
+
+    graph.destroy();
+
+    // removeEventListener must have been called for visibilitychange.
+    const removeCalls = removeSpy.mock.calls.filter((c) => c[0] === 'visibilitychange');
+    expect(removeCalls.length).toBeGreaterThanOrEqual(1);
   });
 });

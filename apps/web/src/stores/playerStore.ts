@@ -8,6 +8,7 @@ import type {
   Station,
   VisualizerMode,
 } from '@halftone/state';
+import { AudioGraph } from '@halftone/audio';
 import { Howl, Howler } from 'howler';
 // src/stores/playerStore.ts
 import { create } from 'zustand';
@@ -416,10 +417,9 @@ export const usePlayerStore = create<PlayerStore>()(
       },
 
       play: () => {
-        const { sound, audioContext } = get();
-        if (audioContext && audioContext.state === 'suspended') {
-          void audioContext.resume();
-        }
+        const { sound } = get();
+        // A-2: always resume through the shared AudioGraph singleton.
+        void AudioGraph.get().resume();
         if (sound) sound.play();
       },
 
@@ -649,32 +649,23 @@ export const usePlayerStore = create<PlayerStore>()(
         const state = get();
         const { sound } = state;
         if (!sound) return;
-        if (state.sourceNode && state.analyser) return; // Already wired up.
+        if (state.sourceNode) return; // Already wired up.
 
         try {
-          type WindowWithWebkit = Window & { webkitAudioContext?: typeof AudioContext };
-          const w = window as WindowWithWebkit;
-          const AudioCtor = window.AudioContext || w.webkitAudioContext;
-          if (!AudioCtor) return;
+          // A-2: Use the shared AudioGraph singleton — never create a new AudioContext here.
+          // This ensures we stay under Safari's 4-context limit and all consumers
+          // (visualizer, ambient sounds) share the same audio graph.
+          const graph = AudioGraph.get();
+          const ctx = graph.ctx;
 
-          const ctx = state.audioContext ?? new AudioCtor();
           if (ctx.state === 'suspended') void ctx.resume();
 
           const node = (sound as unknown as HowlInternals)._sounds?.[0]?._node;
           if (!node) return;
 
-          let source: MediaElementAudioSourceNode;
-          try {
-            source = ctx.createMediaElementSource(node);
-          } catch {
-            // The element already has a MediaElementSource from a previous attach.
-            // Reuse the existing audio context but skip rewiring.
-            return;
-          }
-
-          // EQ chain — one biquad per band.
+          // EQ chain — one biquad per band, created through the shared context.
           const eqNodes = EQ_FREQUENCIES.map((freq, i) => {
-            const filter = ctx.createBiquadFilter();
+            const filter = graph.createBiquadFilter();
             if (i === 0) filter.type = 'lowshelf';
             else if (i === EQ_FREQUENCIES.length - 1) filter.type = 'highshelf';
             else filter.type = 'peaking';
@@ -684,25 +675,38 @@ export const usePlayerStore = create<PlayerStore>()(
             return filter;
           });
 
-          const gain = ctx.createGain();
+          const gain = graph.createGain();
           gain.gain.value = dbToGain(state.preampDb);
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 1024;
-          analyser.smoothingTimeConstant = 0.78;
 
-          // Wire: source -> eq1 -> eq2 -> ... -> gain -> analyser -> destination
+          // Wire: source → eq1 → ... → gain → analyser → destination.
+          // Use attachMediaElement for idempotent source creation with CORS handling.
+          let source: MediaElementAudioSourceNode;
+          try {
+            // Disconnect analyser from destination first so we can insert the EQ chain.
+            source = graph.attachMediaElement(node as HTMLAudioElement);
+            // Rewire: source → eqChain → gain → analyser → destination.
+            // attachMediaElement already wired source → analyser → destination;
+            // we need to insert the EQ/gain chain between source and analyser.
+            try { source.disconnect(graph.analyser); } catch { /* already disconnected */ }
+          } catch {
+            // Cross-origin stream or already connected — fall back gracefully.
+            return;
+          }
+
           let last: AudioNode = source;
           for (const f of eqNodes) {
             last.connect(f);
             last = f;
           }
           last.connect(gain);
-          gain.connect(analyser);
-          analyser.connect(ctx.destination);
+          gain.connect(graph.analyser);
+          graph.analyser.connect(ctx.destination);
 
+          // Expose the AudioGraph analyser in the store so legacy VisualizerCanvas
+          // consumers that read `playerStore.analyser` still work unchanged.
           set({
             audioContext: ctx,
-            analyser,
+            analyser: graph.analyser,
             sourceNode: source,
             gainNode: gain,
             eqNodes,

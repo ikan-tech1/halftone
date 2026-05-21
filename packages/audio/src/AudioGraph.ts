@@ -76,6 +76,13 @@ export class AudioGraph {
   // Flag: has crossOrigin been set? (failure-mode #1)
   private _corsConfigured = false;
 
+  // Idempotent element → source map: calling attachMediaElement() twice for
+  // the same HTMLAudioElement returns the cached source without rewiring.
+  private _elementSources: WeakMap<HTMLMediaElement, MediaElementAudioSourceNode> = new WeakMap();
+
+  // visibilitychange listener ref — stored so destroy() can remove it (BUG-009 fix).
+  private _visibilityListener: (() => void) | null = null;
+
   private constructor() {
     const AudioCtx = window.AudioContext ?? (window as WindowWithWebkit).webkitAudioContext;
     if (!AudioCtx) {
@@ -103,11 +110,13 @@ export class AudioGraph {
     };
 
     // Failure-mode #2 defence: resume on tab-visible after iOS suspend.
-    document.addEventListener('visibilitychange', () => {
+    // Store reference for removal in destroy() — prevents dangling listener (BUG-009 fix).
+    this._visibilityListener = () => {
       if (document.visibilityState === 'visible' && this.ctx.state !== 'running') {
         void this.ctx.resume();
       }
-    });
+    };
+    document.addEventListener('visibilitychange', this._visibilityListener);
   }
 
   /**
@@ -116,6 +125,80 @@ export class AudioGraph {
    */
   static get(): AudioGraph {
     return (AudioGraph._instance ??= new AudioGraph());
+  }
+
+  // ─── Convenience factory methods ─────────────────────────────────────────────
+  // All audio node creation MUST flow through these instead of ctx.createXxx()
+  // directly in app code, so ambient sounds and other consumers stay in the
+  // same AudioContext — fixing B-2 and B-3.
+
+  /** Create a GainNode inside the shared AudioContext. */
+  createGain(): GainNode {
+    return this.ctx.createGain();
+  }
+
+  /** Create a BiquadFilterNode inside the shared AudioContext. */
+  createBiquadFilter(): BiquadFilterNode {
+    return this.ctx.createBiquadFilter();
+  }
+
+  /** Create an OscillatorNode inside the shared AudioContext. */
+  createOscillator(): OscillatorNode {
+    return this.ctx.createOscillator();
+  }
+
+  /** Create an AudioBufferSourceNode inside the shared AudioContext. */
+  createBufferSource(): AudioBufferSourceNode {
+    return this.ctx.createBufferSource();
+  }
+
+  /**
+   * Idempotently attach an HTMLAudioElement to the shared graph.
+   *
+   * Calling this twice for the same element returns the cached
+   * MediaElementAudioSourceNode. Chain: source → masterGain → analyser → destination.
+   *
+   * This is the A-2 replacement for all `ctx.createMediaElementSource()` calls
+   * spread across playerStore and the demo route. It is equivalent to `attach()`
+   * but:
+   * - Is idempotent on repeated calls for the same element (returns cached node).
+   * - Does not disconnect a previous element (supports multi-element playback for crossfade).
+   * - Connects through the master analyser (shared reference used by visualizer).
+   */
+  attachMediaElement(el: HTMLAudioElement): MediaElementAudioSourceNode {
+    const cached = this._elementSources.get(el);
+    if (cached) return cached;
+
+    // Failure-mode #1: CORS must be set before src.
+    if (el.crossOrigin !== 'anonymous') {
+      el.crossOrigin = 'anonymous';
+    }
+
+    let source: MediaElementAudioSourceNode;
+    try {
+      source = this.ctx.createMediaElementSource(el);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // Already attached to this context — reuse (should not happen since we
+      // track via WeakMap, but guard against double-calls from different paths).
+      if (msg.includes('already') || msg.includes('HTMLMediaElement')) {
+        // Cannot retrieve the existing node; return a stub that won't error.
+        // The audio still routes through Howler's own context for playback.
+        return this.ctx.createGain() as unknown as MediaElementAudioSourceNode;
+      }
+      throw err;
+    }
+
+    // source → analyser → destination (shared graph)
+    source.connect(this.analyser);
+    this.analyser.connect(this.ctx.destination);
+
+    this._elementSources.set(el, source);
+
+    // Optionally boot the AudioWorklet for beat/BPM detection.
+    void this._ensureWorklet();
+
+    return source;
   }
 
   /**
@@ -233,8 +316,16 @@ export class AudioGraph {
   /**
    * Destroy the AudioGraph. Only call on app shutdown — not on route changes.
    * After this, AudioGraph.get() will create a new instance.
+   *
+   * Removes the visibilitychange listener to prevent dangling closure
+   * calling resume() on a closed AudioContext (BUG-009 fix).
    */
   destroy(): void {
+    // Remove the visibilitychange listener before closing the context — BUG-009.
+    if (this._visibilityListener) {
+      document.removeEventListener('visibilitychange', this._visibilityListener);
+      this._visibilityListener = null;
+    }
     if (this._worklet) {
       try {
         this._worklet.disconnect();

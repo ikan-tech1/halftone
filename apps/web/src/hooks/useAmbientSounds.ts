@@ -1,4 +1,5 @@
 import type { AmbientSoundType } from '@halftone/state';
+import { AudioGraph } from '@halftone/audio';
 import { useEffect, useRef } from 'react';
 import { AMBIENT_TYPES, useAmbientStore } from '../stores/ambientStore';
 
@@ -101,11 +102,16 @@ function getBuffer(
 /**
  * Build the per-type audio chain. Returns a Layer with source + final gain node
  * so the caller can wire .gain into the master mix and control fade-in/out.
+ *
+ * A-2: All nodes are created through AudioGraph.get() convenience methods so
+ * they all live in the single shared AudioContext.
  */
 function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundType): Layer {
-  const source = ctx.createBufferSource();
+  // A-2: Use AudioGraph factory methods — these create nodes inside the shared context.
+  const graph = AudioGraph.get();
+  const source = graph.createBufferSource();
   source.loop = true;
-  const gain = ctx.createGain();
+  const gain = graph.createGain();
   gain.gain.value = 0;
   const filters: BiquadFilterNode[] = [];
   let lfo: OscillatorNode | null = null;
@@ -114,10 +120,10 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
   switch (type) {
     case 'rain': {
       source.buffer = getBuffer(ctx, cache, 'white');
-      const hp = ctx.createBiquadFilter();
+      const hp = graph.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 1200;
-      const lp = ctx.createBiquadFilter();
+      const lp = graph.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 8000;
       filters.push(hp, lp);
@@ -125,14 +131,14 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
     }
     case 'ocean': {
       source.buffer = getBuffer(ctx, cache, 'pink');
-      const lp = ctx.createBiquadFilter();
+      const lp = graph.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 600;
       filters.push(lp);
       // Slow LFO that breathes the gain like waves.
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 0.08;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 0.5; // amplitude of breath
       lfo.connect(lfoGain);
       lfoGain.connect(gain.gain);
@@ -152,15 +158,15 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
     }
     case 'wind': {
       source.buffer = getBuffer(ctx, cache, 'pink');
-      const bp = ctx.createBiquadFilter();
+      const bp = graph.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.value = 500;
       bp.Q.value = 0.7;
       filters.push(bp);
       // LFO sweeps the bandpass center to simulate gusts.
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 0.12;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 350;
       lfo.connect(lfoGain);
       lfoGain.connect(bp.frequency);
@@ -168,17 +174,17 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
     }
     case 'fire': {
       source.buffer = getBuffer(ctx, cache, 'brown');
-      const lp = ctx.createBiquadFilter();
+      const lp = graph.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 900;
-      const hp = ctx.createBiquadFilter();
+      const hp = graph.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 120;
       filters.push(lp, hp);
       // Subtle flicker LFO on gain.
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 4;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 0.15;
       lfo.connect(lfoGain);
       lfoGain.connect(gain.gain);
@@ -188,16 +194,16 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
       // Rumbling low brown noise + slow gain LFO (~0.05Hz) that breathes
       // up to a near-clip "rumble" peak. Subtle without being silly.
       source.buffer = getBuffer(ctx, cache, 'brown');
-      const lp = ctx.createBiquadFilter();
+      const lp = graph.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 200;
-      const lp2 = ctx.createBiquadFilter();
+      const lp2 = graph.createBiquadFilter();
       lp2.type = 'lowpass';
       lp2.frequency.value = 400;
       filters.push(lp, lp2);
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 0.06;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 0.9;
       lfo.connect(lfoGain);
       lfoGain.connect(gain.gain);
@@ -206,16 +212,16 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
     case 'forest': {
       // Pink noise gently filtered to suggest leaves + a slow LFO mood.
       source.buffer = getBuffer(ctx, cache, 'pink');
-      const hp = ctx.createBiquadFilter();
+      const hp = graph.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 600;
-      const lp = ctx.createBiquadFilter();
+      const lp = graph.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = 4500;
       filters.push(hp, lp);
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 0.1;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 0.3;
       lfo.connect(lfoGain);
       lfoGain.connect(gain.gain);
@@ -224,14 +230,14 @@ function buildLayer(ctx: AudioContext, cache: BufferCache, type: AmbientSoundTyp
     case 'crickets': {
       // Narrow bandpass at ~5kHz on white noise + fast LFO chirp on gain.
       source.buffer = getBuffer(ctx, cache, 'white');
-      const bp = ctx.createBiquadFilter();
+      const bp = graph.createBiquadFilter();
       bp.type = 'bandpass';
       bp.frequency.value = 5000;
       bp.Q.value = 12;
       filters.push(bp);
-      lfo = ctx.createOscillator();
+      lfo = graph.createOscillator();
       lfo.frequency.value = 8;
-      lfoGain = ctx.createGain();
+      lfoGain = graph.createGain();
       lfoGain.gain.value = 0.6;
       lfo.connect(lfoGain);
       lfoGain.connect(gain.gain);
@@ -296,11 +302,17 @@ function teardownLayer(layer: Layer): void {
  * Wires up procedural ambient sound layers. Runs once per app (mount the hook
  * in a single host such as App.tsx or AmbientMixer). The actual mix is driven
  * by the ambient store; the hook just keeps the audio graph in sync.
+ *
+ * A-2: All audio nodes are created through the shared AudioGraph singleton
+ * so they share the single AudioContext (fixes B-3 / the second AudioContext
+ * that previously lived exclusively in this hook).
  */
 export function useAmbientSounds(): void {
   const enabled = useAmbientStore((s) => s.enabled);
   const volumes = useAmbientStore((s) => s.volumes);
   const masterVolume = useAmbientStore((s) => s.masterVolume);
+  // ctxRef now holds a reference to the shared AudioGraph context —
+  // it is NEVER closed by this hook (only the AudioGraph singleton owns its lifecycle).
   const ctxRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
   const layersRef = useRef<Partial<Record<AmbientSoundType, Layer>>>({});
@@ -308,7 +320,7 @@ export function useAmbientSounds(): void {
 
   useEffect(() => {
     if (!enabled) {
-      // Tear down everything when disabled.
+      // Tear down everything when disabled — but do NOT close the shared context.
       const layers = layersRef.current;
       Object.values(layers).forEach((layer) => {
         if (layer) teardownLayer(layer);
@@ -323,23 +335,15 @@ export function useAmbientSounds(): void {
         }
         masterRef.current = null;
       }
-      const ctx = ctxRef.current;
-      if (ctx && ctx.state !== 'closed') {
-        void ctx.close();
-        ctxRef.current = null;
-      }
+      // A-2: Never close the shared AudioGraph context here — it is owned by the singleton.
+      ctxRef.current = null;
       return;
     }
 
-    // Lazily create the audio context the first time the user enables ambient.
-    type WindowWithWebkit = Window & { webkitAudioContext?: typeof AudioContext };
-    const w = window as WindowWithWebkit;
-    const AudioCtor = window.AudioContext || w.webkitAudioContext;
-    if (!AudioCtor) return;
-
-    if (!ctxRef.current) {
-      ctxRef.current = new AudioCtor();
-    }
+    // A-2: Use the shared AudioGraph singleton context instead of creating a new one.
+    // This is the fix for B-3 — the third AudioContext that previously existed here.
+    const graph = AudioGraph.get();
+    ctxRef.current = graph.ctx;
     const ctx = ctxRef.current;
     if (ctx.state === 'suspended') void ctx.resume();
 
