@@ -97,7 +97,7 @@
     "notification": {},
     "dialog": {},
     "fs": {
-      "scope": ["$APPDATA/*", "$HOME/*", "$DOCUMENT/*", "$DESKTOP/*", "$DOWNLOAD/*"]
+      "scope": ["$APPDATA/*", "$AUDIO/*", "$MUSIC/*", "$DOCUMENT/*", "$DOWNLOAD/*"]
     },
     "process": {}
   }

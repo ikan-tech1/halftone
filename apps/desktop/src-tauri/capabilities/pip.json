@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pip",
+  "description": "Minimal capability for the Picture-in-Picture window — only audio-feature events",
+  "windows": ["pip"],
+  "permissions": [
+    "core:event:allow-listen"
+  ]
+}
