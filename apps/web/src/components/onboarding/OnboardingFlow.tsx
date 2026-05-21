@@ -1,18 +1,36 @@
+/**
+ * `OnboardingFlow` — the editorial welcome moment per DESIGN_MANIFESTO §6.C.
+ *
+ * Replaces the previous gradient-and-emoji pop-over that still quoted the
+ * retired Eashan Radio framing. The new flow is a single full-bleed
+ * editorial experience composed of three steps:
+ *
+ *   1. Hero — PP Editorial New italic statement on Newsprint paper, the
+ *      Mubi-style "Today's Halftone" curator card. No modal chrome.
+ *   2. Sources — three riso-print cards (Apple Music / Subsonic /
+ *      Internet Archive). Pick one; we wire it later in Settings.
+ *   3. Season — four canvas options (Newsprint / Press Black / Bruise /
+ *      Adaptive) per DESIGN_MANIFESTO §3.
+ *
+ * Three steps max; each step is full-bleed editorial. No emoji. No
+ * gradient. No retired "Eashan Radio" copy. The voice is the one set
+ * out in §7: warm, specific, short sentences, no banned words.
+ *
+ * The flow still ships as a modal overlay (mounted by FirstTimeDetector)
+ * so first-run users encounter it before they reach the Home route. Once
+ * complete, `markOnboardingComplete()` persists the localStorage flag and
+ * the flow never returns.
+ */
+
 import { usePrefersReducedMotion } from '@halftone/util';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Compass, Sparkles, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MOODS } from '../../data/moods';
-import { STATIONS } from '../../data/stations';
-import { usePlayerStore } from '../../stores/playerStore';
-import { useUIStore } from '../../stores/uiStore';
-import { cn } from '../../utils/cn';
+import { ArrowRight, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Tooltip } from '../shared/Tooltip';
+import { DotMark } from '../nav/MagazineTopNav';
 
 const ONBOARDING_KEY = 'halftone-onboarded';
-const ONBOARDING_VERSION = '3';
-const STEP_COUNT = 4;
-const AUTO_ADVANCE_MS = 5000;
+const ONBOARDING_VERSION = '4';
 
 export function markOnboardingComplete(): void {
   try {
@@ -25,7 +43,7 @@ export function markOnboardingComplete(): void {
 export function hasCompletedOnboarding(): boolean {
   try {
     const value = localStorage.getItem(ONBOARDING_KEY);
-    return value === ONBOARDING_VERSION || value === '2' || value === '1';
+    return value === ONBOARDING_VERSION || value === '3' || value === '2' || value === '1';
   } catch (err) {
     console.warn('[OnboardingFlow] Failed to read onboarding flag', err);
     return false;
@@ -37,25 +55,96 @@ interface OnboardingFlowProps {
   onClose: () => void;
 }
 
-export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
-  const [step, setStep] = useState(0);
-  const [selectedMood, setSelectedMood] = useState<string | null>(null);
-  const [interacted, setInteracted] = useState(false);
-  const setActiveMoodFilter = useUIStore((s) => s.setActiveMoodFilter);
-  const setActiveSection = useUIStore((s) => s.setActiveSection);
-  const setStation = usePlayerStore((s) => s.setStation);
-  const prefersReduced = usePrefersReducedMotion();
-  const autoAdvanceTimer = useRef<number | null>(null);
+type Step = 'hero' | 'source' | 'season';
+const STEP_ORDER: Step[] = ['hero', 'source', 'season'];
 
-  // Reset step every time the flow re-opens.
+interface SourceOption {
+  id: 'apple-music' | 'subsonic' | 'internet-archive';
+  name: string;
+  description: string;
+  paper: string;
+  ink: string;
+}
+
+const SOURCES: SourceOption[] = [
+  {
+    id: 'apple-music',
+    name: 'Apple Music',
+    description: 'Your full library and playlists.',
+    paper: '#FF4D2E',
+    ink: '#F4EFE6',
+  },
+  {
+    id: 'subsonic',
+    name: 'Subsonic',
+    description: 'Your own server. Navidrome works too.',
+    paper: '#1E3FFF',
+    ink: '#F4EFE6',
+  },
+  {
+    id: 'internet-archive',
+    name: 'Internet Archive',
+    description: 'Free, lossless, public-domain music.',
+    paper: '#E2A93B',
+    ink: '#0B0A07',
+  },
+];
+
+interface SeasonOption {
+  id: 'newsprint' | 'press-black' | 'bruise' | 'adaptive';
+  name: string;
+  description: string;
+  paper: string;
+  ink: string;
+  inkMuted: string;
+}
+
+const SEASONS: SeasonOption[] = [
+  {
+    id: 'newsprint',
+    name: 'Newsprint',
+    description: 'Warm off-white. Day.',
+    paper: '#F4EFE6',
+    ink: '#0B0A07',
+    inkMuted: 'rgba(11,10,7,0.55)',
+  },
+  {
+    id: 'press-black',
+    name: 'Press Black',
+    description: 'Warm black. Cinematic.',
+    paper: '#0B0A07',
+    ink: '#F4EFE6',
+    inkMuted: 'rgba(244,239,230,0.55)',
+  },
+  {
+    id: 'bruise',
+    name: 'Bruise',
+    description: 'Late night. After-midnight.',
+    paper: '#3B0F4A',
+    ink: '#F4EFE6',
+    inkMuted: 'rgba(244,239,230,0.6)',
+  },
+  {
+    id: 'adaptive',
+    name: 'Adaptive',
+    description: 'The album picks the paper.',
+    paper: 'linear-gradient(135deg, #F4EFE6 0%, #FF4D2E 45%, #3B0F4A 100%)',
+    ink: '#0B0A07',
+    inkMuted: 'rgba(11,10,7,0.55)',
+  },
+];
+
+export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [selectedSource, setSelectedSource] = useState<SourceOption['id'] | null>(null);
+  const [selectedSeason, setSelectedSeason] = useState<SeasonOption['id'] | null>(null);
+  const prefersReduced = usePrefersReducedMotion();
+  const step = STEP_ORDER[stepIdx] ?? 'hero';
+
   useEffect(() => {
-    if (open) {
-      setStep(0);
-      setInteracted(false);
-    }
+    if (open) setStepIdx(0);
   }, [open]);
 
-  // Allow Escape to skip.
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent): void => {
@@ -68,41 +157,13 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
-  // Auto-advance every 5s unless the user has interacted with the modal.
-  useEffect(() => {
-    if (!open || interacted) {
-      if (autoAdvanceTimer.current !== null) {
-        window.clearTimeout(autoAdvanceTimer.current);
-        autoAdvanceTimer.current = null;
-      }
-      return;
+  const handleNext = (): void => {
+    if (stepIdx < STEP_ORDER.length - 1) {
+      setStepIdx(stepIdx + 1);
+    } else {
+      markOnboardingComplete();
+      onClose();
     }
-    autoAdvanceTimer.current = window.setTimeout(() => {
-      if (step < STEP_COUNT - 1) {
-        setStep((s) => s + 1);
-      } else {
-        markOnboardingComplete();
-        onClose();
-      }
-    }, AUTO_ADVANCE_MS);
-    return () => {
-      if (autoAdvanceTimer.current !== null) {
-        window.clearTimeout(autoAdvanceTimer.current);
-        autoAdvanceTimer.current = null;
-      }
-    };
-  }, [open, step, interacted, onClose]);
-
-  const finish = (): void => {
-    if (selectedMood) {
-      setActiveMoodFilter(selectedMood);
-      setActiveSection('discover');
-      const matches = STATIONS.filter((s) => s.moods.includes(selectedMood));
-      const pick = matches[Math.floor(Math.random() * matches.length)];
-      if (pick) setStation(pick);
-    }
-    markOnboardingComplete();
-    onClose();
   };
 
   const handleSkip = (): void => {
@@ -110,14 +171,8 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
     onClose();
   };
 
-  // Pick 6 station icons for the welcome screen, deterministically.
-  const previewIcons = useMemo(
-    () =>
-      STATIONS.slice(0, 16)
-        .filter((_, i) => i % 2 === 0)
-        .slice(0, 8),
-    [],
-  );
+  const nextLabel =
+    step === 'hero' ? 'Begin' : step === 'source' ? 'Continue' : 'Listen';
 
   return (
     <AnimatePresence>
@@ -126,384 +181,477 @@ export function OnboardingFlow({ open, onClose }: OnboardingFlowProps) {
           initial={prefersReduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={prefersReduced ? { duration: 0 } : { duration: 0.3 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-black/80"
+          transition={prefersReduced ? { duration: 0 } : { duration: 0.32 }}
+          className="fixed inset-0 z-[70] flex flex-col"
           role="dialog"
           aria-modal="true"
           aria-label="Welcome to Halftone"
+          style={{
+            background: 'var(--ht-paper)',
+            color: 'var(--ht-ink)',
+          }}
         >
-          {/* Animated orbs behind everything */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-            <div
-              className="absolute w-[520px] h-[520px] rounded-full blur-[100px] opacity-40 "
-              style={{ background: 'var(--ht-accent)', top: '-10%', left: '10%' }}
-            />
-            <div
-              className="absolute w-[420px] h-[420px] rounded-full blur-[100px] opacity-30 "
-              style={{
-                background: 'var(--ht-cobalt)',
-                bottom: '-15%',
-                right: '5%',
-                animationDelay: '5s',
-              }}
-            />
-          </div>
-
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
-            transition={
-              prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1.04, 0.32, 1.02] }
-            }
-            className="relative w-full max-w-xl rounded-[var(--radius-xl)]  overflow-hidden"
-            style={{ background: 'rgba(10, 10, 16, 0.88)' }}
-            onPointerDown={() => setInteracted(true)}
-            onKeyDown={() => setInteracted(true)}
-          >
+          {/* Top strip — wordmark + step rule + skip */}
+          <header className="flex items-center justify-between px-6 sm:px-12 pt-6 sm:pt-8">
+            <span
+              className="font-display italic"
+              style={{ fontSize: '22px', color: 'var(--ht-ink)' }}
+            >
+              halftone
+            </span>
+            <div className="hidden sm:flex items-center gap-3">
+              {STEP_ORDER.map((s, i) => (
+                <span
+                  key={s}
+                  aria-hidden="true"
+                  className="inline-block"
+                  style={{
+                    width: i === stepIdx ? 36 : 12,
+                    height: 2,
+                    background:
+                      i === stepIdx
+                        ? 'var(--ht-accent)'
+                        : i < stepIdx
+                          ? 'var(--ht-ink)'
+                          : 'rgba(11,10,7,0.18)',
+                    transition: 'width 240ms cubic-bezier(0.16, 1.04, 0.32, 1.02)',
+                  }}
+                />
+              ))}
+            </div>
             <Tooltip content="Skip (Esc)" position="left">
               <button
                 type="button"
                 onClick={handleSkip}
-                aria-label="Skip onboarding"
-                className="absolute top-4 right-4 z-10 p-2 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                aria-label="Skip welcome"
+                className="inline-flex items-center justify-center w-9 h-9 transition-colors"
+                style={{ color: 'rgba(11,10,7,0.55)', background: 'transparent' }}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             </Tooltip>
+          </header>
 
-            <div className="px-8 sm:px-10 pt-10 pb-8 min-h-[460px] flex flex-col">
-              <AnimatePresence mode="wait">
-                {step === 0 && <WelcomeStep key="welcome" previewIcons={previewIcons} />}
-                {step === 1 && <DiscoverStep key="discover" />}
-                {step === 2 && <ControlsStep key="controls" />}
-                {step === 3 && (
-                  <EnjoyStep key="enjoy" selectedMood={selectedMood} onSelect={setSelectedMood} />
-                )}
-              </AnimatePresence>
+          {/* Main editorial canvas */}
+          <main className="flex-1 min-h-0 flex items-center px-6 sm:px-12 pb-12 pt-4 overflow-hidden">
+            <AnimatePresence mode="wait">
+              {step === 'hero' && <HeroStep key="hero" />}
+              {step === 'source' && (
+                <SourceStep
+                  key="source"
+                  selected={selectedSource}
+                  onSelect={setSelectedSource}
+                />
+              )}
+              {step === 'season' && (
+                <SeasonStep
+                  key="season"
+                  selected={selectedSeason}
+                  onSelect={setSelectedSeason}
+                />
+              )}
+            </AnimatePresence>
+          </main>
 
-              <div className="flex-1" />
-
-              <div className="mt-6 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  {Array.from({ length: STEP_COUNT }).map((_, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        'h-1.5 rounded-full transition-all duration-300',
-                        i === step ? 'w-8 bg-[var(--ht-accent)]' : 'w-1.5 bg-[var(--border-hover)]',
-                      )}
-                      style={i === step ? { background: 'var(--ht-accent)' } : undefined}
-                    />
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSkip}
-                    className="px-4 py-2.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                  >
-                    Skip tour
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (step < STEP_COUNT - 1) setStep(step + 1);
-                      else finish();
-                    }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-white transition-transform hover:scale-105"
-                    style={{
-                      background: 'var(--ht-accent)',
-                      boxShadow: 'var(--ht-elev-paper)',
-                    }}
-                  >
-                    {step < STEP_COUNT - 1 ? 'Next' : selectedMood ? 'Start listening' : 'Finish'}
-                    <ArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
-              <p className="mt-3 text-center text-[10px] font-mono uppercase tracking-[0.25em] text-[var(--text-tertiary)]">
-                Press{' '}
-                <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-secondary)]">
-                  Esc
-                </kbd>{' '}
-                to skip · auto-advances in 5s
+          {/* Footer — primary CTA + small folio caption */}
+          <footer className="flex items-center justify-between px-6 sm:px-12 pb-8 sm:pb-10">
+            <div className="flex items-center gap-3">
+              <DotMark />
+              <p
+                className="hidden sm:block"
+                style={{
+                  fontFamily: 'var(--ht-font-mono)',
+                  fontSize: 'var(--ht-size-micro)',
+                  color: 'rgba(11,10,7,0.55)',
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {step === 'hero'
+                  ? 'A music app, designed.'
+                  : step === 'source'
+                    ? 'Step two of three — a source.'
+                    : 'Step three of three — a season.'}
               </p>
             </div>
-          </motion.div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              data-testid="onboarding-next"
+              className="inline-flex items-center gap-2 px-6 py-3 transition-colors"
+              style={{
+                fontFamily: 'var(--ht-font-body)',
+                fontSize: 'var(--ht-size-body)',
+                fontWeight: 600,
+                background: 'var(--ht-ink)',
+                color: 'var(--ht-paper)',
+                letterSpacing: '0.04em',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              {nextLabel}
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </footer>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
-function WelcomeStep({ previewIcons }: { previewIcons: typeof STATIONS }) {
+// ─── Steps ────────────────────────────────────────────────────────────────
+
+function HeroStep() {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col items-center text-center"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -18 }}
+      transition={{ duration: 0.42, ease: [0.16, 1.04, 0.32, 1.02] }}
+      className="w-full max-w-[1280px] mx-auto grid lg:grid-cols-12 gap-8 items-center"
     >
-      <div className="relative mb-6 h-32 w-full flex items-center justify-center">
-        {previewIcons.map((station, i) => {
-          const angle = (i / previewIcons.length) * Math.PI * 2;
-          const r = 70;
-          const x = Math.cos(angle) * r;
-          const y = Math.sin(angle) * r;
-          return (
-            <motion.span
-              key={station.id}
-              initial={{ opacity: 0, x: 0, y: 0, scale: 0 }}
-              animate={{
-                opacity: 1,
-                x,
-                y,
-                scale: 1,
-                rotate: [0, 5, -5, 0],
-              }}
-              transition={{
-                opacity: { duration: 0.4, delay: 0.1 + i * 0.05 },
-                x: { duration: 0.5, delay: 0.1 + i * 0.05, type: 'spring', stiffness: 90 },
-                y: { duration: 0.5, delay: 0.1 + i * 0.05, type: 'spring', stiffness: 90 },
-                scale: { duration: 0.4, delay: 0.1 + i * 0.05 },
-                rotate: {
-                  duration: 6,
-                  repeat: Number.POSITIVE_INFINITY,
-                  ease: 'easeInOut',
-                  delay: i * 0.2,
-                },
-              }}
-              className="absolute text-3xl flex items-center justify-center w-12 h-12 rounded-2xl"
-              style={{
-                background: `linear-gradient(135deg, ${station.color}33, ${station.color}11)`,
-                border: `1px solid ${station.color}44`,
-              }}
-              aria-hidden="true"
-            >
-              {station.icon}
-            </motion.span>
-          );
-        })}
-        <motion.span
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.5, type: 'spring' }}
-          className="text-4xl w-14 h-14 rounded-3xl flex items-center justify-center relative z-10"
-          style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
-          aria-hidden="true"
+      <div className="lg:col-span-7">
+        <p
+          className="mb-6"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: 'var(--ht-size-micro)',
+            color: 'rgba(11,10,7,0.55)',
+            letterSpacing: '0.16em',
+            textTransform: 'uppercase',
+          }}
         >
-          ✦
-        </motion.span>
+          Welcome
+        </p>
+        <h1
+          className="font-display italic mb-6"
+          style={{
+            color: 'var(--ht-ink)',
+            fontSize: 'clamp(56px, 9vw, 128px)',
+            lineHeight: 0.95,
+            letterSpacing: '-0.02em',
+          }}
+        >
+          Music,
+          <br />
+          designed.
+        </h1>
+        <p
+          className="max-w-[44ch]"
+          style={{
+            fontFamily: 'var(--ht-font-body)',
+            fontSize: 'var(--ht-size-body-lg, 18px)',
+            color: 'rgba(11,10,7,0.72)',
+            lineHeight: 1.55,
+          }}
+        >
+          Halftone reads like a magazine and sounds like the record store at
+          the corner. Connect a source. Pick a paper. Listen.
+        </p>
       </div>
 
-      <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
-        Welcome
-      </p>
-      <h2
-        className="font-display text-3xl sm:text-4xl font-semibold mb-3"
-        style={{ color: 'var(--ht-text)' }}
-      >
-        Your personal radio room
-      </h2>
-      <p className="text-[var(--text-secondary)] max-w-md leading-relaxed">
-        {STATIONS.length} hand-picked streams. Zero algorithms. Built for late nights, deep focus,
-        and quiet detours.
-      </p>
-    </motion.div>
-  );
-}
-
-function DiscoverStep() {
-  const samples = useMemo(() => STATIONS.filter((_, i) => i % 3 === 0).slice(0, 6), []);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col items-center text-center"
-    >
-      <motion.div
-        initial={{ scale: 0, rotate: -30 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ duration: 0.5, type: 'spring' }}
-        className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center text-white"
-        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
+      <aside
+        className="lg:col-span-5 relative aspect-[4/5] w-full max-w-[420px] mx-auto"
         aria-hidden="true"
       >
-        <Compass size={26} />
-      </motion.div>
-      <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
-        Discover
-      </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">Find your frequency</h2>
-      <p className="text-[var(--text-secondary)] max-w-md mb-6">
-        Browse by mood, genre, or source. Or hit{' '}
-        <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)]">
-          ⌘K
-        </kbd>{' '}
-        to search everything at once.
-      </p>
-
-      <div className="grid grid-cols-3 gap-2 max-w-md w-full">
-        {samples.map((station, i) => (
-          <motion.div
-            key={station.id}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 + i * 0.06 }}
-            className="flex flex-col items-center gap-1 p-3 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
-          >
-            <span className="text-2xl" aria-hidden="true">
-              {station.icon}
-            </span>
-            <span className="font-display text-[10px] font-semibold text-[var(--text-primary)] truncate w-full">
-              {station.name}
-            </span>
-          </motion.div>
-        ))}
-      </div>
+        {/* Riso-style two-color tile that doubles as the curator hero —
+            no rendered cover art is necessary; the editorial composition
+            is the content. */}
+        <div
+          className="absolute inset-0"
+          style={{ background: 'var(--ht-accent)' }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle, rgba(11,10,7,0.18) 1.5px, transparent 1.5px)',
+            backgroundSize: '14px 14px',
+          }}
+        />
+        <div
+          className="absolute inset-0 flex items-end justify-start p-8"
+          style={{
+            background:
+              'linear-gradient(180deg, transparent 40%, rgba(11,10,7,0.55) 100%)',
+          }}
+        >
+          <div>
+            <p
+              className="mb-2"
+              style={{
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 'var(--ht-size-micro)',
+                color: 'rgba(244,239,230,0.85)',
+                letterSpacing: '0.18em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Today's Halftone
+            </p>
+            <p
+              className="font-display italic"
+              style={{
+                color: 'var(--ht-paper)',
+                fontSize: 'clamp(28px, 3.5vw, 44px)',
+                lineHeight: 1.05,
+              }}
+            >
+              Handpicked
+              <br />
+              by the room you're in.
+            </p>
+          </div>
+        </div>
+      </aside>
     </motion.div>
   );
 }
 
-function ControlsStep() {
-  const shortcuts: Array<{ keys: string[]; label: string }> = [
-    { keys: ['Space'], label: 'Play / Pause' },
-    { keys: ['←', '→'], label: 'Skip stations' },
-    { keys: ['↑', '↓'], label: 'Volume' },
-    { keys: ['R'], label: 'Random station' },
-    { keys: ['T'], label: 'Cycle visualizer' },
-    { keys: ['⌘', 'K'], label: 'Command palette' },
-    { keys: ['?'], label: 'All shortcuts' },
-  ];
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col items-center text-center"
-    >
-      <motion.div
-        initial={{ scale: 0, rotate: -30 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ duration: 0.5, type: 'spring' }}
-        className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center"
-        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
-        aria-hidden="true"
-      >
-        ⌨
-      </motion.div>
-      <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
-        Control
-      </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">
-        Move at the speed of thought
-      </h2>
-      <p className="text-[var(--text-secondary)] max-w-md mb-5">
-        Every action has a keyboard shortcut. Hit{' '}
-        <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)]">
-          ?
-        </kbd>{' '}
-        anytime for the full list.
-      </p>
-
-      <ul className="w-full max-w-sm space-y-1.5">
-        {shortcuts.map((s, i) => (
-          <motion.li
-            key={s.label}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.15 + i * 0.05, duration: 0.3 }}
-            className="flex items-center justify-between gap-3 px-3 py-1.5 rounded-[var(--radius)] bg-[var(--bg-surface)] border border-[var(--border-strong)]"
-          >
-            <span className="text-xs text-[var(--text-primary)]">{s.label}</span>
-            <span className="flex gap-1">
-              {s.keys.map((k) => (
-                <kbd
-                  key={k}
-                  className="font-mono text-[10px] px-2 py-0.5 rounded bg-[var(--bg-secondary)] border border-[var(--border-strong)] text-[var(--text-secondary)] min-w-[22px] text-center"
-                >
-                  {k}
-                </kbd>
-              ))}
-            </span>
-          </motion.li>
-        ))}
-      </ul>
-    </motion.div>
-  );
-}
-
-function EnjoyStep({
-  selectedMood,
+function SourceStep({
+  selected,
   onSelect,
 }: {
-  selectedMood: string | null;
-  onSelect: (mood: string) => void;
+  selected: SourceOption['id'] | null;
+  onSelect: (id: SourceOption['id']) => void;
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col items-center text-center"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -18 }}
+      transition={{ duration: 0.36, ease: [0.16, 1.04, 0.32, 1.02] }}
+      className="w-full max-w-[1280px] mx-auto"
     >
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 0.45, type: 'spring' }}
-        className="mb-5 text-4xl w-14 h-14 rounded-2xl flex items-center justify-center"
-        style={{ background: 'var(--ht-accent)', boxShadow: 'var(--ht-elev-paper)' }}
-        aria-hidden="true"
+      <p
+        className="mb-3"
+        style={{
+          fontFamily: 'var(--ht-font-mono)',
+          fontSize: 'var(--ht-size-micro)',
+          color: 'rgba(11,10,7,0.55)',
+          letterSpacing: '0.16em',
+          textTransform: 'uppercase',
+        }}
       >
-        <Sparkles size={26} className="text-white" />
-      </motion.div>
-      <p className="text-[10px] uppercase tracking-[0.25em] font-mono text-[var(--text-tertiary)] mb-2">
-        Enjoy
+        A source
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl font-semibold mb-3">Pick a mood</h2>
-      <p className="text-[var(--text-secondary)] max-w-md mb-6">
-        We'll spin up a station that matches. You can change this anytime.
+      <h2
+        className="font-display italic mb-3"
+        style={{
+          color: 'var(--ht-ink)',
+          fontSize: 'clamp(40px, 6vw, 84px)',
+          lineHeight: 0.95,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        Where does the music live?
+      </h2>
+      <p
+        className="max-w-[52ch] mb-10"
+        style={{
+          fontFamily: 'var(--ht-font-body)',
+          fontSize: 'var(--ht-size-body)',
+          color: 'rgba(11,10,7,0.72)',
+          lineHeight: 1.55,
+        }}
+      >
+        Pick one to start. You can connect more in Settings later. Internet
+        radio is always on as a discovery surface.
       </p>
 
-      <div className="grid grid-cols-5 gap-2 w-full max-w-md">
-        {MOODS.map((m, i) => {
-          const active = selectedMood === m.id;
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        {SOURCES.map((source, i) => {
+          const active = selected === source.id;
           return (
             <motion.button
-              key={m.id}
+              key={source.id}
               type="button"
-              initial={{ opacity: 0, y: 10, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ delay: 0.15 + i * 0.05, duration: 0.3 }}
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => onSelect(m.id)}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: 0.05 + i * 0.05,
+                duration: 0.32,
+                ease: [0.16, 1.04, 0.32, 1.02],
+              }}
+              onClick={() => onSelect(source.id)}
               aria-pressed={active}
-              className={cn(
-                'flex flex-col items-center gap-1 px-2 py-3 rounded-[var(--radius)] border transition-all',
-                active
-                  ? 'border-transparent text-white'
-                  : 'border-[var(--border-strong)] hover:border-[var(--border-hover)]',
-              )}
+              className="relative text-left p-6 transition-transform"
               style={{
-                background: active
-                  ? `linear-gradient(135deg, ${m.color}, ${m.color}aa)`
-                  : `linear-gradient(135deg, ${m.color}1a, transparent)`,
-                boxShadow: active ? `0 12px 30px -10px ${m.color}` : undefined,
+                background: source.paper,
+                color: source.ink,
+                aspectRatio: '4 / 5',
+                border: active ? '2px solid var(--ht-ink)' : '2px solid transparent',
+                outline: 'none',
+                cursor: 'pointer',
               }}
             >
-              <span className="text-xl" aria-hidden="true">
-                {m.icon}
-              </span>
-              <span className="font-display text-[11px] font-semibold">{m.label}</span>
+              {/* Riso dot field overlay */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+                style={{
+                  backgroundImage: `radial-gradient(circle, ${source.ink}22 1.5px, transparent 1.5px)`,
+                  backgroundSize: '12px 12px',
+                  mixBlendMode: 'multiply',
+                }}
+              />
+              <div className="relative h-full flex flex-col justify-between">
+                <p
+                  style={{
+                    fontFamily: 'var(--ht-font-mono)',
+                    fontSize: 'var(--ht-size-micro)',
+                    letterSpacing: '0.18em',
+                    textTransform: 'uppercase',
+                    opacity: 0.7,
+                  }}
+                >
+                  No. {String(i + 1).padStart(2, '0')}
+                </p>
+                <div>
+                  <h3
+                    className="font-display italic mb-2"
+                    style={{
+                      fontSize: 'clamp(28px, 3vw, 40px)',
+                      lineHeight: 1.0,
+                      letterSpacing: '-0.01em',
+                    }}
+                  >
+                    {source.name}
+                  </h3>
+                  <p
+                    style={{
+                      fontFamily: 'var(--ht-font-body)',
+                      fontSize: 'var(--ht-size-caption)',
+                      lineHeight: 1.45,
+                      opacity: 0.88,
+                    }}
+                  >
+                    {source.description}
+                  </p>
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
+
+function SeasonStep({
+  selected,
+  onSelect,
+}: {
+  selected: SeasonOption['id'] | null;
+  onSelect: (id: SeasonOption['id']) => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -18 }}
+      transition={{ duration: 0.36, ease: [0.16, 1.04, 0.32, 1.02] }}
+      className="w-full max-w-[1280px] mx-auto"
+    >
+      <p
+        className="mb-3"
+        style={{
+          fontFamily: 'var(--ht-font-mono)',
+          fontSize: 'var(--ht-size-micro)',
+          color: 'rgba(11,10,7,0.55)',
+          letterSpacing: '0.16em',
+          textTransform: 'uppercase',
+        }}
+      >
+        A season
+      </p>
+      <h2
+        className="font-display italic mb-3"
+        style={{
+          color: 'var(--ht-ink)',
+          fontSize: 'clamp(40px, 6vw, 84px)',
+          lineHeight: 0.95,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        Pick the paper.
+      </h2>
+      <p
+        className="max-w-[52ch] mb-10"
+        style={{
+          fontFamily: 'var(--ht-font-body)',
+          fontSize: 'var(--ht-size-body)',
+          color: 'rgba(11,10,7,0.72)',
+          lineHeight: 1.55,
+        }}
+      >
+        The canvas the app sits on. Adaptive lets the album choose. Time of
+        day will skew it later — you can override anytime.
+      </p>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+        {SEASONS.map((season, i) => {
+          const active = selected === season.id;
+          return (
+            <motion.button
+              key={season.id}
+              type="button"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: 0.05 + i * 0.04,
+                duration: 0.32,
+                ease: [0.16, 1.04, 0.32, 1.02],
+              }}
+              onClick={() => onSelect(season.id)}
+              aria-pressed={active}
+              className="relative text-left p-5 transition-transform"
+              style={{
+                background: season.paper,
+                color: season.ink,
+                aspectRatio: '3 / 4',
+                border: active ? '2px solid var(--ht-ink)' : '2px solid transparent',
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <div className="h-full flex flex-col justify-between">
+                <p
+                  style={{
+                    fontFamily: 'var(--ht-font-mono)',
+                    fontSize: 'var(--ht-size-micro)',
+                    color: season.inkMuted,
+                    letterSpacing: '0.18em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </p>
+                <div>
+                  <h3
+                    className="font-display italic mb-2"
+                    style={{
+                      fontSize: 'clamp(22px, 2.4vw, 32px)',
+                      lineHeight: 1.0,
+                      letterSpacing: '-0.01em',
+                    }}
+                  >
+                    {season.name}
+                  </h3>
+                  <p
+                    style={{
+                      fontFamily: 'var(--ht-font-body)',
+                      fontSize: 'var(--ht-size-caption)',
+                      color: season.inkMuted,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {season.description}
+                  </p>
+                </div>
+              </div>
             </motion.button>
           );
         })}
