@@ -35,11 +35,8 @@
 /* === PP Editorial New (display) — fallback: Playfair Display === */
 @font-face {
   font-family: "PP Editorial New";
-  src:
-    url("/fonts/PPEditorialNew-Regular.otf") format("opentype"),
-    local("PP Editorial New"),
-    local("Editorial New"),
-    local("Playfair Display");
+  src: url("/fonts/PPEditorialNew-Regular.otf") format("opentype"), local("PP Editorial New"),
+    local("Editorial New"), local("Playfair Display");
   font-weight: 200 700;
   font-style: normal;
   font-display: swap;
@@ -47,11 +44,8 @@
 
 @font-face {
   font-family: "PP Editorial New";
-  src:
-    url("/fonts/PPEditorialNew-Italic.otf") format("opentype"),
-    local("PP Editorial New Italic"),
-    local("Editorial New Italic"),
-    local("Playfair Display Italic");
+  src: url("/fonts/PPEditorialNew-Italic.otf") format("opentype"), local("PP Editorial New Italic"),
+    local("Editorial New Italic"), local("Playfair Display Italic");
   font-weight: 200 700;
   font-style: italic;
   font-display: swap;
@@ -60,11 +54,8 @@
 /* === PP Neue Machina (AI / machine surfaces) — fallback: Space Grotesk === */
 @font-face {
   font-family: "PP Neue Machina";
-  src:
-    url("/fonts/PPNeueMachina-Regular.otf") format("opentype"),
-    local("PP Neue Machina"),
-    local("Neue Machina"),
-    local("Space Grotesk");
+  src: url("/fonts/PPNeueMachina-Regular.otf") format("opentype"), local("PP Neue Machina"),
+    local("Neue Machina"), local("Space Grotesk");
   font-weight: 300 600;
   font-style: normal;
   font-display: swap;
@@ -72,10 +63,8 @@
 
 @font-face {
   font-family: "PP Neue Machina";
-  src:
-    url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
-    local("PP Neue Machina Ultrabold"),
-    local("Neue Machina Ultrabold"),
+  src: url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
+    local("PP Neue Machina Ultrabold"), local("Neue Machina Ultrabold"),
     local("Space Grotesk SemiBold");
   font-weight: 700 900;
   font-style: normal;
@@ -85,10 +74,7 @@
 /* === Söhne (body) — fallback: Inter === */
 @font-face {
   font-family: "Söhne";
-  src:
-    url("/fonts/Soehne-Buch.otf") format("opentype"),
-    local("Söhne Buch"),
-    local("Soehne Buch"),
+  src: url("/fonts/Soehne-Buch.otf") format("opentype"), local("Söhne Buch"), local("Soehne Buch"),
     local("Inter");
   font-weight: 400;
   font-style: normal;
@@ -97,11 +83,8 @@
 
 @font-face {
   font-family: "Söhne";
-  src:
-    url("/fonts/Soehne-Halbfett.otf") format("opentype"),
-    local("Söhne Halbfett"),
-    local("Soehne Halbfett"),
-    local("Inter SemiBold");
+  src: url("/fonts/Soehne-Halbfett.otf") format("opentype"), local("Söhne Halbfett"),
+    local("Soehne Halbfett"), local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -109,11 +92,8 @@
 
 @font-face {
   font-family: "Söhne Breit";
-  src:
-    url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"),
-    local("Söhne Breit Halbfett"),
-    local("Soehne Breit Halbfett"),
-    local("Inter SemiBold");
+  src: url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"), local("Söhne Breit Halbfett"),
+    local("Soehne Breit Halbfett"), local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -122,11 +102,8 @@
 /* === PP Fraktion Mono (technical) — fallback: JetBrains Mono === */
 @font-face {
   font-family: "PP Fraktion Mono";
-  src:
-    url("/fonts/PPFraktionMono-Regular.otf") format("opentype"),
-    local("PP Fraktion Mono"),
-    local("Fraktion Mono"),
-    local("JetBrains Mono");
+  src: url("/fonts/PPFraktionMono-Regular.otf") format("opentype"), local("PP Fraktion Mono"),
+    local("Fraktion Mono"), local("JetBrains Mono");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
