@@ -23,11 +23,47 @@
  *   { type: "error", message: string }
  */
 
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { DJ_SYSTEM_PROMPT } from '../../handlers/ai/prompts/dj-system';
-import { MODEL, streamClaude } from '../../handlers/ai/router';
+import { MODEL, callClaude, streamClaude } from '../../handlers/ai/router';
 import type { AIEnv } from '../../handlers/ai/router';
 import { buildDJTools } from '../../handlers/ai/tools/dj-tools';
+
+// ---------------------------------------------------------------------------
+// Conversation history limits — BUG-004 fix
+// ---------------------------------------------------------------------------
+
+/**
+ * Maximum number of message entries (user + assistant turns) before
+ * the oldest turns are summarized with Haiku 4.5.
+ *
+ * A "turn" is one user message + one assistant response = 2 entries.
+ * 30 entries = ~15 back-and-forth exchanges (~15K–30K tokens at typical length).
+ * Well within Sonnet 4.6's 200K context, with plenty of room for the queue
+ * context, system prompt, and tool calls in the current turn.
+ */
+const MAX_CONVERSATION_ENTRIES = 30;
+
+/**
+ * Number of entries to compress into a single summary when the cap is hit.
+ * Must be even (user+assistant pairs) and less than MAX_CONVERSATION_ENTRIES.
+ */
+const SUMMARIZE_ENTRIES_COUNT = 20;
+
+/**
+ * Maximum characters in a single user utterance (~16K tokens at 4 chars/token).
+ * Prevents prompt-stuffing attacks.
+ */
+const MAX_UTTERANCE_CHARS = 8_000;
+
+const SUMMARIZE_SYSTEM = `You are a DJ session summarizer. Given a conversation history between a DJ AI
+and a user, produce a concise 150–200 token summary of the key context:
+- What music was discussed or queued
+- User's expressed preferences and mood signals
+- Any significant DJ decisions made
+- Current musical direction / persona
+
+Respond ONLY with the summary text. No preamble.`;
 
 // ---------------------------------------------------------------------------
 // Durable Object environment
@@ -105,6 +141,12 @@ export class DJSession implements DurableObject {
    * set by the authenticated WS route handler (ws.ts) — never from client input.
    */
   private verifiedUserId: string | null = null;
+  /**
+   * Cached prefix of the conversation history that has already been summarized.
+   * Key: JSON of the summarized entries (used as a change-detector).
+   * This avoids re-summarizing unchanged prefixes on every turn.
+   */
+  private _summarizedPrefix: string | null = null;
 
   constructor(state: DurableObjectState, env: DJEnv) {
     this.state = state;
@@ -189,8 +231,20 @@ export class DJSession implements DurableObject {
       return;
     }
 
+    // BUG-011 / hard-reject excessively long utterances (prompt-stuffing guard)
+    if (text.length > MAX_UTTERANCE_CHARS) {
+      this.send(ws, {
+        type: 'error',
+        message: `Utterance too long (${text.length} chars; max ${MAX_UTTERANCE_CHARS}).`,
+      });
+      return;
+    }
+
     // Add user utterance to conversation history
     this.conversationHistory.push({ role: 'user', content: text });
+
+    // BUG-004: Cap conversation history and summarize oldest turns with Haiku 4.5
+    await this.capAndSummarizeHistory();
 
     // Build the queue context summary for this turn
     const queueSummary = this.buildQueueSummary();
@@ -273,6 +327,75 @@ export class DJSession implements DurableObject {
     }
 
     this.send(ws, { type: 'done', sessionId });
+  }
+
+  /**
+   * BUG-004 fix: cap conversationHistory to MAX_CONVERSATION_ENTRIES.
+   *
+   * When the cap is exceeded, summarizes the oldest SUMMARIZE_ENTRIES_COUNT
+   * entries into a single system-role summary entry using Haiku 4.5.
+   * The summary replaces those entries, keeping the array bounded.
+   *
+   * Cache: uses _summarizedPrefix to detect if the prefix has changed since
+   * last summarization, avoiding re-summarizing identical content on every turn.
+   */
+  private async capAndSummarizeHistory(): Promise<void> {
+    if (this.conversationHistory.length <= MAX_CONVERSATION_ENTRIES) return;
+
+    // Take the oldest SUMMARIZE_ENTRIES_COUNT entries
+    const toSummarize = this.conversationHistory.slice(0, SUMMARIZE_ENTRIES_COUNT);
+    const prefixKey = JSON.stringify(toSummarize);
+
+    // Skip summarization if this exact prefix was already summarized
+    let summaryText: string;
+    if (this._summarizedPrefix === prefixKey) {
+      // Already summarized; nothing new to do — should not happen in normal flow
+      // but guard against duplicate calls
+      return;
+    }
+
+    // Build a text-only representation of the turns for the summarizer
+    const historyText = toSummarize
+      .map((m) => {
+        const role = m.role.toUpperCase();
+        const content = Array.isArray(m.content)
+          ? m.content
+              .filter((b): b is Anthropic.TextBlock => typeof b === 'object' && b.type === 'text')
+              .map((b) => b.text)
+              .join(' ')
+          : String(m.content);
+        return `${role}: ${content}`;
+      })
+      .join('\n');
+
+    try {
+      const result = await callClaude(this.env, {
+        tier: 'reactive', // Uses Haiku 4.5 — cheap and fast
+        feature: 'dj_history_summarize',
+        systemPrompt: SUMMARIZE_SYSTEM,
+        messages: [{ role: 'user', content: historyText }],
+        maxTokens: 300,
+        cacheStrategy: 'system',
+      });
+      summaryText = result.text.trim();
+    } catch (err) {
+      // Summarization failure is non-fatal — log it and trim without summary
+      // so we stay bounded even if Haiku is unavailable
+      console.error('[DJSession] History summarization failed:', err);
+      summaryText = '[Earlier conversation summarization failed; context truncated for cost control]';
+    }
+
+    // Replace the summarized entries with a single system-role summary entry
+    const summaryEntry: Anthropic.MessageParam = {
+      role: 'user',
+      content: `[Summary of earlier conversation]: ${summaryText}`,
+    };
+
+    this.conversationHistory = [
+      summaryEntry,
+      ...this.conversationHistory.slice(SUMMARIZE_ENTRIES_COUNT),
+    ];
+    this._summarizedPrefix = prefixKey;
   }
 
   private buildQueueSummary(): string {
