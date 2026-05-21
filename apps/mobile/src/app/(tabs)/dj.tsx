@@ -12,7 +12,7 @@ import * as Speech from 'expo-speech';
  *  - Same chat UI shape as web /dj route.
  *  - Greeting from DESIGN_MANIFESTO §7 canonical voice.
  *  - Steering chips: "More like this / Make it brighter / Go deeper / Slow it down"
- *  - Trust line: "STEERED BY YOU, NOT THE LABEL · SONNET 4.6"
+ *  - Trust line: "STEERED BY YOU, NOT THE LABEL · OWL ALPHA"
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -190,7 +190,7 @@ export default function DJScreen() {
 
       {/* ── Trust line ── */}
       <Text style={styles.trustLine}>
-        STEERED BY YOU, NOT THE LABEL{' '}·{' '}SONNET 4.6
+        STEERED BY YOU, NOT THE LABEL{' '}·{' '}OWL ALPHA
       </Text>
 
       {/* ── Messages ── */}

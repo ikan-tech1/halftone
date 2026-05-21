@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { isBrowserTTSSupported, resetDJVoiceCache } from '../../utils/dj-tts';
 import type { DJTTSProvider } from '../../utils/dj-tts';
 
-const DJ_LABEL = 'Sonnet 4.6';
+const DJ_LABEL = 'Owl Alpha';
 
 function ToggleRow({
   label,

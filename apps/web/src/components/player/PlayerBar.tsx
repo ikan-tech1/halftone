@@ -1,614 +1,285 @@
-import { useSwipe } from '@halftone/util';
-import { usePrefersReducedMotion } from '@halftone/util';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  AlarmClock as AlarmIcon,
-  BarChart3,
-  Gauge,
-  Minimize2,
-  PictureInPicture2,
-  Waves,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getNextAlarm } from '../../hooks/useAlarm';
-import { useAlarmStore } from '../../stores/alarmStore';
-import { useAmbientStore } from '../../stores/ambientStore';
+/**
+ * PlayerBar — the persistent transport bar at the bottom of every page.
+ *
+ * Replaces the legacy eashan-radio PlayerBar (preserved as PlayerBar.legacy.tsx
+ * for reference). The legacy bar was 900+ lines pulling four visual systems
+ * into one strip (radio bitrate badges, normalization indicators, station
+ * metadata, mood pills) and felt like a 1990s app.
+ *
+ * This is a clean, intentional Halftone bar: three columns (artwork+title,
+ * transport, volume+position), Newsprint canvas, paper-on-ink contrast.
+ * One hero affordance per region; nothing fights.
+ */
+
+import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { usePlayerStore } from '../../stores/playerStore';
-import { useUIStore } from '../../stores/uiStore';
-import { cn } from '../../utils/cn';
-import { generateStationArtURL } from '../../utils/generateStationArt';
-import { MiniVisualizer } from '../shared/MiniVisualizer';
-import { Tooltip } from '../shared/Tooltip';
-import { Controls } from './Controls';
-import { RecordButton } from './RecordButton';
-import { SleepTimer } from './SleepTimer';
-import { VolumeSlider } from './VolumeSlider';
+
+function formatTime(ms: number): string {
+  if (!ms || ms < 0) return '0:00';
+  const total = Math.floor(ms / 1000);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
 
 export function PlayerBar() {
-  const station = usePlayerStore((s) => s.currentStation);
+  const navigate = useNavigate();
   const currentTrack = usePlayerStore((s) => s.currentTrack);
-  const trackPositionMs = usePlayerStore((s) => s.trackPositionMs);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const isBuffering = usePlayerStore((s) => s.isBuffering);
-  const fallbackNotice = usePlayerStore((s) => s.fallbackNotice);
-  const nowPlaying = usePlayerStore((s) => s.nowPlaying);
-  const sleepTimerRemaining = usePlayerStore((s) => s.sleepTimerRemaining);
-
-  // Track mode: show catalog track info instead of station info.
-  const isTrackMode = !!currentTrack && !station;
-  const volumeNormalization = usePlayerStore((s) => s.volumeNormalizationEnabled);
+  const trackPositionMs = usePlayerStore((s) => s.trackPositionMs);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
   const next = usePlayerStore((s) => s.next);
   const prev = usePlayerStore((s) => s.prev);
-  const openPanel = useUIStore((s) => s.openPanel);
-  const miniMode = useUIStore((s) => s.miniMode);
-  const setMiniMode = useUIStore((s) => s.setMiniMode);
-  const setActiveSection = useUIStore((s) => s.setActiveSection);
-  const setShowDetail = useUIStore((s) => s.setShowDetail);
-  const togglePanel = useUIStore((s) => s.togglePanel);
-  const setNowPlayingExpanded = useUIStore((s) => s.setNowPlayingExpanded);
-  const ambientEnabled = useAmbientStore((s) => s.enabled);
-  const alarms = useAlarmStore((s) => s.alarms);
-  const nextAlarm = useMemo(() => getNextAlarm(alarms), [alarms]);
-  const prefersReduced = usePrefersReducedMotion();
+  const seekTo = usePlayerStore((s) => s.seekTo);
+  const volume = usePlayerStore((s) => s.volume);
+  const setVolume = usePlayerStore((s) => s.setVolume);
+  const isBuffering = usePlayerStore((s) => s.isBuffering);
 
-  const footerRef = useRef<HTMLElement | null>(null);
-  // Track elapsed seconds since the current stream started playing.
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const stationIdRef = useRef<string | null>(null);
+  // Local muted state — restored from store volume === 0
+  const [lastVolume, setLastVolume] = useState(0.75);
+  const isMuted = volume === 0;
   useEffect(() => {
-    if (!station || !isPlaying || isBuffering) {
-      return;
-    }
-    if (stationIdRef.current !== station.id) {
-      stationIdRef.current = station.id;
-      setElapsedSeconds(0);
-    }
-    const id = window.setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [station, isPlaying, isBuffering]);
-  useEffect(() => {
-    if (!station) {
-      setElapsedSeconds(0);
-      stationIdRef.current = null;
-    } else if (stationIdRef.current !== station.id) {
-      setElapsedSeconds(0);
-      stationIdRef.current = station.id;
-    }
-  }, [station]);
+    if (volume > 0) setLastVolume(volume);
+  }, [volume]);
 
-  const formatElapsed = (s: number): string => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    const h = Math.floor(m / 60);
-    const min = m % 60;
-    if (h > 0) return `${h}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-    return `${min}:${String(sec).padStart(2, '0')}`;
-  };
-  // Mobile gestures: swipe left/right = skip station, swipe up = expand to detail.
-  useSwipe(footerRef as React.RefObject<HTMLElement | null>, {
-    onSwipeLeft: () => {
-      if (station) next();
-    },
-    onSwipeRight: () => {
-      if (station) prev();
-    },
-    onSwipeUp: () => {
-      if (!station) return;
-      setActiveSection('stations');
-      setShowDetail(true);
-      setNowPlayingExpanded(true);
-    },
-    ignoreSelector: 'button, input, a, [role="button"], [role="slider"]',
-    threshold: 50,
-  });
+  const durationMs = currentTrack?.durationMs ?? 0;
+  const positionPct = durationMs > 0 ? Math.min(100, (trackPositionMs / durationMs) * 100) : 0;
+  const hasTrack = currentTrack != null;
 
-  const fadeActive =
-    sleepTimerRemaining !== null && sleepTimerRemaining <= 30 && sleepTimerRemaining > 0;
-
-  const statusLabel = isTrackMode
-    ? isPlaying
-      ? (currentTrack.genre ?? 'Playing')
-      : 'Paused'
-    : !station
-      ? 'Ready'
-      : fallbackNotice
-        ? fallbackNotice
-        : isBuffering
-          ? 'Buffering'
-          : isPlaying
-            ? 'Live'
-            : 'Paused';
-
-  const statusColor = isTrackMode
-    ? isPlaying
-      ? 'var(--ht-acid-lime)'
-      : 'var(--text-secondary)'
-    : !station
-      ? 'var(--text-tertiary)'
-      : isBuffering
-        ? 'var(--ht-ochre)'
-        : isPlaying
-          ? 'var(--ht-acid-lime)'
-          : 'var(--text-secondary)';
-
-  const qualityTier = !station
-    ? null
-    : station.bitrate >= 256
-      ? { label: 'HD', color: 'var(--ht-cobalt)', tip: `Hi-fi · ${station.bitrate} kbps` }
-      : station.bitrate >= 128
-        ? { label: 'SD', color: 'var(--ht-acid-lime)', tip: `Standard · ${station.bitrate} kbps` }
-        : {
-            label: 'LO',
-            color: 'var(--ht-ochre)',
-            tip: `Low quality · ${station.bitrate} kbps`,
-          };
-
-  // Format mm:ss for track progress
-  function formatMs(ms: number): string {
-    const s = Math.floor(ms / 1000);
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function handleSeek(e: React.MouseEvent<HTMLDivElement>) {
+    if (!hasTrack || durationMs === 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    seekTo(Math.round(pct * durationMs));
   }
 
-  if (miniMode) return null;
-
-  const showAnimatedBorder = !!station && isPlaying && !isBuffering;
+  function openNowPlaying() {
+    if (hasTrack) navigate('/now-playing');
+  }
 
   return (
     <footer
-      ref={footerRef}
-      className=" noise relative min-h-20 sm:h-[96px] px-3 sm:px-6 flex items-center gap-3 sm:gap-6 border-t border-[var(--border-strong)] safe-pad-bottom touch-pan-y overflow-hidden"
+      className="relative flex flex-col"
       style={{
-        background: station
-          ? `linear-gradient(180deg, ${station.color}12, rgba(14,14,22,0.94))`
-          : 'rgba(14,14,22,0.92)',
-        backdropFilter: 'blur(20px) saturate(150%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(150%)',
+        background: 'var(--ht-ink)',
+        color: 'var(--ht-paper)',
+        borderTop: '1px solid rgba(244,239,230,0.08)',
+        zIndex: 40,
+        // Fixed at bottom on small screens, sticky-ish on large via parent layout
       }}
-      role="region"
-      aria-label="Now playing controls"
+      aria-label="Player controls"
     >
-      {/* Color wash that subtly tints the player bar with the station color. */}
-      {station && (
-        <span
-          className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-700"
+      {/* Progress bar — full-width, click-to-seek */}
+      <div
+        className="group cursor-pointer"
+        style={{
+          height: 4,
+          background: 'rgba(244,239,230,0.08)',
+          position: 'relative',
+        }}
+        onClick={handleSeek}
+        role="slider"
+        aria-label="Track progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(positionPct)}
+        tabIndex={hasTrack ? 0 : -1}
+      >
+        <div
           style={{
-            background: `linear-gradient(90deg, ${station.color}14 0%, transparent 35%, transparent 65%, ${station.color}10 100%)`,
+            height: '100%',
+            width: `${positionPct}%`,
+            background: 'var(--ht-accent)',
+            transition: 'width 100ms linear',
           }}
-          aria-hidden="true"
         />
-      )}
-      {/* Full-width visualizer strip behind the controls. Subtle, audio-reactive. */}
-      {station && (
-        <span
-          className="pointer-events-none absolute left-0 right-0 bottom-0 h-[36px] opacity-25"
-          aria-hidden="true"
-          style={{
-            maskImage: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 100%)',
-            WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 100%)',
-          }}
-        >
-          <MiniVisualizer
-            width={1600}
-            height={36}
-            color={station.color}
-            mode="spectrum"
-            className="w-full h-full"
+        {hasTrack && (
+          <div
+            className="absolute opacity-0 group-hover:opacity-100 transition-opacity"
+            style={{
+              left: `calc(${positionPct}% - 6px)`,
+              top: -4,
+              width: 12,
+              height: 12,
+              borderRadius: '50%',
+              background: 'var(--ht-accent)',
+              pointerEvents: 'none',
+            }}
+            aria-hidden="true"
           />
-        </span>
-      )}
-      {/* Live progress/pulse bar — a 3px gradient at the top that scrolls
-          left-to-right continuously to signal the stream is live. */}
-      {showAnimatedBorder && (
-        <span
-          className="live-pulse-bar"
-          aria-hidden="true"
-          style={{
-            background: `linear-gradient(90deg, transparent 0%, ${station.color}88 20%, ${station.color} 50%, ${station.color}88 80%, transparent 100%)`,
-            boxShadow: `0 0 12px ${station.color}aa, 0 0 24px ${station.color}55`,
-          }}
-        />
-      )}
-      <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1 sm:flex-[2]">
-        {isTrackMode ? (
-          /* ── Catalog track mode ── */
-          <>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4 px-4 sm:px-6 py-3 min-h-[72px]">
+        {/* LEFT — Now Playing chip */}
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          {hasTrack ? (
             <button
               type="button"
-              onClick={() => setNowPlayingExpanded(true)}
-              className="relative w-16 h-16 shrink-0 overflow-hidden"
-              style={{ background: '#0a0a10' }}
-              aria-label={`Open ${currentTrack.title}`}
+              onClick={openNowPlaying}
+              className="flex items-center gap-3 min-w-0 text-left hover:opacity-90 transition-opacity"
+              aria-label={`Open Now Playing for ${currentTrack.title}`}
             >
-              {currentTrack.artworkUrl && (
+              {currentTrack.artworkUrl ? (
                 <img
                   src={currentTrack.artworkUrl}
                   alt=""
-                  className="w-full h-full object-cover"
+                  className="w-12 h-12 flex-shrink-0 object-cover"
+                  style={{ background: 'rgba(244,239,230,0.06)' }}
+                  loading="lazy"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
                   }}
                 />
-              )}
-            </button>
-            <div className="min-w-0 flex-1">
-              <div
-                className="font-display text-[16px] font-semibold text-[var(--text-primary)] truncate"
-                aria-live="polite"
-                aria-atomic="true"
-                style={{ letterSpacing: '-0.015em' }}
-              >
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={currentTrack.id}
-                    initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                    className="block truncate"
-                  >
-                    {currentTrack.title}
-                    <span className="text-[var(--text-secondary)] font-normal">
-                      {' · '}
-                      {currentTrack.artist}
-                    </span>
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span
-                  className="inline-block w-1.5 h-1.5 rounded-full"
-                  style={{ background: statusColor }}
-                  aria-hidden="true"
-                />
-                <span
-                  className="text-[12px] text-[var(--text-secondary)] truncate hidden sm:block"
-                  style={{ fontFamily: 'var(--font-mono)' }}
-                >
-                  {currentTrack.genre ?? statusLabel}
-                </span>
-                {currentTrack.durationMs > 0 && (
-                  <span
-                    className="ht-mono text-[var(--text-tertiary)] flex-shrink-0"
-                    style={{ fontSize: '11px' }}
-                    aria-label={`${formatMs(trackPositionMs)} of ${formatMs(currentTrack.durationMs)}`}
-                  >
-                    {formatMs(trackPositionMs)} / {formatMs(currentTrack.durationMs)}
-                  </span>
-                )}
-              </div>
-              {currentTrack.durationMs > 0 && (
+              ) : (
                 <div
-                  className="mt-1 w-full h-0.5 bg-[var(--border-strong)] overflow-hidden"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round((trackPositionMs / currentTrack.durationMs) * 100)}
-                >
-                  <div
-                    className="h-full"
-                    style={{
-                      width: `${Math.min(100, (trackPositionMs / currentTrack.durationMs) * 100)}%`,
-                      background: 'var(--text-primary)',
-                      transition: 'width 0.25s linear',
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </>
-        ) : station ? (
-          <>
-            <div className="relative shrink-0">
-              {/* Pulsing glow ring when playing — station-colored. */}
-              {isPlaying && !isBuffering && !prefersReduced && (
-                <span
-                  className="absolute -inset-1 rounded-2xl pointer-events-none animate-ping"
-                  style={{
-                    border: `2px solid ${station.color}33`,
-                    animationDuration: '2.6s',
-                  }}
+                  className="w-12 h-12 flex-shrink-0"
+                  style={{ background: 'var(--ht-ochre)' }}
                   aria-hidden="true"
                 />
               )}
-              <Tooltip content={`${station.name} · ${station.genre.split(/[·•]/)[0].trim()}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection('stations');
-                    setShowDetail(true);
-                    setNowPlayingExpanded(true);
-                  }}
-                  className={cn(
-                    'group relative w-16 h-16 rounded-xl shrink-0 overflow-hidden transition-all duration-300 hover:scale-[1.08] cursor-pointer',
-                  )}
+              <div className="min-w-0">
+                <p
+                  className="truncate"
                   style={{
-                    backgroundColor: '#0a0a10',
-                    boxShadow:
-                      isPlaying && !isBuffering
-                        ? `var(--shadow-lg), 0 0 0 1px ${station.color}55, 0 0 24px ${station.color}40`
-                        : `var(--shadow-md), 0 0 0 1px ${station.color}33`,
+                    fontFamily:
+                      'var(--ht-font-display, "Playfair Display", Georgia, serif)',
+                    fontStyle: 'italic',
+                    fontSize: 15,
+                    lineHeight: 1.1,
+                    color: 'var(--ht-paper)',
                   }}
-                  aria-label={`Open ${station.name}`}
                 >
-                  <span
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url("${generateStationArtURL(station)}")` }}
-                  />
-                  <span
-                    className="absolute inset-0"
-                    style={{
-                      background:
-                        'linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(0,0,0,0.55) 100%)',
-                    }}
-                  />
-                  <span
-                    className={cn(
-                      'absolute bottom-0.5 right-1 text-sm leading-none drop-shadow-md',
-                      isPlaying && !isBuffering && 'animate-pulse-soft',
-                    )}
-                  >
-                    {station.icon}
-                  </span>
-                  {isPlaying && !isBuffering && (
-                    <span
-                      className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background: `radial-gradient(circle at 35% 35%, ${station.color}55, transparent 70%)`,
-                      }}
-                    />
-                  )}
-                </button>
-              </Tooltip>
-            </div>
-            <div
-              className="hidden sm:flex flex-col items-start justify-center shrink-0 px-1"
-              aria-hidden="true"
-            >
-              <MiniVisualizer width={60} height={22} color={station.color} mode="auto" />
-              <span
-                className="mt-1 font-mono text-[10px] text-[var(--text-tertiary)] tabular-nums tracking-wider"
-                aria-label={`Elapsed time ${formatElapsed(elapsedSeconds)}`}
-              >
-                {formatElapsed(elapsedSeconds)}
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div
-                className="font-display text-[16px] font-semibold text-[var(--text-primary)] truncate"
-                aria-live="polite"
-                aria-atomic="true"
-                style={{ letterSpacing: '-0.015em' }}
-              >
-                <AnimatePresence mode="wait">
-                  {nowPlaying?.title ? (
-                    <motion.span
-                      key={`${nowPlaying.title}-${nowPlaying.artist ?? ''}`}
-                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                      animate={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={prefersReduced ? { duration: 0 } : { duration: 0.2 }}
-                      className="block truncate"
-                    >
-                      {nowPlaying.title}
-                      {nowPlaying.artist ? (
-                        <span className="text-[var(--text-secondary)] font-normal">
-                          {' · '}
-                          {nowPlaying.artist}
-                        </span>
-                      ) : null}
-                    </motion.span>
-                  ) : (
-                    <motion.span
-                      key="station-name"
-                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                      animate={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }}
-                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={prefersReduced ? { duration: 0 } : { duration: 0.2 }}
-                      className="block truncate"
-                    >
-                      {station.name}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
+                  {currentTrack.title}
+                </p>
+                <p
+                  className="truncate"
+                  style={{
+                    fontFamily: 'var(--ht-font-mono, "JetBrains Mono", monospace)',
+                    fontSize: 10,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: 'rgba(244,239,230,0.5)',
+                    marginTop: 2,
+                  }}
+                >
+                  {currentTrack.artist}
+                  {isBuffering && ' · loading…'}
+                </p>
               </div>
+            </button>
+          ) : (
+            <div className="flex items-center gap-3 min-w-0">
               <div
-                className="text-[13px] text-[var(--text-secondary)] truncate flex items-center gap-1.5 mt-0.5"
-                title={`${station.bitrate} kbps · ${station.source.toUpperCase()} · ${station.genre}`}
-                style={{ color: 'var(--text-secondary)' }}
+                className="w-12 h-12 flex-shrink-0 flex items-center justify-center"
+                style={{
+                  background: 'rgba(244,239,230,0.04)',
+                  border: '1px dashed rgba(244,239,230,0.15)',
+                }}
+                aria-hidden="true"
               >
-                {isPlaying && !isBuffering ? (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-wider"
-                    style={{
-                      background: 'var(--ht-hot-coral)',
-                      color: '#fff',
-                      fontWeight: 700,
-                      boxShadow: '0 0 14px var(--ht-hot-coral), 0 1px 3px rgba(0,0,0,0.45)',
-                      textShadow: '0 1px 2px rgba(0,0,0,0.6)',
-                    }}
-                    aria-label="Live"
-                  >
-                    <span
-                      className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-pulse-soft"
-                      aria-hidden="true"
-                    />
-                    LIVE
-                  </span>
-                ) : (
-                  <>
-                    <span
-                      className="inline-block w-1.5 h-1.5 rounded-full"
-                      style={{ background: statusColor }}
-                      aria-hidden="true"
-                    />
-                    <span>{statusLabel}</span>
-                  </>
-                )}
-                {qualityTier && (
-                  <Tooltip content={qualityTier.tip}>
-                    <button
-                      type="button"
-                      onClick={() => openPanel('settings')}
-                      aria-label={`Audio quality: ${qualityTier.tip}`}
-                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider border transition-colors hover:scale-[1.05]"
-                      style={{
-                        color: qualityTier.color,
-                        borderColor: `${qualityTier.color}88`,
-                        background: `${qualityTier.color}22`,
-                      }}
-                    >
-                      <BarChart3 size={10} aria-hidden="true" />
-                      {qualityTier.label}
-                      <span className="opacity-100 ml-0.5">{station.bitrate}k</span>
-                    </button>
-                  </Tooltip>
-                )}
-                {volumeNormalization && (
-                  <Tooltip content="Volume normalization is enabled">
-                    <button
-                      type="button"
-                      onClick={() => openPanel('settings')}
-                      aria-label="Volume normalization active"
-                      className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-mono text-[9px] font-semibold uppercase tracking-wider border transition-colors hover:scale-[1.05]"
-                      style={{
-                        color: 'var(--ht-accent)',
-                        borderColor: 'var(--ht-accent)',
-                        background: 'var(--ht-accent)',
-                      }}
-                    >
-                      <Gauge size={9} aria-hidden="true" />
-                      NORM
-                    </button>
-                  </Tooltip>
-                )}
-                <span className="opacity-50 hidden sm:inline">·</span>
-                <span className="truncate hidden sm:inline">
-                  {nowPlaying?.title ? station.name : station.genre}
+                <span
+                  style={{
+                    fontFamily:
+                      'var(--ht-font-display, "Playfair Display", Georgia, serif)',
+                    fontStyle: 'italic',
+                    color: 'rgba(244,239,230,0.35)',
+                    fontSize: 16,
+                  }}
+                >
+                  ·
                 </span>
               </div>
-            </div>
-          </>
-        ) : (
-          <div className="text-xs text-[var(--text-tertiary)] font-mono uppercase tracking-[0.2em]">
-            <span
-              className="inline-block w-1.5 h-1.5 rounded-full mr-2 align-middle"
-              style={{ background: statusColor }}
-              aria-hidden="true"
-            />
-            Ready · choose a station
-          </div>
-        )}
-      </div>
-
-      <div className="relative z-10 flex-1 flex justify-center">
-        <Controls />
-      </div>
-
-      <div className="relative z-10 flex items-center gap-3 sm:gap-4 justify-end flex-1 sm:flex-[2]">
-        <RecordButton />
-        <Tooltip content={ambientEnabled ? 'Ambient mixer (on)' : 'Ambient mixer'}>
-          <button
-            type="button"
-            onClick={() => togglePanel('ambient')}
-            aria-label="Open ambient mixer"
-            aria-pressed={ambientEnabled}
-            className={cn(
-              'hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors',
-              ambientEnabled
-                ? 'text-[var(--ht-cobalt)] bg-[var(--ht-cobalt)]/10'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
-            )}
-          >
-            <Waves size={14} aria-hidden="true" />
-          </button>
-        </Tooltip>
-        <Tooltip content={nextAlarm ? `Next alarm at ${nextAlarm.time}` : 'Alarms'}>
-          <button
-            type="button"
-            onClick={() => togglePanel('alarm')}
-            aria-label={nextAlarm ? `Next alarm at ${nextAlarm.time}` : 'Open alarms'}
-            className={cn(
-              'hidden sm:inline-flex items-center justify-center gap-1.5 h-8 rounded-full px-2.5 transition-colors',
-              nextAlarm
-                ? 'text-[var(--ht-ochre)] bg-[var(--ht-ochre)]/10 border border-[var(--ht-ochre)]/30'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]',
-            )}
-          >
-            <AlarmIcon size={13} aria-hidden="true" />
-            {nextAlarm && (
-              <span className="font-mono text-[11px] tabular-nums">{nextAlarm.time}</span>
-            )}
-          </button>
-        </Tooltip>
-        <SleepTimer />
-        <VolumeSlider />
-        <Tooltip content="Mini player">
-          <button
-            type="button"
-            onClick={() => setMiniMode(true)}
-            aria-label="Minimize to floating player"
-            className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
-          >
-            <Minimize2 size={14} aria-hidden="true" />
-          </button>
-        </Tooltip>
-        {/* PiP visualizer button — Tauri desktop only */}
-        {typeof window !== 'undefined' &&
-          Boolean(
-            (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ ||
-              (window as unknown as Record<string, unknown>).__TAURI__,
-          ) && (
-            <Tooltip content="Pop out visualizer">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    const { invoke } = await import('@tauri-apps/api/core');
-                    await invoke('open_pip_window');
-                  } catch (err) {
-                    console.warn('[PlayerBar] Could not open PiP window:', err);
-                  }
+              <p
+                style={{
+                  fontFamily: 'var(--ht-font-mono, "JetBrains Mono", monospace)',
+                  fontSize: 11,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(244,239,230,0.55)',
                 }}
-                aria-label="Open Picture-in-Picture visualizer"
-                className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
               >
-                <PictureInPicture2 size={14} aria-hidden="true" />
-              </button>
-            </Tooltip>
+                Pick a track to begin
+              </p>
+            </div>
           )}
+        </div>
+
+        {/* CENTER — transport */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={prev}
+            disabled={!hasTrack}
+            aria-label="Previous track"
+            className="w-9 h-9 flex items-center justify-center transition-opacity disabled:opacity-30 hover:opacity-80"
+            style={{ color: 'var(--ht-paper)' }}
+          >
+            <SkipBack size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            disabled={!hasTrack}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="w-11 h-11 flex items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
+            style={{
+              background: 'var(--ht-paper)',
+              color: 'var(--ht-ink)',
+            }}
+          >
+            {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" style={{ marginLeft: 2 }} />}
+          </button>
+          <button
+            type="button"
+            onClick={next}
+            disabled={!hasTrack}
+            aria-label="Next track"
+            className="w-9 h-9 flex items-center justify-center transition-opacity disabled:opacity-30 hover:opacity-80"
+            style={{ color: 'var(--ht-paper)' }}
+          >
+            <SkipForward size={18} />
+          </button>
+        </div>
+
+        {/* RIGHT — time + volume */}
+        <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-end">
+          <span
+            className="hidden sm:inline tabular-nums"
+            style={{
+              fontFamily: 'var(--ht-font-mono, "JetBrains Mono", monospace)',
+              fontSize: 11,
+              color: 'rgba(244,239,230,0.55)',
+              letterSpacing: '0.04em',
+            }}
+          >
+            {formatTime(trackPositionMs)} / {formatTime(durationMs)}
+          </span>
+          <div className="hidden sm:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setVolume(isMuted ? lastVolume : 0)}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+              className="w-7 h-7 flex items-center justify-center hover:opacity-80 transition-opacity"
+              style={{ color: 'var(--ht-paper)' }}
+            >
+              {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(volume * 100)}
+              onChange={(e) => setVolume(Number(e.target.value) / 100)}
+              aria-label="Volume"
+              className="w-20 sm:w-24"
+              style={{ accentColor: 'var(--ht-accent)' }}
+            />
+          </div>
+        </div>
       </div>
-      {fadeActive && (
-        <div
-          className="absolute left-0 right-0 bottom-0 h-0.5 overflow-hidden pointer-events-none"
-          aria-hidden="true"
-        >
-          <div
-            className="h-full transition-[width] duration-1000 ease-linear"
-            style={{
-              width: `${Math.max(0, ((sleepTimerRemaining ?? 0) / 30) * 100)}%`,
-              background: 'linear-gradient(90deg, var(--ht-accent), var(--ht-hot-coral))',
-              opacity: 0.85,
-            }}
-          />
-        </div>
-      )}
-      {/* Buffering shimmer line at the bottom edge — moves a bright gradient
-          slice across the player bar while the stream is loading. */}
-      {station && isBuffering && (
-        <div
-          className="absolute left-0 right-0 bottom-0 h-[2px] overflow-hidden pointer-events-none"
-          aria-hidden="true"
-        >
-          <div
-            className="h-full w-1/3"
-            style={{
-              background: `linear-gradient(90deg, transparent 0%, ${station.color} 50%, transparent 100%)`,
-              animation: 'shimmer-slide 1.4s linear infinite',
-              opacity: 0.85,
-            }}
-          />
-        </div>
-      )}
     </footer>
   );
 }

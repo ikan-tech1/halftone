@@ -595,7 +595,7 @@ export default function NowPlayingRoute() {
                   className="font-mono text-[var(--ht-text-muted)]"
                   style={{ fontSize: 'var(--ht-size-micro)' }}
                 >
-                  Sonnet 4.6
+                  Owl Alpha
                 </span>
               </div>
               <div className="flex-1 overflow-y-auto space-y-4 mb-4">

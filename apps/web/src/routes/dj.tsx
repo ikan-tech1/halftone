@@ -76,7 +76,7 @@ const SEED_MESSAGES: Message[] = [
   },
 ];
 
-const DJ_LABEL = 'Sonnet 4.6';
+const DJ_LABEL = 'Owl Alpha';
 
 function DJBadge() {
   return (
