@@ -279,8 +279,8 @@ export default function NowPlayingRoute() {
   if (!currentTrack) {
     return (
       <div
-        className="fixed inset-0 z-40 flex flex-col"
-        style={{ background: 'var(--ht-surface)' }}
+        className="fixed left-0 right-0 top-0 z-40 flex flex-col"
+        style={{ background: 'var(--ht-surface)', bottom: 88 }}
         aria-label="Now playing — idle"
       >
         <IdleSurface suggestions={idleSuggestions} onPlay={onPlayIdleSuggestion} />
@@ -298,8 +298,8 @@ export default function NowPlayingRoute() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col"
-      style={{ background: 'var(--ht-surface)' }}
+      className="fixed left-0 right-0 top-0 z-40 flex flex-col"
+      style={{ background: 'var(--ht-surface)', bottom: 88 }}
       aria-label={`Now playing — ${currentTrack.title} by ${currentTrack.artist}`}
     >
       <style>{`
@@ -313,9 +313,9 @@ export default function NowPlayingRoute() {
         }
       `}</style>
 
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         {/* LEFT — hero (full-bleed visual + title) */}
-        <div className="relative flex-1 min-h-[55vh] lg:min-h-0 lg:basis-[58%] lg:max-w-[58%]">
+        <div className="relative flex-shrink-0 lg:flex-1 lg:min-h-0 lg:basis-[58%] lg:max-w-[58%]">
           <Hero
             mode={heroMode}
             onToggleMode={() => setHeroMode((m) => (m === 'artwork' ? 'visualizer' : 'artwork'))}
@@ -323,6 +323,7 @@ export default function NowPlayingRoute() {
             title={currentTrack.title}
             artist={currentTrack.artist}
             album={currentTrack.album}
+            year={currentTrack.year}
             sourceLabel={sourceLabel}
             lossless={lossless}
             onTitleClick={onTitleClick}

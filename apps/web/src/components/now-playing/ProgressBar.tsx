@@ -2,10 +2,13 @@
  * ProgressBar — click + drag to seek, keyboard accessible.
  *
  * HALFTONE_SPEC.md §4.6: "Progress bar with click-to-seek — Risograph Orange
- * fill, paper-on-ink track". The track is a thin 3px bar; the fill is
- * `var(--ht-accent)` which carries the adaptive palette when one is set. A
- * 12px hover-revealed handle gives a tactile target without crowding the bar
- * at rest. ArrowLeft / ArrowRight seek 5s when the bar holds focus.
+ * fill, paper-on-ink track". The track is 6px tall at rest (8px on hover) on a
+ * `--ht-rule-strong` background so it stays visible across both canvases. The
+ * fill is `var(--ht-accent)` which carries the adaptive palette when one is
+ * set, with a 2px white inner-highlight strip for letterpress depth. A 14px
+ * paper-filled / ink-bordered handle reveals on hover for a tactile target
+ * without crowding the bar at rest. ArrowLeft / ArrowRight seek 5s when the
+ * bar holds focus.
  */
 
 import { useCallback, useEffect, useRef } from 'react';
@@ -109,19 +112,41 @@ export function ProgressBar({ positionMs, durationMs, onSeek, accentColor }: Pro
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onKeyDown={handleKeyDown}
-        className="group relative w-full"
+        className="group relative w-full ht-np-progress"
         style={{
-          height: 18,
-          padding: '8px 0',
+          // Wider hit target — 24px total. Inner bar grows from 6px → 8px on hover.
+          height: 24,
+          padding: '9px 0',
           cursor: seekable ? 'pointer' : 'default',
           touchAction: 'none',
         }}
       >
+        <style>{`
+          .ht-np-progress .ht-np-track {
+            height: 6px;
+            transition: height 200ms var(--ht-ease-poster, cubic-bezier(0.16,1.04,0.32,1.02));
+          }
+          .ht-np-progress:hover .ht-np-track,
+          .ht-np-progress:focus-within .ht-np-track {
+            height: 8px;
+          }
+          .ht-np-progress .ht-np-handle {
+            opacity: 0;
+            transform: scale(0.85);
+            transition:
+              opacity 160ms var(--ht-ease-poster, cubic-bezier(0.16,1.04,0.32,1.02)),
+              transform 160ms var(--ht-ease-poster, cubic-bezier(0.16,1.04,0.32,1.02));
+          }
+          .ht-np-progress:hover .ht-np-handle,
+          .ht-np-progress:focus-within .ht-np-handle {
+            opacity: 1;
+            transform: scale(1);
+          }
+        `}</style>
         <div
-          className="relative w-full overflow-hidden"
+          className="ht-np-track relative w-full overflow-hidden"
           style={{
-            height: 3,
-            background: 'rgba(11,10,7,0.18)',
+            background: 'var(--ht-rule-strong)',
             borderRadius: 999,
           }}
         >
@@ -137,23 +162,39 @@ export function ProgressBar({ positionMs, durationMs, onSeek, accentColor }: Pro
               transition: 'width 120ms linear',
             }}
           />
+          {/* Inner highlight — 2px lighter line near the top for depth. */}
           <div
             aria-hidden="true"
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
             style={{
               position: 'absolute',
-              left: `calc(${pct}% - 6px)`,
-              top: -4.5,
-              width: 12,
-              height: 12,
-              borderRadius: '50%',
-              background: fill,
-              boxShadow: '0 0 0 2px var(--ht-surface)',
-              transition: 'opacity 120ms var(--ht-ease-poster)',
+              left: 0,
+              top: 1,
+              height: 2,
+              width: `${pct}%`,
+              background: 'rgba(255,255,255,0.32)',
+              borderRadius: 999,
+              transition: 'width 120ms linear',
               pointerEvents: 'none',
             }}
           />
         </div>
+        <div
+          aria-hidden="true"
+          className="ht-np-handle"
+          style={{
+            position: 'absolute',
+            left: `calc(${pct}% - 7px)`,
+            top: '50%',
+            marginTop: -7,
+            width: 14,
+            height: 14,
+            borderRadius: '50%',
+            background: 'var(--ht-paper)',
+            border: '2px solid var(--ht-ink)',
+            boxShadow: '0 1px 2px rgba(11,10,7,0.18)',
+            pointerEvents: 'none',
+          }}
+        />
       </div>
       <div className="flex justify-between mt-1.5 select-none">
         <span
