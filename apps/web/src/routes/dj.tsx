@@ -134,6 +134,32 @@ function followUpChips(applied: AppliedToolCall | null): string[] {
   return ['Make it brighter', 'Slow it down', 'Go weirder', 'Surprise me'];
 }
 
+/**
+ * djErrorCopy — turn a raw HTTP failure into editorial DJ voice.
+ *
+ * The user runs `pnpm dev`, which now serves /api/* through a Vite middleware
+ * (see apps/web/vite.config.ts). If the dev server hasn't restarted, the
+ * middleware isn't loaded → 404. If the OPENROUTER_API_KEY isn't set in
+ * .env.local or the user's vault, the openrouter helper drops to mock mode
+ * and the API still 200s — so 401/403 typically means a real key with a
+ * rate-limit issue. We map each case to a short, on-brand mono caption.
+ */
+function djErrorCopy(status: number): string {
+  if (status === 404) {
+    return 'The booth is dark in dev mode — restart `pnpm dev` to load the API middleware.';
+  }
+  if (status === 401 || status === 403) {
+    return 'OpenRouter blocked the call — check the OPENROUTER_API_KEY in .env.local.';
+  }
+  if (status === 429) {
+    return 'Owl Alpha is rate-limited right now. Try again in a moment.';
+  }
+  if (status >= 500) {
+    return 'The DJ tripped on the cable. One more try.';
+  }
+  return `Line dropped (HTTP ${status}).`;
+}
+
 // ---------------------------------------------------------------------------
 // Route
 // ---------------------------------------------------------------------------
@@ -413,7 +439,11 @@ export default function DJRoute() {
         });
 
         if (!resp.ok || !resp.body) {
-          throw new Error(`HTTP ${resp.status}`);
+          // Friendlier copy than the raw HTTP code — dev mode 404 means the
+          // user is running `pnpm dev` without the API middleware loaded,
+          // 401/403 means the OPENROUTER key is missing or rate-limited.
+          // Spec §4.7 — errors stay editorial, never modal.
+          throw new Error(djErrorCopy(resp.status));
         }
 
         const reader = resp.body.getReader();
@@ -553,7 +583,11 @@ export default function DJRoute() {
         >
           <div className="max-w-[760px] mx-auto px-6">
             {!hasMessages ? (
-              <DJHero onChip={handleChip} />
+              <DJHero
+                onChip={handleChip}
+                onPlayTrack={handlePlayTrack}
+                onQueueTrack={handleQueueTrack}
+              />
             ) : (
               <div className="py-8 space-y-8">
                 <AnimatePresence initial={false}>

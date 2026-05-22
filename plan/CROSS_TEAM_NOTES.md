@@ -257,6 +257,33 @@ Wave B7 own files type-clean.
 
 ---
 
+## Dev-mode API gap fix → Wave F3 (DJ polish)
+
+**Files**: `apps/web/vite.config.ts`, `apps/web/DEV.md`, `apps/web/.env.example`
+
+The dev-mode `/api/*` 404 has been fixed. Vite now serves the Vercel Edge
+functions via a `configureServer` middleware (`halftone-dev-api`) that loads
+each handler with `server.ssrLoadModule`, calls it with a fetch-style
+`Request`, and streams the `Response` back (SSE included). The plugin lives
+in `apps/web/vite.config.ts`.
+
+Env hydration is also wired: `vite.config.ts` reads `apps/web/.env.local` via
+`loadEnv(mode, __dirname, '')` and falls back to
+`/Users/eashangupta/Projects/.secrets/openrouter.env`. The forwarded keys are
+`OPENROUTER_API_KEY`, `JAMENDO_CLIENT_ID`, `BANDSINTOWN_APP_ID`, etc. — see
+the `FORWARDED_ENV_KEYS` array in `vite.config.ts` and the full list in
+`apps/web/.env.example`.
+
+**F3 (DJ polish): do NOT re-add this middleware.** If you need to extend it
+(e.g. body-size limits, per-route auth), edit the existing plugin in
+`vite.config.ts`. Do NOT touch `apps/web/api/**` handlers — they're already
+correct.
+
+`pnpm dev` is unchanged (`vite`); the middleware is invoked automatically.
+The user must restart the dev server once to pick up the new plugin.
+
+---
+
 ## Wave B8 (Settings) → Lead
 
 Settings rebuild verified type-clean and lint-clean for its own scope:
