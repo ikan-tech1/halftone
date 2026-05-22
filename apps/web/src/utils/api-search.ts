@@ -55,12 +55,64 @@ function emptyBySource(): Record<TrackSource, UnifiedTrack[]> {
 }
 
 // ---------------------------------------------------------------------------
+// Module-level LRU cache (5 min TTL) — Catalog Scale fix.
+//
+// Re-clicks of the same Browse-grid tile (or the same query from any caller)
+// should not re-federate against YouTube + Internet Archive + Jamendo. The
+// cache key is (query, limit, sources) so different filterings stay distinct.
+// ---------------------------------------------------------------------------
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_MAX_ENTRIES = 64;
+
+interface CacheEntry {
+  expiresAt: number;
+  result: ClientSearchResult;
+}
+
+const resultCache = new Map<string, CacheEntry>();
+
+function cacheKey(query: string, limit: number, sources: string): string {
+  return `${query.toLowerCase()}|${limit}|${sources}`;
+}
+
+function readCache(key: string): ClientSearchResult | null {
+  const hit = resultCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt < Date.now()) {
+    resultCache.delete(key);
+    return null;
+  }
+  // Re-insert to refresh LRU position.
+  resultCache.delete(key);
+  resultCache.set(key, hit);
+  // Flag client-side cache hit so the UI can show "cached" badge.
+  return { ...hit.result, cached: true };
+}
+
+function writeCache(key: string, result: ClientSearchResult): void {
+  if (resultCache.size >= CACHE_MAX_ENTRIES) {
+    const oldestKey = resultCache.keys().next().value;
+    if (oldestKey !== undefined) resultCache.delete(oldestKey);
+  }
+  resultCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, result });
+}
+
+/** Clear the client-side federated-search cache. Test/dev hook. */
+export function clearSearchCache(): void {
+  resultCache.clear();
+}
+
+// ---------------------------------------------------------------------------
 // One-shot fetch
 // ---------------------------------------------------------------------------
 
 /**
  * Run a federated search across every wired source and return the deduped +
  * ranked result. Cooperatively cancels via the optional AbortSignal.
+ *
+ * Results are cached client-side for 5 minutes per (query, limit, sources)
+ * so repeated Browse-grid clicks return instantly instead of re-federating.
  *
  * Throws on non-2xx or invalid JSON — callers should wrap in try/catch.
  */
@@ -79,9 +131,14 @@ export async function searchEverythingClient(
     };
   }
   const limit = opts.limit ?? 30;
-  const sources = opts.sources?.length ? opts.sources.join(',') : '';
+  const sourcesStr = opts.sources?.length ? opts.sources.join(',') : '';
+  const key = cacheKey(trimmed, limit, sourcesStr);
+
+  const cached = readCache(key);
+  if (cached) return cached;
+
   const params = new URLSearchParams({ q: trimmed, limit: String(limit) });
-  if (sources) params.set('sources', sources);
+  if (sourcesStr) params.set('sources', sourcesStr);
 
   const url = `${getApiBase()}/api/search?${params.toString()}`;
   const res = await fetch(url, {
@@ -92,7 +149,7 @@ export async function searchEverythingClient(
     throw new Error(`Halftone search failed: ${res.status}`);
   }
   const json = (await res.json()) as Partial<ClientSearchResult>;
-  return {
+  const result: ClientSearchResult = {
     query: json.query ?? trimmed,
     bySource: { ...emptyBySource(), ...(json.bySource ?? {}) },
     merged: Array.isArray(json.merged) ? json.merged : [],
@@ -100,6 +157,8 @@ export async function searchEverythingClient(
     latencyMs: typeof json.latencyMs === 'number' ? json.latencyMs : 0,
     timedOut: Array.isArray(json.timedOut) ? json.timedOut : undefined,
   };
+  writeCache(key, result);
+  return result;
 }
 
 // ---------------------------------------------------------------------------

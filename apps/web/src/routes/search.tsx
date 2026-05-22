@@ -252,6 +252,11 @@ export default function SearchRoute() {
   const [debounced, setDebounced] = useState('');
   const [tab, setTab] = useState<SourceFilter>('all');
   const [inputFocused, setInputFocused] = useState(false);
+  // When a Browse-grid tile is clicked we want the input to show the friendly
+  // label (e.g. "Ambient") but the federated search to run on the rich
+  // OR-expanded query (e.g. "ambient OR drone OR brian eno"). This ref pins
+  // the rich query through one debounce cycle; cleared on any user keystroke.
+  const queryOverrideRef = useRef<string | null>(null);
   const {
     recent,
     push: pushRecent,
@@ -288,9 +293,15 @@ export default function SearchRoute() {
     };
   }, []);
 
-  // Debounce query → debounced search trigger.
+  // Debounce query → debounced search trigger. Honors the genre-tile
+  // override on a single cycle so the federated fetch uses the rich query
+  // even though the visible input shows the friendly label.
   useEffect(() => {
-    const t = window.setTimeout(() => setDebounced(rawQuery), DEBOUNCE_MS);
+    const t = window.setTimeout(() => {
+      const override = queryOverrideRef.current;
+      queryOverrideRef.current = null;
+      setDebounced(override ?? rawQuery);
+    }, DEBOUNCE_MS);
     return () => window.clearTimeout(t);
   }, [rawQuery]);
 
@@ -498,11 +509,15 @@ export default function SearchRoute() {
   );
 
   const handleSubmit = useCallback((): void => {
-    // Enter → flush debounce immediately.
-    setDebounced(rawQuery);
+    // Enter → flush debounce immediately. Honors a pending genre-tile rich
+    // query override; clears it so the next keystroke isn't sticky.
+    const override = queryOverrideRef.current;
+    queryOverrideRef.current = null;
+    setDebounced(override ?? rawQuery);
   }, [rawQuery]);
 
   const handleClear = useCallback((): void => {
+    queryOverrideRef.current = null;
     setRawQuery('');
     setDebounced('');
     inputRef.current?.focus();
@@ -540,7 +555,12 @@ export default function SearchRoute() {
           <SearchInput
             ref={inputRef}
             value={rawQuery}
-            onChange={setRawQuery}
+            onChange={(next) => {
+              // Any user typing supersedes a pending genre-tile rich-query
+              // override so the federated search reflects what they see.
+              queryOverrideRef.current = null;
+              setRawQuery(next);
+            }}
             onSubmit={handleSubmit}
             onClear={handleClear}
             onMicClick={handleMic}
@@ -580,9 +600,15 @@ export default function SearchRoute() {
                 />
               )}
               <BrowseGrid
-                onPick={(label) => {
+                onPick={(label, query) => {
+                  // Show the short human label in the input, but fire the
+                  // rich OR-expanded query against /api/search so federation
+                  // returns 30+ tracks per click instead of bottoming out
+                  // against the local seed (Catalog Scale P0 fix).
+                  queryOverrideRef.current = query;
                   setRawQuery(label);
-                  setDebounced(label);
+                  setDebounced(query);
+                  pushRecent(label);
                   inputRef.current?.focus();
                 }}
               />
