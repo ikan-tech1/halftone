@@ -386,7 +386,7 @@ function LocalRow({
 
 function EmptyLocal(): ReactNode {
   return (
-    <div className="px-6 py-12 text-center max-w-2xl mx-auto" data-testid="local-empty">
+    <div className="px-4 sm:px-6 md:px-8 py-12 mx-auto" data-testid="local-empty">
       <p
         className="uppercase mb-3"
         style={{
@@ -399,28 +399,76 @@ function EmptyLocal(): ReactNode {
         Your files, your machine
       </p>
       <h3
-        className="leading-[0.95] tracking-[-0.02em]"
+        className="tracking-[-0.02em]"
         style={{
           fontFamily: 'var(--ht-font-display)',
           fontStyle: 'italic',
-          fontSize: 'clamp(28px, 4vw, 44px)',
+          fontSize: 'clamp(28px, 4vw, 52px)',
+          lineHeight: 0.98,
           color: 'var(--ht-text)',
         }}
       >
         Nothing imported yet.
       </h3>
       <p
-        className="mt-4"
+        className="mt-4 max-w-xl"
         style={{
           fontFamily: 'var(--ht-font-body)',
-          fontSize: '15px',
+          fontSize: '16px',
           lineHeight: 1.55,
           color: 'var(--ht-text-muted)',
         }}
       >
-        Drag an album folder above, or pick files. Audio stays in your browser&rsquo;s storage and
-        is never uploaded.
+        Drag an album folder onto the zone above, or pick files. Audio stays in your browser&rsquo;s
+        storage and is never uploaded.
       </p>
+      <ul
+        className="mt-6 grid gap-3"
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}
+      >
+        {[
+          { kicker: 'Tip 01', body: 'Whole folder works — drop a directory of MP3s in one go.' },
+          {
+            kicker: 'Tip 02',
+            body: 'FLAC, M4A, WAV and OGG are supported. We read embedded artwork too.',
+          },
+          {
+            kicker: 'Tip 03',
+            body: 'Storage is per-browser. Clear cache and these are gone — back them up.',
+          },
+        ].map((tip) => (
+          <li
+            key={tip.kicker}
+            className="p-3"
+            style={{
+              background: 'var(--ht-surface-lift)',
+              border: '1px solid var(--ht-rule)',
+            }}
+          >
+            <p
+              className="uppercase mb-2"
+              style={{
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: '10px',
+                letterSpacing: '0.14em',
+                color: 'var(--ht-caption)',
+              }}
+            >
+              {tip.kicker}
+            </p>
+            <p
+              style={{
+                fontFamily: 'var(--ht-font-body)',
+                fontSize: '13px',
+                lineHeight: 1.55,
+                color: 'var(--ht-text-muted)',
+              }}
+            >
+              {tip.body}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

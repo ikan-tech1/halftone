@@ -189,45 +189,134 @@ function Row({ entry, index }: RowProps): ReactNode {
 
 function EmptyRecent(): ReactNode {
   return (
-    <div className="px-6 py-20 sm:py-28 text-center max-w-2xl mx-auto" data-testid="recent-empty">
-      <Clock
-        size={36}
+    <div
+      className="relative mx-auto px-4 sm:px-6 md:px-8 pb-24"
+      data-testid="recent-empty"
+      style={{ maxWidth: '1100px' }}
+    >
+      <div className="grid items-end gap-6 sm:gap-10 grid-cols-1 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <p
+            className="uppercase mb-4 inline-flex items-center gap-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              color: 'var(--ht-caption)',
+            }}
+          >
+            <Clock size={12} aria-hidden="true" />
+            Quiet so far
+          </p>
+          <h2
+            className="tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(34px, 5vw, 64px)',
+              lineHeight: 0.98,
+              color: 'var(--ht-text)',
+            }}
+          >
+            No listening history yet. <br />
+            Play something.
+          </h2>
+          <p
+            className="mt-5 max-w-lg"
+            style={{
+              fontFamily: 'var(--ht-font-body)',
+              fontSize: '16px',
+              lineHeight: 1.55,
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Press play on anything and it lands here, grouped by day. We don&rsquo;t recommend based
+            on it — we just keep an honest log.
+          </p>
+        </div>
+
+        {/* Decorative chronograph dial */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block md:col-span-5"
+          style={{
+            position: 'relative',
+            aspectRatio: '4 / 3',
+            background: 'var(--ht-surface-lift)',
+            border: '1px solid var(--ht-rule)',
+            overflow: 'hidden',
+          }}
+        >
+          <svg
+            viewBox="0 0 200 150"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+            role="presentation"
+          >
+            <defs>
+              <pattern
+                id="clock-dots"
+                x="0"
+                y="0"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="3" cy="3" r="0.9" fill="var(--ht-ink)" opacity="0.16" />
+              </pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#clock-dots)" />
+            <circle
+              cx="100"
+              cy="75"
+              r="48"
+              fill="none"
+              stroke="var(--ht-ink)"
+              strokeWidth="2"
+              opacity="0.65"
+            />
+            <line
+              x1="100"
+              y1="75"
+              x2="100"
+              y2="35"
+              stroke="var(--ht-risograph-orange)"
+              strokeWidth="3"
+            />
+            <line x1="100" y1="75" x2="128" y2="80" stroke="var(--ht-ink)" strokeWidth="3" />
+            <circle cx="100" cy="75" r="4" fill="var(--ht-ink)" />
+          </svg>
+        </div>
+      </div>
+
+      <footer
+        className="mt-16 sm:mt-20 pt-6 border-t flex items-center justify-between flex-wrap gap-4"
+        style={{ borderColor: 'var(--ht-rule)' }}
         aria-hidden="true"
-        style={{ color: 'var(--ht-text-muted)', margin: '0 auto 16px' }}
-      />
-      <p
-        className="uppercase mb-4"
-        style={{
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          color: 'var(--ht-caption)',
-        }}
       >
-        Quiet so far
-      </p>
-      <h2
-        className="leading-[0.95] tracking-[-0.02em]"
-        style={{
-          fontFamily: 'var(--ht-font-display)',
-          fontStyle: 'italic',
-          fontSize: 'clamp(34px, 5vw, 56px)',
-          color: 'var(--ht-text)',
-        }}
-      >
-        Nothing played yet.
-      </h2>
-      <p
-        className="mt-5"
-        style={{
-          fontFamily: 'var(--ht-font-body)',
-          fontSize: '15px',
-          lineHeight: 1.55,
-          color: 'var(--ht-text-muted)',
-        }}
-      >
-        Press play on anything and it lands here, day by day.
-      </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Halftone Library · Recent
+        </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Grouped by day
+        </p>
+      </footer>
     </div>
   );
 }

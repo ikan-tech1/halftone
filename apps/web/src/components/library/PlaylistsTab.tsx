@@ -14,6 +14,7 @@ import { Heart, Play, Plus, Trash2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type HalftonePlaylist, useLibraryStore } from '../../stores/libraryStore';
+import { usePlayerStore } from '../../stores/playerStore';
 import { useUIStore } from '../../stores/uiStore';
 
 // ── Procedural cover (per-playlist deterministic) ────────────────────────────
@@ -292,75 +293,502 @@ function PlaylistCard({
   );
 }
 
+// ── New Playlist button (magazine-style hard rectangle, ink shadow) ──────────
+
+/**
+ * Risograph poster pill — hard rectangle, italic display label, Plus icon,
+ * inked shadow on hover. This replaced both the unstyled mono "+ NEW PLAYLIST"
+ * tab affordance and the redundant floating "+" disc that fought the canvas
+ * picker chip in the top nav (QA-Wave-B feedback).
+ */
+export function NewPlaylistButton({
+  onClick,
+  disabled,
+  size = 'md',
+  testId = 'new-playlist-btn',
+  label = 'New playlist',
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  testId?: string;
+  label?: string;
+}): ReactNode {
+  const padY = size === 'lg' ? 14 : size === 'sm' ? 10 : 12;
+  const padX = size === 'lg' ? 26 : size === 'sm' ? 18 : 22;
+  const fontSize = size === 'lg' ? '20px' : size === 'sm' ? '15px' : '17px';
+  const iconSize = size === 'lg' ? 18 : size === 'sm' ? 14 : 16;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label="Create new playlist"
+      data-testid={testId}
+      className="inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+      style={{
+        background: 'var(--ht-accent)',
+        color: 'var(--ht-accent-text)',
+        fontFamily: 'var(--ht-font-display)',
+        fontStyle: 'italic',
+        fontWeight: 500,
+        fontSize,
+        letterSpacing: '-0.01em',
+        padding: `${padY}px ${padX}px`,
+        border: 0,
+        borderRadius: 0,
+        boxShadow: '4px 4px 0 var(--ht-ink)',
+        transition: 'transform 120ms var(--ht-ease-poster), box-shadow 120ms var(--ht-ease-poster)',
+      }}
+      onMouseEnter={(e) => {
+        if (disabled) return;
+        (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-2px, -2px)';
+        (e.currentTarget as HTMLButtonElement).style.boxShadow = '6px 6px 0 var(--ht-ink)';
+      }}
+      onMouseLeave={(e) => {
+        if (disabled) return;
+        (e.currentTarget as HTMLButtonElement).style.transform = 'translate(0, 0)';
+        (e.currentTarget as HTMLButtonElement).style.boxShadow = '4px 4px 0 var(--ht-ink)';
+      }}
+      onMouseDown={(e) => {
+        if (disabled) return;
+        (e.currentTarget as HTMLButtonElement).style.transform = 'translate(0, 0)';
+        (e.currentTarget as HTMLButtonElement).style.boxShadow = '2px 2px 0 var(--ht-ink)';
+      }}
+      onMouseUp={(e) => {
+        if (disabled) return;
+        (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-2px, -2px)';
+        (e.currentTarget as HTMLButtonElement).style.boxShadow = '6px 6px 0 var(--ht-ink)';
+      }}
+    >
+      <Plus size={iconSize} strokeWidth={2.4} aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+// ── Editor example cards (shown in empty state to fill the page) ─────────────
+
+interface ExamplePlaylist {
+  title: string;
+  caption: string;
+  trackCount: number;
+  spec: ReturnType<typeof playlistVisual>;
+}
+
+const EDITOR_EXAMPLES: Array<{ title: string; caption: string; trackCount: number; seed: string }> =
+  [
+    { title: 'Late-night drive', caption: '01:00 – 04:00 · low BPM', trackCount: 18, seed: 'ex-1' },
+    { title: 'Crate diggers', caption: 'B-sides · rarities', trackCount: 24, seed: 'ex-2' },
+    {
+      title: 'Sunday slow morning',
+      caption: 'Coffee · soft acoustics',
+      trackCount: 12,
+      seed: 'ex-3',
+    },
+  ];
+
+function ExampleCard({ ex }: { ex: ExamplePlaylist }): ReactNode {
+  return (
+    <article
+      className="relative"
+      aria-hidden="true"
+      data-testid={`example-card-${ex.title.replace(/\s+/g, '-').toLowerCase()}`}
+    >
+      <div
+        className="relative w-full overflow-hidden"
+        style={{
+          aspectRatio: '1 / 1',
+          boxShadow: '4px 4px 0 var(--ht-rule-strong)',
+          opacity: 0.78,
+        }}
+      >
+        <ProceduralCover spec={ex.spec} badge="EXAMPLE" />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in oklab, var(--ht-paper) 22%, transparent) 10px 12px)',
+            mixBlendMode: 'normal',
+          }}
+        />
+      </div>
+      <div className="mt-3">
+        <p
+          className="truncate"
+          style={{
+            fontFamily: 'var(--ht-font-display)',
+            fontStyle: 'italic',
+            fontSize: '17px',
+            lineHeight: 1.15,
+            color: 'var(--ht-text)',
+            opacity: 0.78,
+          }}
+        >
+          {ex.title}
+        </p>
+        <p
+          className="mt-1 uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.1em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          {ex.caption}
+          <span style={{ margin: '0 6px', color: 'var(--ht-rule-strong)' }}>·</span>
+          {ex.trackCount} tracks
+        </p>
+      </div>
+    </article>
+  );
+}
+
+// ── Recently-played shelf (when there IS history but no playlists) ───────────
+
+function MaybePlayShelf(): ReactNode {
+  const recentlyPlayed = useLibraryStore((s) => s.recentlyPlayed);
+  const tracksCache = useLibraryStore((s) => s.tracksCache);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+
+  if (recentlyPlayed.length === 0) return null;
+
+  // De-dupe by track id, keep the first (most recent) occurrence, cap at 6.
+  const seen = new Set<string>();
+  const shelf: Array<{
+    id: string;
+    title: string;
+    artist: string;
+    artwork?: string;
+    accent?: string;
+  }> = [];
+  for (const entry of recentlyPlayed) {
+    if (seen.has(entry.stationId)) continue;
+    seen.add(entry.stationId);
+    const t = tracksCache.get(entry.stationId);
+    if (!t) continue;
+    shelf.push({
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      artwork: t.artworkUrl,
+      accent: t.accentColor ?? entry.color,
+    });
+    if (shelf.length >= 6) break;
+  }
+  if (shelf.length === 0) return null;
+
+  return (
+    <section
+      aria-label="Recently played — maybe make a playlist from these"
+      data-testid="playlists-recent-shelf"
+      className="mt-16 sm:mt-20"
+    >
+      <div
+        className="flex items-baseline justify-between flex-wrap gap-3 pb-3 mb-5 border-b"
+        style={{ borderColor: 'var(--ht-rule)' }}
+      >
+        <h3
+          className="leading-tight tracking-[-0.02em]"
+          style={{
+            fontFamily: 'var(--ht-font-display)',
+            fontStyle: 'italic',
+            fontSize: 'clamp(22px, 3vw, 32px)',
+            color: 'var(--ht-text)',
+          }}
+        >
+          Maybe play these?
+        </h3>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.12em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          From your history
+        </p>
+      </div>
+      <ul
+        className="grid gap-3"
+        style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}
+      >
+        {shelf.map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              onClick={() => {
+                const cached = tracksCache.get(t.id);
+                if (!cached?.sources[0]?.uri) return;
+                playTrack({
+                  id: cached.id,
+                  iaIdentifier: cached.id,
+                  title: cached.title,
+                  artist: cached.artist,
+                  album: cached.album,
+                  genre: cached.genre ?? '',
+                  durationMs: cached.durationMs,
+                  streamUrl: cached.sources[0].uri,
+                  artworkUrl: cached.artworkUrl ?? '',
+                  accentColor: cached.accentColor,
+                });
+              }}
+              className="w-full flex items-center gap-3 p-2 text-left transition-colors"
+              style={{
+                background: 'var(--ht-surface-lift)',
+                border: '1px solid var(--ht-rule)',
+              }}
+              aria-label={`Play ${t.title} by ${t.artist}`}
+            >
+              <span
+                aria-hidden="true"
+                className="relative flex-shrink-0 overflow-hidden"
+                style={{ width: 44, height: 44, background: t.accent ?? 'var(--ht-surface-sunk)' }}
+              >
+                {t.artwork ? (
+                  <img
+                    src={t.artwork}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <Play size={16} fill="currentColor" style={{ color: 'var(--ht-paper)' }} />
+                  </span>
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p
+                  className="truncate"
+                  style={{
+                    fontFamily: 'var(--ht-font-display)',
+                    fontStyle: 'italic',
+                    fontSize: '15px',
+                    color: 'var(--ht-text)',
+                  }}
+                >
+                  {t.title}
+                </p>
+                <p
+                  className="truncate mt-0.5 uppercase"
+                  style={{
+                    fontFamily: 'var(--ht-font-mono)',
+                    fontSize: '10px',
+                    letterSpacing: '0.08em',
+                    color: 'var(--ht-text-muted)',
+                  }}
+                >
+                  {t.artist}
+                </p>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ── Magazine colophon (always sits at the bottom of the empty state) ────────
+
+function MagazineColophon(): ReactNode {
+  return (
+    <footer
+      className="mt-16 sm:mt-20 pt-6 border-t"
+      style={{ borderColor: 'var(--ht-rule)' }}
+      aria-hidden="true"
+    >
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Halftone Library · Issue 04
+        </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Printed on paper · Stored on device
+        </p>
+      </div>
+    </footer>
+  );
+}
+
 // ── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyPlaylists({ onCreate }: { onCreate: () => void }): ReactNode {
+  // Build examples once (deterministic by seed).
+  const examples: ExamplePlaylist[] = EDITOR_EXAMPLES.map((e) => ({
+    title: e.title,
+    caption: e.caption,
+    trackCount: e.trackCount,
+    spec: playlistVisual(e.seed),
+  }));
+
   return (
     <div
-      className="relative mx-auto px-6 py-20 sm:py-28 text-center max-w-2xl"
+      className="relative mx-auto px-4 sm:px-6 md:px-8 pb-24"
       data-testid="playlists-empty"
+      style={{ maxWidth: '1100px' }}
     >
-      <p
-        className="uppercase mb-4"
-        style={{
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          color: 'var(--ht-caption)',
-        }}
+      {/* Editorial hero block — the prompt */}
+      <div className="grid items-end gap-6 sm:gap-10 grid-cols-1 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <p
+            className="uppercase mb-4"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              color: 'var(--ht-caption)',
+            }}
+          >
+            Build a sound
+          </p>
+          <h2
+            className="tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(36px, 6vw, 72px)',
+              lineHeight: 0.98,
+              color: 'var(--ht-text)',
+            }}
+          >
+            Make your first playlist.
+          </h2>
+          <p
+            className="mt-5 max-w-lg"
+            style={{
+              fontFamily: 'var(--ht-font-body)',
+              fontSize: '16px',
+              lineHeight: 1.55,
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            A title, a few tracks, and a feeling. We&rsquo;ll suggest a cover after five.
+          </p>
+          <div className="mt-8">
+            <NewPlaylistButton
+              onClick={onCreate}
+              testId="empty-create-playlist"
+              size="lg"
+              label="New playlist"
+            />
+          </div>
+        </div>
+
+        {/* Decorative halftone dot panel — fills the right side, paper texture */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block md:col-span-5"
+          style={{
+            position: 'relative',
+            aspectRatio: '4 / 3',
+            background: 'var(--ht-surface-lift)',
+            border: '1px solid var(--ht-rule)',
+            overflow: 'hidden',
+          }}
+        >
+          <svg
+            viewBox="0 0 200 150"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+            role="presentation"
+          >
+            <defs>
+              <pattern
+                id="empty-dots-large"
+                x="0"
+                y="0"
+                width="14"
+                height="14"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="7" cy="7" r="2.6" fill="var(--ht-risograph-orange)" opacity="0.45" />
+              </pattern>
+              <pattern
+                id="empty-dots-small"
+                x="0"
+                y="0"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="3" cy="3" r="0.9" fill="var(--ht-ink)" opacity="0.16" />
+              </pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#empty-dots-small)" />
+            <circle cx="140" cy="60" r="60" fill="url(#empty-dots-large)" />
+            <rect x="14" y="14" width="56" height="3" fill="var(--ht-ink)" opacity="0.5" />
+            <rect x="14" y="22" width="34" height="3" fill="var(--ht-ink)" opacity="0.3" />
+          </svg>
+        </div>
+      </div>
+
+      {/* FROM THE EDITOR — example cards showing what playlists can be */}
+      <section
+        className="mt-16 sm:mt-20"
+        aria-label="Example playlists from the editor"
+        data-testid="playlists-examples"
       >
-        Build a sound
-      </p>
-      <h2
-        className="leading-[0.95] tracking-[-0.02em]"
-        style={{
-          fontFamily: 'var(--ht-font-display)',
-          fontStyle: 'italic',
-          fontSize: 'clamp(36px, 6vw, 64px)',
-          color: 'var(--ht-text)',
-        }}
-      >
-        Make your first playlist.
-      </h2>
-      <p
-        className="mt-5"
-        style={{
-          fontFamily: 'var(--ht-font-body)',
-          fontSize: '16px',
-          lineHeight: 1.55,
-          color: 'var(--ht-text-muted)',
-        }}
-      >
-        A title, a few tracks, and a feeling. We&rsquo;ll suggest a cover after five.
-      </p>
-      <button
-        type="button"
-        onClick={onCreate}
-        data-testid="empty-create-playlist"
-        className="inline-flex items-center gap-2 mt-8 px-5 py-3 transition-transform"
-        style={{
-          background: 'var(--ht-accent)',
-          color: 'var(--ht-accent-text)',
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          textTransform: 'uppercase',
-          boxShadow: '4px 4px 0 var(--ht-ink)',
-          transitionTimingFunction: 'var(--ht-ease-poster)',
-          transitionDuration: 'var(--ht-dur-micro)',
-        }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-2px, -2px)';
-          (e.currentTarget as HTMLButtonElement).style.boxShadow = '6px 6px 0 var(--ht-ink)';
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.transform = 'translate(0, 0)';
-          (e.currentTarget as HTMLButtonElement).style.boxShadow = '4px 4px 0 var(--ht-ink)';
-        }}
-      >
-        <Plus size={14} aria-hidden="true" />
-        New playlist
-      </button>
+        <div
+          className="flex items-baseline justify-between flex-wrap gap-3 pb-3 mb-5 border-b"
+          style={{ borderColor: 'var(--ht-rule)' }}
+        >
+          <h3
+            className="leading-tight tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(22px, 3vw, 32px)',
+              color: 'var(--ht-text)',
+            }}
+          >
+            From the editor
+          </h3>
+          <p
+            className="uppercase"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.12em',
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            These are what yours could look like
+          </p>
+        </div>
+        <div
+          className="grid gap-5 sm:gap-6"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))' }}
+        >
+          {examples.map((ex) => (
+            <ExampleCard key={ex.title} ex={ex} />
+          ))}
+        </div>
+      </section>
+
+      {/* Recently-played shelf — only renders if the user has any history */}
+      <MaybePlayShelf />
+
+      <MagazineColophon />
     </div>
   );
 }
@@ -530,29 +958,40 @@ export function PlaylistsTab({
       )}
 
       {/* Editorial section header */}
-      <div className="flex items-baseline justify-between mb-5">
-        <h2
-          className="leading-tight tracking-[-0.02em]"
-          style={{
-            fontFamily: 'var(--ht-font-display)',
-            fontStyle: 'italic',
-            fontSize: 'clamp(28px, 4vw, 48px)',
-            color: 'var(--ht-text)',
-          }}
-        >
-          {sorted.length === 1 ? 'One playlist.' : `${sorted.length} playlists.`}
-        </h2>
-        <p
-          className="uppercase"
-          style={{
-            fontFamily: 'var(--ht-font-mono)',
-            fontSize: '10px',
-            letterSpacing: '0.12em',
-            color: 'var(--ht-text-muted)',
-          }}
-        >
-          Most recent first
-        </p>
+      <div className="flex items-end justify-between mb-5 flex-wrap gap-4">
+        <div className="min-w-0 flex-1">
+          <h2
+            className="leading-tight tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(28px, 4vw, 48px)',
+              color: 'var(--ht-text)',
+            }}
+          >
+            {sorted.length === 1 ? 'One playlist.' : `${sorted.length} playlists.`}
+          </h2>
+          <p
+            className="uppercase mt-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '10px',
+              letterSpacing: '0.12em',
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Most recent first
+          </p>
+        </div>
+        <div className="flex-shrink-0">
+          <NewPlaylistButton
+            onClick={onOpenCreate}
+            disabled={showCreateSheet}
+            size="md"
+            testId="new-playlist-btn"
+            label="New playlist"
+          />
+        </div>
       </div>
 
       {/* Magazine grid:

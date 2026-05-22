@@ -247,45 +247,126 @@ function ProceduralAlbumArt({
 
 function EmptyAlbums(): ReactNode {
   return (
-    <div className="px-6 py-20 sm:py-28 text-center max-w-2xl mx-auto" data-testid="albums-empty">
-      <Disc3
-        size={36}
+    <div
+      className="relative mx-auto px-4 sm:px-6 md:px-8 pb-24"
+      data-testid="albums-empty"
+      style={{ maxWidth: '1100px' }}
+    >
+      <div className="grid items-end gap-6 sm:gap-10 grid-cols-1 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <p
+            className="uppercase mb-4 inline-flex items-center gap-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              color: 'var(--ht-caption)',
+            }}
+          >
+            <Disc3 size={12} aria-hidden="true" />
+            Stack the shelf
+          </p>
+          <h2
+            className="tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(34px, 5vw, 64px)',
+              lineHeight: 0.98,
+              color: 'var(--ht-text)',
+            }}
+          >
+            Save a track. <br />
+            Get an album.
+          </h2>
+          <p
+            className="mt-5 max-w-lg"
+            style={{
+              fontFamily: 'var(--ht-font-body)',
+              fontSize: '16px',
+              lineHeight: 1.55,
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Whatever you save lands here, grouped by album. Like a vinyl wall, only quieter.
+            <span style={{ color: 'var(--ht-text-muted)' }}>
+              {' '}
+              Search for some music to get started.
+            </span>
+          </p>
+        </div>
+
+        {/* Decorative LP-stack panel */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block md:col-span-5"
+          style={{
+            position: 'relative',
+            aspectRatio: '4 / 3',
+            background: 'var(--ht-surface-lift)',
+            border: '1px solid var(--ht-rule)',
+            overflow: 'hidden',
+          }}
+        >
+          <svg
+            viewBox="0 0 200 150"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+            role="presentation"
+          >
+            <defs>
+              <pattern id="lp-dots" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="0.9" fill="var(--ht-ink)" opacity="0.16" />
+              </pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#lp-dots)" />
+            {/* Stack of three LP sleeves */}
+            <rect x="38" y="42" width="80" height="80" fill="var(--ht-cobalt)" opacity="0.7" />
+            <circle cx="78" cy="82" r="32" fill="var(--ht-ochre)" opacity="0.9" />
+            <circle cx="78" cy="82" r="6" fill="var(--ht-ink)" />
+            <rect
+              x="64"
+              y="22"
+              width="80"
+              height="80"
+              fill="var(--ht-risograph-orange)"
+              opacity="0.85"
+            />
+            <circle cx="104" cy="62" r="32" fill="var(--ht-paper)" />
+            <circle cx="104" cy="62" r="6" fill="var(--ht-ink)" />
+          </svg>
+        </div>
+      </div>
+
+      {/* Quiet footer rule */}
+      <footer
+        className="mt-16 sm:mt-20 pt-6 border-t flex items-center justify-between flex-wrap gap-4"
+        style={{ borderColor: 'var(--ht-rule)' }}
         aria-hidden="true"
-        style={{ color: 'var(--ht-text-muted)', margin: '0 auto 16px' }}
-      />
-      <p
-        className="uppercase mb-4"
-        style={{
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          color: 'var(--ht-caption)',
-        }}
       >
-        Stack the shelf
-      </p>
-      <h2
-        className="leading-[0.95] tracking-[-0.02em]"
-        style={{
-          fontFamily: 'var(--ht-font-display)',
-          fontStyle: 'italic',
-          fontSize: 'clamp(34px, 5vw, 56px)',
-          color: 'var(--ht-text)',
-        }}
-      >
-        Save a track. Get an album.
-      </h2>
-      <p
-        className="mt-5"
-        style={{
-          fontFamily: 'var(--ht-font-body)',
-          fontSize: '15px',
-          lineHeight: 1.55,
-          color: 'var(--ht-text-muted)',
-        }}
-      >
-        Whatever you save lands here, grouped by album. Like a vinyl wall, only quieter.
-      </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Halftone Library · Albums
+        </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Grouped automatically
+        </p>
+      </footer>
     </div>
   );
 }

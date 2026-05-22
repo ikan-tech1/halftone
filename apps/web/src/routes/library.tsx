@@ -5,10 +5,15 @@
  * named section. The page itself is a magazine: hero title in italic display
  * + machine sub-caption, then a horizontal pill row, then the active tab's
  * composition (different layout per tab — never a generic list).
+ *
+ * QA-Wave-B polish (2026-05): the trailing top-right "+" floating disc was
+ * removed — it visually conflicted with the canvas picker chip in the global
+ * top nav (both lived in the same upper-right quadrant). The inline
+ * "+ New playlist" pill inside `PlaylistsTab` is the single, properly-styled
+ * affordance for creating playlists now.
  */
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlbumsTab } from '../components/library/AlbumsTab';
@@ -72,12 +77,6 @@ export default function LibraryRoute(): ReactNode {
   for (const t of userTracks) knownIds.add(t.id);
   const trackCount = knownIds.size;
 
-  // Trailing action — the "+ New Playlist" Riso-Orange disc.
-  const trailing =
-    activeTab === 'playlists' ? (
-      <NewPlaylistButton onClick={() => setShowCreateSheet(true)} disabled={showCreateSheet} />
-    ) : null;
-
   return (
     <div className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--ht-surface)' }}>
       <LibraryHeader
@@ -85,10 +84,9 @@ export default function LibraryRoute(): ReactNode {
         onTabChange={handleTabChange}
         trackCount={trackCount}
         playlistCount={htPlaylists.length}
-        trailing={trailing}
       />
 
-      <main className="pt-6">
+      <main className="pt-8 sm:pt-10">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}
@@ -113,46 +111,5 @@ export default function LibraryRoute(): ReactNode {
         </AnimatePresence>
       </main>
     </div>
-  );
-}
-
-// ── + New Playlist trailing button ───────────────────────────────────────────
-
-function NewPlaylistButton({
-  onClick,
-  disabled,
-}: {
-  onClick: () => void;
-  disabled: boolean;
-}): ReactNode {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label="Create new playlist"
-      data-testid="new-playlist-btn"
-      className="group inline-flex items-center justify-center transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: '50%',
-        background: 'var(--ht-accent)',
-        color: 'var(--ht-accent-text)',
-        boxShadow: '0 4px 0 var(--ht-ink)',
-        transitionDuration: 'var(--ht-dur-micro)',
-        transitionTimingFunction: 'var(--ht-ease-poster)',
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.05) translateY(-1px)';
-        (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 6px 0 var(--ht-ink)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1) translateY(0)';
-        (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 0 var(--ht-ink)';
-      }}
-    >
-      <Plus size={20} aria-hidden="true" />
-    </button>
   );
 }

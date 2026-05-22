@@ -228,46 +228,146 @@ function ArtistCard({ artist, rank, delayIndex }: ArtistCardProps): ReactNode {
 
 function EmptyArtists(): ReactNode {
   return (
-    <div className="px-6 py-20 sm:py-28 text-center max-w-2xl mx-auto" data-testid="artists-empty">
-      <Mic2
-        size={36}
+    <div
+      className="relative mx-auto px-4 sm:px-6 md:px-8 pb-24"
+      data-testid="artists-empty"
+      style={{ maxWidth: '1100px' }}
+    >
+      <div className="grid items-end gap-6 sm:gap-10 grid-cols-1 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <p
+            className="uppercase mb-4 inline-flex items-center gap-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              color: 'var(--ht-caption)',
+            }}
+          >
+            <Mic2 size={12} aria-hidden="true" />
+            Contributor index
+          </p>
+          <h2
+            className="tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(34px, 5vw, 64px)',
+              lineHeight: 0.98,
+              color: 'var(--ht-text)',
+            }}
+          >
+            No artists yet.
+          </h2>
+          <p
+            className="mt-5 max-w-lg"
+            style={{
+              fontFamily: 'var(--ht-font-body)',
+              fontSize: '16px',
+              lineHeight: 1.55,
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Save tracks from search and the people behind them appear here, ranked by how often you
+            listen. Try the search above to discover artists.
+          </p>
+        </div>
+
+        {/* Decorative portrait constellation */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block md:col-span-5"
+          style={{
+            position: 'relative',
+            aspectRatio: '4 / 3',
+            background: 'var(--ht-surface-lift)',
+            border: '1px solid var(--ht-rule)',
+            overflow: 'hidden',
+          }}
+        >
+          <svg
+            viewBox="0 0 200 150"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+            role="presentation"
+          >
+            <defs>
+              <pattern id="art-dots" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="0.9" fill="var(--ht-ink)" opacity="0.16" />
+              </pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#art-dots)" />
+            <circle cx="60" cy="60" r="30" fill="var(--ht-cobalt)" opacity="0.7" />
+            <circle cx="130" cy="50" r="22" fill="var(--ht-risograph-orange)" opacity="0.85" />
+            <circle cx="150" cy="100" r="28" fill="var(--ht-bruise)" opacity="0.75" />
+            <text
+              x="60"
+              y="68"
+              fill="var(--ht-paper)"
+              fontFamily='"PP Editorial New", "Playfair Display", serif'
+              fontStyle="italic"
+              fontSize="22"
+              textAnchor="middle"
+              fontWeight={500}
+            >
+              A
+            </text>
+            <text
+              x="130"
+              y="58"
+              fill="var(--ht-paper)"
+              fontFamily='"PP Editorial New", "Playfair Display", serif'
+              fontStyle="italic"
+              fontSize="18"
+              textAnchor="middle"
+              fontWeight={500}
+            >
+              B
+            </text>
+            <text
+              x="150"
+              y="108"
+              fill="var(--ht-paper)"
+              fontFamily='"PP Editorial New", "Playfair Display", serif'
+              fontStyle="italic"
+              fontSize="20"
+              textAnchor="middle"
+              fontWeight={500}
+            >
+              C
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <footer
+        className="mt-16 sm:mt-20 pt-6 border-t flex items-center justify-between flex-wrap gap-4"
+        style={{ borderColor: 'var(--ht-rule)' }}
         aria-hidden="true"
-        style={{ color: 'var(--ht-text-muted)', margin: '0 auto 16px' }}
-      />
-      <p
-        className="uppercase mb-4"
-        style={{
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          color: 'var(--ht-caption)',
-        }}
       >
-        Contributor index
-      </p>
-      <h2
-        className="leading-[0.95] tracking-[-0.02em]"
-        style={{
-          fontFamily: 'var(--ht-font-display)',
-          fontStyle: 'italic',
-          fontSize: 'clamp(34px, 5vw, 56px)',
-          color: 'var(--ht-text)',
-        }}
-      >
-        No artists yet.
-      </h2>
-      <p
-        className="mt-5"
-        style={{
-          fontFamily: 'var(--ht-font-body)',
-          fontSize: '15px',
-          lineHeight: 1.55,
-          color: 'var(--ht-text-muted)',
-        }}
-      >
-        Save tracks from search and the people behind them appear here, ranked by how often you
-        listen.
-      </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Halftone Library · Artists
+        </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Ranked by listen count
+        </p>
+      </footer>
     </div>
   );
 }

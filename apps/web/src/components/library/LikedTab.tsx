@@ -260,45 +260,121 @@ function sourceCategoryFor(track: Track): SourceFilter {
 
 function EmptyLiked(): ReactNode {
   return (
-    <div className="px-6 py-20 sm:py-28 text-center max-w-2xl mx-auto" data-testid="liked-empty">
-      <Heart
-        size={36}
+    <div
+      className="relative mx-auto px-4 sm:px-6 md:px-8 pb-24"
+      data-testid="liked-empty"
+      style={{ maxWidth: '1100px' }}
+    >
+      <div className="grid items-end gap-6 sm:gap-10 grid-cols-1 md:grid-cols-12">
+        <div className="md:col-span-7">
+          <p
+            className="uppercase mb-4 inline-flex items-center gap-2"
+            style={{
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.14em',
+              color: 'var(--ht-caption)',
+            }}
+          >
+            <Heart size={12} aria-hidden="true" />
+            Nothing loved yet
+          </p>
+          <h2
+            className="tracking-[-0.02em]"
+            style={{
+              fontFamily: 'var(--ht-font-display)',
+              fontStyle: 'italic',
+              fontSize: 'clamp(34px, 5vw, 64px)',
+              lineHeight: 0.98,
+              color: 'var(--ht-text)',
+            }}
+          >
+            Save a track. <br />
+            Try the search.
+          </h2>
+          <p
+            className="mt-5 max-w-lg"
+            style={{
+              fontFamily: 'var(--ht-font-body)',
+              fontSize: '16px',
+              lineHeight: 1.55,
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Tap the heart on anything playing and it lands here in the order you saved it. The list
+            is honest, not algorithmic.
+          </p>
+        </div>
+
+        {/* Decorative heart-halftone */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block md:col-span-5"
+          style={{
+            position: 'relative',
+            aspectRatio: '4 / 3',
+            background: 'var(--ht-surface-lift)',
+            border: '1px solid var(--ht-rule)',
+            overflow: 'hidden',
+          }}
+        >
+          <svg
+            viewBox="0 0 200 150"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+            role="presentation"
+          >
+            <defs>
+              <pattern
+                id="heart-dots"
+                x="0"
+                y="0"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="3" cy="3" r="0.9" fill="var(--ht-ink)" opacity="0.16" />
+              </pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#heart-dots)" />
+            {/* Stylised oversized heart, riso-orange */}
+            <path
+              d="M100 120 L52 70 a22 22 0 0 1 32 -32 L100 56 L116 38 a22 22 0 0 1 32 32 Z"
+              fill="var(--ht-hot-coral)"
+              opacity="0.85"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <footer
+        className="mt-16 sm:mt-20 pt-6 border-t flex items-center justify-between flex-wrap gap-4"
+        style={{ borderColor: 'var(--ht-rule)' }}
         aria-hidden="true"
-        style={{ color: 'var(--ht-text-muted)', margin: '0 auto 16px' }}
-      />
-      <p
-        className="uppercase mb-4"
-        style={{
-          fontFamily: 'var(--ht-font-mono)',
-          fontSize: '11px',
-          letterSpacing: '0.14em',
-          color: 'var(--ht-caption)',
-        }}
       >
-        Nothing loved yet
-      </p>
-      <h2
-        className="leading-[0.95] tracking-[-0.02em]"
-        style={{
-          fontFamily: 'var(--ht-font-display)',
-          fontStyle: 'italic',
-          fontSize: 'clamp(34px, 5vw, 56px)',
-          color: 'var(--ht-text)',
-        }}
-      >
-        Tap the heart on a track.
-      </h2>
-      <p
-        className="mt-5"
-        style={{
-          fontFamily: 'var(--ht-font-body)',
-          fontSize: '15px',
-          lineHeight: 1.55,
-          color: 'var(--ht-text-muted)',
-        }}
-      >
-        Likes go here in the order you made them. The list is honest, not algorithmic.
-      </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Halftone Library · Liked
+        </p>
+        <p
+          className="uppercase"
+          style={{
+            fontFamily: 'var(--ht-font-mono)',
+            fontSize: '10px',
+            letterSpacing: '0.18em',
+            color: 'var(--ht-text-muted)',
+          }}
+        >
+          Honest · not algorithmic
+        </p>
+      </footer>
     </div>
   );
 }
