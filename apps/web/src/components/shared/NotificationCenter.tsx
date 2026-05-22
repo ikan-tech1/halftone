@@ -69,8 +69,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       style={{
         background: tone.background,
-        backdropFilter: 'blur(24px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(24px) saturate(160%)',
+        // Solid background — no glassmorphism per §3.8.
       }}
       role={toast.tone === 'error' ? 'alert' : 'status'}
       aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}

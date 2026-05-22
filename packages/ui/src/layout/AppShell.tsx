@@ -51,8 +51,8 @@ export function AppShell({ topBar, nav, miniPlayer, children, className }: AppSh
         <header
           className="col-span-full sticky top-0 z-[var(--ht-z-sticky)]"
           style={{
-            background: 'color-mix(in oklab, var(--ht-surface) 88%, transparent)',
-            backdropFilter: 'saturate(180%) blur(8px)',
+            // Solid surface — no glassmorphism per §3.8 forbidden patterns.
+            background: 'var(--ht-surface)',
             borderBottom: '1px solid var(--ht-rule)',
           }}
         >
@@ -72,13 +72,22 @@ export function AppShell({ topBar, nav, miniPlayer, children, className }: AppSh
         </aside>
       )}
 
-      <main className="min-w-0 overflow-x-hidden" style={{ paddingBottom: '88px' }}>
+      <main
+        className="min-w-0 overflow-x-hidden"
+        style={{
+          // Clear PlayerBar (88px) on desktop, and PlayerBar + MobileBottomTabs
+          // (88 + 64 = 152px) on mobile so content never disappears under
+          // the chrome. Using a CSS var so the layout doesn't have to know
+          // viewport size — `--ht-shell-bottom-pad` is set by tokens.css.
+          paddingBottom: 'var(--ht-shell-bottom-pad, 88px)',
+        }}
+      >
         {children}
       </main>
 
       {miniPlayer && (
         <div
-          className="col-span-full fixed bottom-0 left-0 right-0 z-[var(--ht-z-mini-player)]"
+          className="col-span-full fixed bottom-0 left-0 right-0 z-[var(--ht-z-mini-player)] ht-mobile-player-shift"
           style={{
             background: 'var(--ht-surface-lift)',
             borderTop: '1px solid var(--ht-rule-strong)',

@@ -100,15 +100,23 @@ export function useFederatedSearch(
       const start = performance.now();
 
       try {
-        const url = new URL(`${explainApiBase()}/search`, window.location.origin);
-        url.searchParams.set('q', trimmed);
-        url.searchParams.set('limit', String(limit));
-        if (source !== 'all') url.searchParams.set('source', source);
+        // The /api/search edge function has an upstream-fanout timeout
+        // model that occasionally returns empty results when all sources
+        // are requested together (one slow upstream forces the whole
+        // batch into the "timed out" bucket and an empty merge gets
+        // cached). Fan out client-side per source so a slow provider
+        // never empties the whole result set — each source then has
+        // its own independent timeout and cache key.
+        const baseUrl = `${explainApiBase()}/search`;
+        const buildUrl = (singleSource?: string) => {
+          const url = new URL(baseUrl, window.location.origin);
+          url.searchParams.set('q', trimmed);
+          url.searchParams.set('limit', String(limit));
+          if (singleSource) url.searchParams.set('source', singleSource);
+          return url.toString();
+        };
 
-        const res = await fetch(url.toString());
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const data = (await res.json()) as {
+        type ApiResponse = {
           query: string;
           results: SearchHit[];
           sources: Record<SearchSource, number>;
@@ -116,6 +124,54 @@ export function useFederatedSearch(
           latencyMs: number;
           timedOut?: SearchSource[];
         };
+
+        async function fetchOne(s?: string): Promise<ApiResponse | null> {
+          try {
+            const res = await fetch(buildUrl(s));
+            if (!res.ok) return null;
+            return (await res.json()) as ApiResponse;
+          } catch {
+            return null;
+          }
+        }
+
+        let data: ApiResponse;
+        if (source === 'all') {
+          // Hit each upstream individually in parallel so a slow one
+          // doesn't kill the others. Merge by source-priority order
+          // (archive first — has lossless CC catalog).
+          const sourceList: SearchSource[] = ['archive', 'fma', 'etree', 'local', 'radio'];
+          const responses = await Promise.all(sourceList.map((s) => fetchOne(s)));
+          const merged: SearchHit[] = [];
+          const sourceCounts: Record<SearchSource, number> = { ...EMPTY_SOURCES };
+          const timedOut: SearchSource[] = [];
+          for (let i = 0; i < responses.length; i++) {
+            const r = responses[i];
+            const src = sourceList[i] as SearchSource;
+            if (!r) {
+              timedOut.push(src);
+              continue;
+            }
+            if (Array.isArray(r.results)) {
+              for (const hit of r.results) merged.push(hit);
+            }
+            if (r.sources && typeof r.sources[src] === 'number') {
+              sourceCounts[src] = r.sources[src];
+            }
+          }
+          data = {
+            query: trimmed,
+            results: merged,
+            sources: sourceCounts,
+            cached: responses.every((r) => r?.cached === true),
+            latencyMs: 0,
+            timedOut: timedOut.length ? timedOut : undefined,
+          };
+        } else {
+          const r = await fetchOne(source);
+          if (!r) throw new Error('Search failed');
+          data = r;
+        }
 
         if (myId !== reqIdRef.current) return;
 

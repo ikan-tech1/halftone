@@ -21,11 +21,9 @@ export function OfflineIndicator() {
           className="lg:hidden fixed left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium"
           style={{
             top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-            background: 'rgba(20, 20, 30, 0.92)',
+            background: 'var(--ht-ink)',
             border: '1px solid rgba(239, 68, 68, 0.4)',
             color: 'var(--ht-hot-coral)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
           }}
           role="status"
           aria-live="polite"

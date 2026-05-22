@@ -16,14 +16,14 @@
  *   - Söhne (humanist sans)                   ↔ Inter
  *   - PP Fraktion Mono (technical mono)       ↔ JetBrains Mono
  *
- * Each @font-face block:
- *   1. tries url() — bundled OTF (works once real licensed files land)
- *   2. falls back to local() — user-installed copy
- *   3. then to the Google Fonts substitute (loaded by @import above)
+ * The OTF files in /fonts/ are currently empty stubs (license pending).
+ * The bundled url() blocks therefore route ONLY to local() — the moment
+ * real licensed binaries are dropped into `apps/web/public/fonts/`,
+ * uncomment the `url()` lines in each @font-face below.
  *
  * Tokens (`packages/ui/src/tokens/typography.ts`) reference the brand
  * family names, so swapping back to PP/Söhne later is just dropping
- * the real OTF files in place — no token changes needed.
+ * the real OTF files in place + restoring the url() lines.
  *
  * Atkinson Hyperlegible is shipped as a Google font (SIL OFL) — eligible
  * to load freely for the dyslexia-friendly body alternate.
@@ -33,10 +33,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap");
 
 /* === PP Editorial New (display) — fallback: Playfair Display === */
+/* url("/fonts/PPEditorialNew-Regular.otf") removed — empty stub. Restore when licensed. */
 @font-face {
   font-family: "PP Editorial New";
-  src: url("/fonts/PPEditorialNew-Regular.otf") format("opentype"), local("PP Editorial New"),
-    local("Editorial New"), local("Playfair Display");
+  src: local("PP Editorial New"), local("Editorial New"), local("Playfair Display");
   font-weight: 200 700;
   font-style: normal;
   font-display: swap;
@@ -44,8 +44,8 @@
 
 @font-face {
   font-family: "PP Editorial New";
-  src: url("/fonts/PPEditorialNew-Italic.otf") format("opentype"), local("PP Editorial New Italic"),
-    local("Editorial New Italic"), local("Playfair Display Italic");
+  src: local("PP Editorial New Italic"), local("Editorial New Italic"),
+    local("Playfair Display Italic");
   font-weight: 200 700;
   font-style: italic;
   font-display: swap;
@@ -54,8 +54,7 @@
 /* === PP Neue Machina (AI / machine surfaces) — fallback: Space Grotesk === */
 @font-face {
   font-family: "PP Neue Machina";
-  src: url("/fonts/PPNeueMachina-Regular.otf") format("opentype"), local("PP Neue Machina"),
-    local("Neue Machina"), local("Space Grotesk");
+  src: local("PP Neue Machina"), local("Neue Machina"), local("Space Grotesk");
   font-weight: 300 600;
   font-style: normal;
   font-display: swap;
@@ -63,8 +62,7 @@
 
 @font-face {
   font-family: "PP Neue Machina";
-  src: url("/fonts/PPNeueMachina-Ultrabold.otf") format("opentype"),
-    local("PP Neue Machina Ultrabold"), local("Neue Machina Ultrabold"),
+  src: local("PP Neue Machina Ultrabold"), local("Neue Machina Ultrabold"),
     local("Space Grotesk SemiBold");
   font-weight: 700 900;
   font-style: normal;
@@ -74,8 +72,7 @@
 /* === Söhne (body) — fallback: Inter === */
 @font-face {
   font-family: "Söhne";
-  src: url("/fonts/Soehne-Buch.otf") format("opentype"), local("Söhne Buch"), local("Soehne Buch"),
-    local("Inter");
+  src: local("Söhne Buch"), local("Soehne Buch"), local("Inter");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -83,8 +80,7 @@
 
 @font-face {
   font-family: "Söhne";
-  src: url("/fonts/Soehne-Halbfett.otf") format("opentype"), local("Söhne Halbfett"),
-    local("Soehne Halbfett"), local("Inter SemiBold");
+  src: local("Söhne Halbfett"), local("Soehne Halbfett"), local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -92,8 +88,8 @@
 
 @font-face {
   font-family: "Söhne Breit";
-  src: url("/fonts/Soehne-BreitHalbfett.otf") format("opentype"), local("Söhne Breit Halbfett"),
-    local("Soehne Breit Halbfett"), local("Inter SemiBold");
+  src: local("Söhne Breit Halbfett"), local("Soehne Breit Halbfett"),
+    local("Inter SemiBold");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -102,8 +98,7 @@
 /* === PP Fraktion Mono (technical) — fallback: JetBrains Mono === */
 @font-face {
   font-family: "PP Fraktion Mono";
-  src: url("/fonts/PPFraktionMono-Regular.otf") format("opentype"), local("PP Fraktion Mono"),
-    local("Fraktion Mono"), local("JetBrains Mono");
+  src: local("PP Fraktion Mono"), local("Fraktion Mono"), local("JetBrains Mono");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

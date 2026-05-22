@@ -1110,3 +1110,32 @@ input[type="range"].vertical {
     display: none;
   }
 }
+
+/* ─── Shell bottom padding ────────────────────────────────────────────────── */
+/* PlayerBar = 88px (fixed bottom on every viewport).
+   MobileBottomTabs = 64px (only < 768px). Stack them with the PlayerBar
+   floating above the tabs so primary navigation stays visible while a
+   track is playing. */
+:root {
+  --ht-shell-bottom-pad: calc(88px + 64px); /* mobile default — player + tabs */
+}
+@media (min-width: 768px) {
+  :root {
+    --ht-shell-bottom-pad: 88px; /* desktop — player only */
+  }
+}
+
+/* Lift the PlayerBar above the MobileBottomTabs on small screens so the
+   tabs remain reachable while content is playing. The PlayerBar already
+   sits at `--ht-z-mini-player` (200) so it stays above arbitrary content;
+   we just shift it up off the bottom edge on mobile. */
+@media (max-width: 767px) {
+  .ht-mobile-tabs {
+    z-index: var(--ht-z-mini-player, 200);
+  }
+  /* The PlayerBar is the AppShell miniPlayer slot. The slot sets
+     bottom:0 inline — bump it up so it stacks above the tabs. */
+  .ht-mobile-player-shift {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

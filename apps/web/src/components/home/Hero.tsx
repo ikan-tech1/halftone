@@ -360,61 +360,18 @@ export function Hero({ track, queue, sampleTracks = [], caption }: HeroProps) {
     >
       <HalftoneDotField opacity={0.07} />
 
-      {/* Bleed-right artwork. On mobile this is the top half of the hero. */}
-      <div
-        aria-hidden="true"
-        className="ht-home-hero-art"
-        style={{
-          position: 'relative',
-          overflow: 'hidden',
-          background: tint,
-        }}
-      >
-        {track.artworkUrl ? (
-          <img
-            src={track.artworkUrl}
-            alt=""
-            loading="eager"
-            decoding="async"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = 'none';
-            }}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              transform: `translate3d(0, ${parallax}%, 0)`,
-              transition: prefersReduced ? 'none' : 'transform 80ms linear',
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage:
-                'radial-gradient(circle, rgba(11,10,7,0.22) 1.6px, transparent 1.6px)',
-              backgroundSize: '22px 22px',
-              mixBlendMode: 'multiply',
-            }}
-          />
-        )}
-        {/* Soft tint scrim — the accent color "running into the canvas" */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: `linear-gradient(90deg, ${
-              accent ?? 'rgba(11,10,7,0.08)'
-            } 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0) 65%, var(--ht-surface) 100%)`,
-            mixBlendMode: 'multiply',
-            pointerEvents: 'none',
-          }}
-        />
-      </div>
+      {/* Bleed-right artwork. On mobile this is the top half of the hero.
+          Renders the actual album sleeve at a magazine-cover scale instead
+          of stretching tiny IA thumbnails (which produces an ugly upscale).
+          Falls back to a pure halftone-dot field if the image is missing,
+          tiny, or errors out. */}
+      <HeroArtwork
+        artworkUrl={track.artworkUrl}
+        tint={tint}
+        accent={accent}
+        parallax={parallax}
+        prefersReduced={prefersReduced}
+      />
 
       {/* Copy stack — overlays the bleed on desktop, sits below the art on mobile. */}
       <div className="ht-home-hero-copy">
@@ -588,5 +545,261 @@ function HalftoneDotField({ opacity }: { opacity: number }) {
         pointerEvents: 'none',
       }}
     />
+  );
+}
+
+/**
+ * HeroArtwork — renders the hero album art with degradation paths.
+ *
+ * Many catalog providers (Internet Archive, Jamendo, MusicBrainz) return
+ * very low-resolution cover thumbnails — sometimes 180px square or smaller.
+ * Stretching those edge-to-edge across a 600px hero bleed produces an ugly
+ * blown-up jpeg artifact (the user-visible "broken pixelated black band"
+ * that triggered this audit pass).
+ *
+ * Strategy:
+ *  - Load the image off-DOM first to measure natural dimensions.
+ *  - If natural ≥ 360px: render it bleed-cover (the original intent).
+ *  - If natural < 360px: render the actual sleeve centered as a printed
+ *    LP-cover insert, with a halftone-dot field filling the surround.
+ *    This is the magazine-spread look and gracefully degrades a tiny IA
+ *    JPEG into something that reads as intentional editorial layout.
+ *  - On error or no URL: pure halftone-dot field with the accent tint.
+ */
+function HeroArtwork({
+  artworkUrl,
+  tint,
+  accent,
+  parallax,
+  prefersReduced,
+}: {
+  artworkUrl?: string;
+  tint: string;
+  accent?: string;
+  parallax: number;
+  prefersReduced: boolean;
+}) {
+  const [status, setStatus] = useState<'loading' | 'cover' | 'inset' | 'fallback'>('loading');
+
+  useEffect(() => {
+    if (!artworkUrl) {
+      setStatus('fallback');
+      return;
+    }
+    let cancelled = false;
+    const probe = new Image();
+    probe.onload = () => {
+      if (cancelled) return;
+      const w = probe.naturalWidth;
+      const h = probe.naturalHeight;
+      const minDim = Math.min(w, h);
+      const aspect = w / Math.max(1, h);
+      // Aspect ratio sanity — album covers are roughly square. If the
+      // returned thumbnail is wildly off (>2.2 wide or >2.2 tall), the
+      // provider gave us a fallback banner/spacer image. Don't render it.
+      const aspectBad = aspect > 2.2 || aspect < 1 / 2.2;
+      // 320px threshold — above that, the IA/MusicBrainz/etc. thumbnail
+      // can stretch across a 540px hero band without obvious upscaling
+      // artifacts. Inset works down to ~120px (~33% of a 360px frame).
+      if (aspectBad) {
+        setStatus('fallback');
+      } else if (minDim >= 320) {
+        setStatus('cover');
+      } else if (minDim >= 96) {
+        setStatus('inset');
+      } else {
+        setStatus('fallback');
+      }
+    };
+    probe.onerror = () => {
+      if (cancelled) return;
+      setStatus('fallback');
+    };
+    probe.src = artworkUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [artworkUrl]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="ht-home-hero-art"
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        background: tint,
+      }}
+    >
+      {/* Halftone-dot pattern always visible behind anything — gives the
+          surround its printed-paper texture. */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage:
+            'radial-gradient(circle, rgba(11,10,7,0.30) 1.8px, transparent 1.8px)',
+          backgroundSize: '18px 18px',
+          mixBlendMode: 'multiply',
+          opacity: status === 'cover' ? 0 : 0.6,
+          transition: 'opacity 280ms var(--ht-ease-poster)',
+        }}
+      />
+
+      {artworkUrl && status === 'cover' && (
+        <img
+          src={artworkUrl}
+          alt=""
+          loading="eager"
+          decoding="async"
+          onError={() => setStatus('fallback')}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: `translate3d(0, ${parallax}%, 0)`,
+            transition: prefersReduced ? 'none' : 'transform 80ms linear',
+          }}
+        />
+      )}
+
+      {artworkUrl && status === 'inset' && (
+        // Magazine "sleeve insert" — the cover sits as a record on the
+        // paper canvas instead of stretching to fill it. Hard square frame
+        // (no shadow, no blur). The original aspect ratio is honored at
+        // the image's actual natural size up to a sane cap.
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '4vw',
+            transform: `translate3d(0, ${parallax * 0.5}%, 0)`,
+            transition: prefersReduced ? 'none' : 'transform 80ms linear',
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              aspectRatio: '1 / 1',
+              width: 'min(100%, 360px)',
+              maxHeight: '100%',
+              border: '1px solid var(--ht-ink)',
+              boxShadow:
+                '0 0 0 1px rgba(11,10,7,0.05), 18px 18px 0 -2px rgba(11,10,7,0.18)',
+              overflow: 'hidden',
+              background: 'var(--ht-paper)',
+            }}
+          >
+            <img
+              src={artworkUrl}
+              alt=""
+              loading="eager"
+              decoding="async"
+              onError={() => setStatus('fallback')}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                imageRendering: 'auto',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Pure-fallback editorial mark — when no usable artwork exists,
+          stamp a printed-poster motif so the bleed area carries weight
+          instead of reading as a void. */}
+      {status === 'fallback' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '4vw',
+          }}
+        >
+          <div
+            style={{
+              width: 'min(82%, 360px)',
+              aspectRatio: '1 / 1.18',
+              position: 'relative',
+              border: '1px solid var(--ht-ink)',
+              background:
+                'repeating-linear-gradient(135deg, var(--ht-ochre) 0px, var(--ht-ochre) 6px, transparent 6px, transparent 14px)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '14% 12%',
+              boxShadow: '14px 14px 0 -1px rgba(11,10,7,0.18)',
+              mixBlendMode: 'multiply',
+              fontFamily: 'var(--ht-font-display)',
+              color: 'var(--ht-ink)',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Halftone Press
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--ht-font-display)',
+                fontStyle: 'italic',
+                fontSize: 'clamp(48px, 6vw, 96px)',
+                lineHeight: 0.95,
+                textAlign: 'center',
+              }}
+            >
+              today
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--ht-font-mono)',
+                fontSize: 10,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Issue No. {new Date().getDate()}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Soft tint scrim — the accent color "running into the canvas".
+          Only applied in the cover variant; the inset variant already
+          frames itself against the dot-field surround. */}
+      {status === 'cover' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: `linear-gradient(90deg, ${
+              accent ?? 'rgba(11,10,7,0.08)'
+            } 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0) 65%, var(--ht-surface) 100%)`,
+            mixBlendMode: 'multiply',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+    </div>
   );
 }

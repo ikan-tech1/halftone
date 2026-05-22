@@ -191,6 +191,7 @@ export function PlayerBar() {
                 </span>
               </div>
               <p
+                className="truncate"
                 style={{
                   fontFamily: 'var(--ht-font-mono, "JetBrains Mono", monospace)',
                   fontSize: 11,
