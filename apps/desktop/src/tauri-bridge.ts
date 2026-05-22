@@ -10,15 +10,39 @@
  *   open_pip_window(): Promise<void>
  *   close_pip_window(): Promise<void>
  *   get_app_version(): Promise<string>
+ *   push_recent_file(path: string): Promise<void>
+ *   set_recent_files(paths: string[]): Promise<void>
  *
  * Events emitted by Rust → JS:
- *   media-key    payload: "PlayPause" | "Next" | "Previous" | "Stop"
- *   tray-action  payload: "play" | "next" | "prev"
- *   menu-action  payload: "volume-up" | "volume-down" | "mute" | "shuffle" | "repeat" | "zoom-in" | "zoom-out" | "zoom-reset"
- *   file-drop    payload: string[]  (array of dropped paths)
+ *   media-key             payload: "PlayPause" | "Next" | "Previous" | "Stop"
+ *                         (fires for ⇧⌘P / ⇧⌘→ / ⇧⌘← and OS media keys)
+ *   tray-action           payload: "play" | "next" | "prev"
+ *   file-drop             payload: string[]  (array of dropped paths)
+ *
+ *   menu:new-playlist             — File ▸ New Playlist (⌘N)
+ *   menu:open-settings            — File ▸ Settings (⌘,)
+ *   menu:keyboard-shortcuts       — Help ▸ Keyboard Shortcuts
+ *   menu:acknowledgements         — Help ▸ Acknowledgements
+ *
+ *   library:import-file           payload: string  — File ▸ Import Audio (⌘O)
+ *   library:scan-folder           payload: string  — File ▸ Scan Folder (⌘⇧O)
+ *   library:open-recent           payload: string  — File ▸ Open Recent ▸ <file>
+ *   library:recent-cleared        — File ▸ Open Recent ▸ Clear Menu
+ *
+ *   view:toggle-sidebar           — View ▸ Toggle Sidebar (⌘B)
+ *   view:toggle-fullscreen        — View ▸ Toggle Fullscreen (⌃⌘F)
+ *   view:toggle-now-playing       — View ▸ Toggle Now Playing (⌘L)
+ *   view:toggle-mini-player       — View ▸ Toggle Mini Player (⌘M)
+ *   view:pop-out-visualizer       — View ▸ Pop Out Visualizer (⌘⇧V)
+ *
+ *   playback:toggle | next | previous | shuffle | repeat | volume-up | volume-down
+ *
+ *   app:check-for-updates         — Help ▸ Check for Updates
  *
  * Events emitted by JS → Rust (via invoke):
- *   update_now_playing — to keep the tray tooltip fresh
+ *   update_now_playing — keeps the tray tooltip + tray "now playing" line fresh
+ *   push_recent_file   — appends a path to the File ▸ Open Recent submenu
+ *   set_recent_files   — replaces the recent-files list (called once on boot)
  */
 
 export interface NowPlayingMeta {
@@ -42,6 +66,37 @@ export type MenuAction =
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-reset';
+
+/** All Rust-emitted menu/view/library/playback event names. Strongly typed so
+ *  consumers can listen to them with onMenuEvent(name, handler) and let TS
+ *  catch typos. */
+export type MenuEventName =
+  // File menu
+  | 'menu:new-playlist'
+  | 'menu:open-settings'
+  | 'menu:keyboard-shortcuts'
+  | 'menu:acknowledgements'
+  // Library actions (from File menu)
+  | 'library:import-file'
+  | 'library:scan-folder'
+  | 'library:open-recent'
+  | 'library:recent-cleared'
+  // View menu
+  | 'view:toggle-sidebar'
+  | 'view:toggle-fullscreen'
+  | 'view:toggle-now-playing'
+  | 'view:toggle-mini-player'
+  | 'view:pop-out-visualizer'
+  // Playback menu (fires when user selects from menu rather than hotkey)
+  | 'playback:toggle'
+  | 'playback:next'
+  | 'playback:previous'
+  | 'playback:shuffle'
+  | 'playback:repeat'
+  | 'playback:volume-up'
+  | 'playback:volume-down'
+  // App lifecycle
+  | 'app:check-for-updates';
 
 /** True when running inside Tauri 2 (not a browser or PWA). */
 export function isTauriEnv(): boolean {
@@ -100,6 +155,21 @@ export async function getAppVersion(): Promise<string> {
   return invoke<string>('get_app_version');
 }
 
+/** Append a path to the File ▸ Open Recent submenu (max 10, most-recent first). */
+export async function pushRecentFile(path: string): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { invoke } = await getTauriCore();
+  await invoke('push_recent_file', { path });
+}
+
+/** Replace the File ▸ Open Recent submenu with the given list (max 10).
+ *  Called once on app boot after IndexedDB hydrates. */
+export async function setRecentFiles(paths: string[]): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { invoke } = await getTauriCore();
+  await invoke('set_recent_files', { paths: paths.slice(0, 10) });
+}
+
 // ---------------------------------------------------------------------------
 // Event subscriptions (Rust → JS)
 // ---------------------------------------------------------------------------
@@ -128,6 +198,17 @@ export async function onFileDrop(handler: (paths: string[]) => void): Promise<Un
   if (!isTauriEnv()) return () => {};
   const { listen } = await getTauriEvent();
   return listen<string[]>('file-drop', (event) => handler(event.payload));
+}
+
+/** Subscribe to any of the named menu/view/library/playback events fired by
+ *  the native menu, tray, or global hotkey. Returns an unsubscribe fn. */
+export async function onMenuEvent<T = unknown>(
+  name: MenuEventName,
+  handler: (payload: T) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriEnv()) return () => {};
+  const { listen } = await getTauriEvent();
+  return listen<T>(name, (event) => handler(event.payload));
 }
 
 // ---------------------------------------------------------------------------

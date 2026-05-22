@@ -150,7 +150,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: {
       projectId: 'REPLACE_WITH_EAS_PROJECT_ID',
     },
-    apiBaseUrl: process.env.API_BASE_URL ?? 'https://api.halftone.fm',
+    // Production web app on Vercel — edge functions live under /api/* there.
+    // Override via the API_BASE_URL env var when pointing at a preview deploy
+    // or a local Vercel dev (`npx vercel dev` → http://localhost:3000).
+    apiBaseUrl: process.env.API_BASE_URL ?? 'https://halftone.fm',
+    webBaseUrl: process.env.WEB_BASE_URL ?? 'https://halftone.fm',
     sentryDsn: process.env.SENTRY_DSN ?? '',
   },
 
