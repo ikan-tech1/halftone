@@ -10,7 +10,7 @@
  * know about any store. A short cross-fade (120ms) honors the spec.
  */
 
-import { FileText, Info, ListMusic, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, FileText, Info, ListMusic, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PanelId } from './types';
 
@@ -23,6 +23,7 @@ interface PanelTabConfig {
 const TABS: PanelTabConfig[] = [
   { id: 'lyrics', label: 'Lyrics', Icon: FileText },
   { id: 'queue', label: 'Up next', Icon: ListMusic },
+  { id: 'about', label: 'About', Icon: BookOpen },
   { id: 'why', label: 'Why', Icon: Info },
   { id: 'stems', label: 'Stems', Icon: SlidersHorizontal },
 ];

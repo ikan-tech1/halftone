@@ -5,7 +5,7 @@
  * with PanelDock and the chip button list.
  */
 
-export type PanelId = 'lyrics' | 'queue' | 'why' | 'stems';
+export type PanelId = 'lyrics' | 'queue' | 'why' | 'stems' | 'about';
 
 export interface SteerChip {
   id: string;

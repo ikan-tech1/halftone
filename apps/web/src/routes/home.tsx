@@ -25,6 +25,7 @@ import { HeroLoading } from '../components/home/HeroLoading';
 import { Shelf } from '../components/home/Shelf';
 import { TrackCard } from '../components/home/TrackCard';
 import { useHomeShelves } from '../components/home/useHomeShelves';
+import { MoodFromText } from '../components/mood-from-text/MoodFromText';
 
 import './home.css';
 
@@ -111,6 +112,8 @@ export default function HomeRoute() {
   return (
     <div className="ht-home-root">
       <Hero track={hero} queue={heroQueue} sampleTracks={sampleTracks} caption={caption} />
+
+      <MoodFromText />
 
       {shelves.length === 0 && hero === null ? (
         // Catalog loaded but yielded nothing — render the curator footer alone.

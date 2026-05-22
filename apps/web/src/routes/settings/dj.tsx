@@ -13,15 +13,24 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DJPersonas } from '../../components/dj/DJPersonas';
+import {
+  type PersonaId,
+  readPersistedPersona,
+  writePersistedPersona,
+} from '../../components/dj/personas';
 import {
   ConfirmInline,
-  RadioChips,
   ResetSection,
   SettingsPage,
   SettingsSection,
   Slider,
   Toggle,
 } from '../../components/settings/EditorialSettings';
+import {
+  type CompanionFrequency,
+  useCompanionStore,
+} from '../../stores/companionStore';
 import { useUIStore } from '../../stores/uiStore';
 import { isBrowserTTSSupported } from '../../utils/dj-tts';
 
@@ -61,17 +70,16 @@ const TOOLS: Array<{ id: string; label: string; whatThisDoes: string }> = [
   },
 ];
 
-const PERSONA_OPTIONS = [
-  { id: 'default', label: 'Default' },
-  { id: 'late-night', label: 'Late Night', locked: true },
-  { id: 'party', label: 'Party', locked: true },
-  { id: 'critic', label: 'Critic', locked: true },
-];
-
 const PERSONALITY_STOPS = [
   { id: 'reserved', label: 'Reserved' },
   { id: 'balanced', label: 'Balanced' },
   { id: 'talkative', label: 'Talkative' },
+];
+
+const COMPANION_FREQUENCY_STOPS: Array<{ id: CompanionFrequency; label: string }> = [
+  { id: 'quiet', label: 'Quiet' },
+  { id: 'occasional', label: 'Occasional' },
+  { id: 'chatty', label: 'Chatty' },
 ];
 
 const DEFAULT_TOOLS = [
@@ -122,7 +130,18 @@ export default function DJSettingsRoute() {
   const [voiceOn, setVoiceOn] = useState<boolean>(
     () => readLS(STORAGE_KEYS.voice, 'false') === 'true',
   );
-  const [persona, setPersona] = useState<string>(() => readLS(STORAGE_KEYS.persona, 'default'));
+  // Wave C7: the active DJ persona ("default" | "critic" | "historian").
+  // Persisted via the shared persona module so /dj and /settings/dj stay
+  // in lockstep across reloads.
+  const [personaId, setPersonaId] = useState<PersonaId>('default');
+  useEffect(() => {
+    setPersonaId(readPersistedPersona());
+  }, []);
+  const handlePersonaChange = useCallback((next: PersonaId) => {
+    setPersonaId(next);
+    writePersistedPersona(next);
+  }, []);
+
   const [autoSpeak, setAutoSpeak] = useState<boolean>(
     () => readLS(STORAGE_KEYS.autoSpeak, 'false') === 'true',
   );
@@ -133,12 +152,19 @@ export default function DJSettingsRoute() {
   const [ttsSupported, setTtsSupported] = useState(true);
   const [resetConfirm, setResetConfirm] = useState(false);
 
+  // Wave C8: companion frequency, persisted via companionStore.
+  const companionFrequency = useCompanionStore((s) => s.frequency);
+  const setCompanionFrequency = useCompanionStore((s) => s.setFrequency);
+  const companionFrequencyIdx = useMemo(
+    () => COMPANION_FREQUENCY_STOPS.findIndex((s) => s.id === companionFrequency),
+    [companionFrequency],
+  );
+
   useEffect(() => {
     setTtsSupported(isBrowserTTSSupported());
   }, []);
 
   useEffect(() => writeLS(STORAGE_KEYS.voice, voiceOn ? 'true' : 'false'), [voiceOn]);
-  useEffect(() => writeLS(STORAGE_KEYS.persona, persona), [persona]);
   useEffect(() => writeLS(STORAGE_KEYS.autoSpeak, autoSpeak ? 'true' : 'false'), [autoSpeak]);
   useEffect(() => writeLS(STORAGE_KEYS.personality, String(personalityIdx)), [personalityIdx]);
   useEffect(() => writeToolSet(tools), [tools]);
@@ -154,13 +180,15 @@ export default function DJSettingsRoute() {
 
   const handleReset = useCallback(() => {
     setVoiceOn(false);
-    setPersona('default');
+    setPersonaId('default');
+    writePersistedPersona('default');
     setAutoSpeak(false);
     setPersonalityIdx(1);
+    setCompanionFrequency('occasional');
     setTools(new Set(DEFAULT_TOOLS));
     setResetConfirm(false);
     pushToast({ message: 'DJ reset', tone: 'info' });
-  }, [pushToast]);
+  }, [pushToast, setCompanionFrequency]);
 
   const personalityLabel = useMemo(
     () => PERSONALITY_STOPS[personalityIdx]?.label ?? 'Balanced',
@@ -204,7 +232,7 @@ export default function DJSettingsRoute() {
           <p
             style={{
               margin: 0,
-              marginBottom: 10,
+              marginBottom: 14,
               fontFamily: 'var(--ht-font-mono)',
               fontSize: 10,
               letterSpacing: '0.08em',
@@ -212,14 +240,23 @@ export default function DJSettingsRoute() {
               color: 'var(--ht-text-muted)',
             }}
           >
-            Voice persona
+            DJ persona
           </p>
-          <RadioChips
-            ariaLabel="Voice persona"
-            options={PERSONA_OPTIONS}
-            value={persona}
-            onChange={setPersona}
-          />
+          <DJPersonas active={personaId} onChange={handlePersonaChange} />
+          <p
+            style={{
+              margin: '14px 0 0',
+              fontFamily: 'var(--ht-font-mono)',
+              fontSize: 10,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--ht-text-muted)',
+            }}
+          >
+            Each persona changes the DJ's voice + system prompt. Browser TTS
+            rate/pitch shifts to match. ElevenLabs voice ids documented for
+            Premium upgrade.
+          </p>
         </div>
         <Toggle
           label="Auto-speak on play"
@@ -247,6 +284,29 @@ export default function DJSettingsRoute() {
           format={(v) => PERSONALITY_STOPS[v]?.label ?? 'Balanced'}
           leftLabel="Reserved"
           rightLabel="Talkative"
+        />
+      </SettingsSection>
+
+      {/* Companion (C8) */}
+      <SettingsSection
+        kicker="Companion"
+        title="How often the booth peeks in"
+        description="The companion sits on the DJ surface and occasionally surfaces one specific suggestion based on your recent plays. Dismiss any time — it goes quiet for 30 minutes."
+      >
+        <Slider
+          label="Companion frequency"
+          whatThisDoes={`Currently: ${COMPANION_FREQUENCY_STOPS[companionFrequencyIdx]?.label ?? 'Occasional'}`}
+          min={0}
+          max={2}
+          step={1}
+          value={companionFrequencyIdx === -1 ? 1 : companionFrequencyIdx}
+          onChange={(idx) => {
+            const stop = COMPANION_FREQUENCY_STOPS[idx];
+            if (stop) setCompanionFrequency(stop.id);
+          }}
+          format={(v) => COMPANION_FREQUENCY_STOPS[v]?.label ?? 'Occasional'}
+          leftLabel="Quiet"
+          rightLabel="Chatty"
         />
       </SettingsSection>
 

@@ -23,6 +23,7 @@
 import { Heart, ListMusic, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AboutPanel } from '../components/about-song/AboutPanel';
 import { Hero, type HeroMode } from '../components/now-playing/Hero';
 import { IdleSurface } from '../components/now-playing/IdleSurface';
 import { LyricsPanel } from '../components/now-playing/LyricsPanel';
@@ -267,13 +268,9 @@ export default function NowPlayingRoute() {
   );
 
   const onAskAboutSong = useCallback(() => {
-    pushToast({
-      message: 'Asking the DJ about this track',
-      description: 'Heading to the DJ chat to dig in.',
-      tone: 'info',
-    });
-    navigate('/dj');
-  }, [navigate, pushToast]);
+    setPanel('about');
+    setPanelOpen(true);
+  }, []);
 
   // ── Idle (no track) ─────────────────────────────────────────────────────────
   if (!currentTrack) {
@@ -350,6 +347,15 @@ export default function NowPlayingRoute() {
                   queue={trackQueue}
                   setQueue={onSetQueue}
                   onJump={onJumpQueue}
+                />
+              )}
+              {panel === 'about' && (
+                <AboutPanel
+                  trackId={currentTrack.id}
+                  title={currentTrack.title}
+                  artist={currentTrack.artist}
+                  album={currentTrack.album}
+                  year={currentTrack.year}
                 />
               )}
               {panel === 'why' && (

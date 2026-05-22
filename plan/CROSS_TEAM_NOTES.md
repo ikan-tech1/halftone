@@ -325,3 +325,84 @@ Scope notes for future waves:
   the persisted Zustand stores rehydrate to defaults on the next reload.
   A future wave can extend with a `clearAllIDB()` call if a full disk wipe
   is desired (the Storage page already has uploads / cache clears).
+
+---
+
+## Wave C (AI features C5-C8) → Wave B5 (DJ chat.ts) + Lead
+
+Wave C built 4 new AI features:
+
+- **C5** — `POST /api/about` (SSE stream) — "Tell me about this song" panel
+  added to the Now Playing PanelDock. Wired from the existing LyricsPanel's
+  "Tell me about this song" CTA.
+- **C6** — `POST /api/mood` — "Mood from text" hero band on Home. Owl Alpha
+  parses the mood text into structured intent + ranks the local seed catalog.
+- **C7** — DJ Personas. New component `DJPersonas` + module
+  `apps/web/src/components/dj/personas.ts`. Three personas: "The DJ" (default),
+  "The Critic" (Hot Coral), "The Historian" (Ochre). Active persona persists
+  to `localStorage` under `halftone:dj:active-persona`. Picker mounted in the
+  /dj header strip AND on /settings/dj.
+- **C8** — Listening Companion sidebar on /dj. New `companionStore.ts` +
+  `POST /api/companion`. The persistent site-wide overlay was deferred — the
+  companion now lives in a sidebar on the DJ surface (>=lg) and inline below
+  the conversation (<lg) so it stays in scope per COORDINATION.md.
+
+### Action items for follow-up waves
+
+**1. chat.ts persona map — ONE-LINE CHANGE in `apps/web/api/dj/chat.ts`**
+
+The DJ route now sends `context.persona: 'critic' | 'historian' | 'default'`
+on every /api/dj/chat call (Wave C7). `chat.ts` already accepts the field, but
+`PERSONA_VOICES` in `DJ_SYSTEM_PROMPT()` (line ~44) only knows
+`default | midnight | hype | curator`. Unknown ids fall through to default —
+this is the intentional graceful degrade.
+
+To make Critic + Historian actually swap the system prompt:
+
+```ts
+const PERSONA_VOICES: Record<string, string> = {
+  // ...existing entries...
+  critic:
+    "You are The Critic — opinionated, sharp, allergic to received wisdom. You take strong positions, name names, and never hedge. Warm to art, cold to hype.",
+  historian:
+    "You are The Historian — deep context first. Every recommendation comes with the lineage: who begat whom, what scene, what year. Like a record-store clerk with a PhD.",
+};
+```
+
+This is a 2-line change, can ship in a future commit.
+
+**2. ListeningCompanion mount placement**
+
+The brief asked for a persistent site-wide overlay toggleable with ⌘J.
+`apps/web/src/routes/layout.tsx` is locked per COORDINATION.md, so the
+companion currently mounts ONLY on the /dj surface as a sidebar. Lead can:
+
+- Add `<ListeningCompanion />` to `routes/layout.tsx` for site-wide overlay
+- Add a ⌘J keyboard shortcut + TopNav toggle that flips `enabledForSession`
+- Move the mount out of `routes/dj.tsx` after the layout mount lands
+
+Component is layout-agnostic — just import from
+`apps/web/src/components/companion/ListeningCompanion.tsx`.
+
+**3. Mood-to-playlist save flow**
+
+`MoodFromText.onSaveAsPlaylist` navigates to
+`/library/playlists?new=1&title=...&from=mood&text=...`. The Library
+playlists route doesn't yet read those querystring params to pre-fill the
+NewPlaylistSheet. A future wave (or B3 polish) should consume the params.
+
+**4. Dev-mode catalog loader uses `Host` header**
+
+`/api/mood` and `/api/companion` both load the local seed catalog by
+`fetch(`${baseUrl}/seed/catalog.json`)`. In Vite dev mode,
+`new URL(req.url).host` is just `localhost` with no port — the existing
+`/api/search` route has the same blind spot for the local source. Wave C
+fixed it for `/api/mood` by preferring the incoming `Host` header. A future
+sweep should backport the same pattern to `/api/search` (~10 lines).
+
+**5. ElevenLabs persona voice ids**
+
+Each persona in `components/dj/personas.ts` has a commented-out
+`elevenlabsVoiceId` for the future Premium tier. Locked behind PREMIUM per
+HALFTONE_SPEC.md §K1 — wire when E2 ships.
+

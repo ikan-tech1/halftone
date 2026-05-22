@@ -24,12 +24,20 @@
 
 import { AnimatePresence } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ListeningCompanion } from '../components/companion/ListeningCompanion';
 import { DJComposer } from '../components/dj/DJComposer';
 import { DJErrorState } from '../components/dj/DJErrorState';
 import { DJHeader } from '../components/dj/DJHeader';
 import { DJHero } from '../components/dj/DJHero';
 import { DJMessage } from '../components/dj/DJMessage';
+import { DJPersonas } from '../components/dj/DJPersonas';
 import { DJScrollToLatest } from '../components/dj/DJScrollToLatest';
+import {
+  type PersonaId,
+  getPersona,
+  readPersistedPersona,
+  writePersistedPersona,
+} from '../components/dj/personas';
 import { useCatalog } from '../hooks/useCatalog';
 import { type AppliedToolCall, useDJStore } from '../stores/djStore';
 import { type CatalogTrack, usePlayerStore } from '../stores/playerStore';
@@ -195,6 +203,23 @@ export default function DJRoute() {
   useEffect(() => {
     setTtsSupported(isBrowserTTSSupported());
   }, []);
+
+  // ── Active persona (C7) — persists to localStorage; sent on every chat call.
+  const [personaId, setPersonaId] = useState<PersonaId>('default');
+  useEffect(() => {
+    setPersonaId(readPersistedPersona());
+  }, []);
+  const handlePersonaChange = useCallback((next: PersonaId) => {
+    setPersonaId(next);
+    writePersistedPersona(next);
+  }, []);
+  // Capture the latest persona so the inline TTS call inside sendUtterance
+  // doesn't need it in the dependency list (which would re-create the callback
+  // on every persona switch).
+  const personaRef = useRef<PersonaId>('default');
+  useEffect(() => {
+    personaRef.current = personaId;
+  }, [personaId]);
 
   // Auto-scroll behaviour ----------------------------------------------------
   // Track the previous "size signature" of the conversation. When it grows
@@ -433,6 +458,12 @@ export default function DJRoute() {
               history: history.slice(-20),
               tracks: queueRefs,
               currentIndex: 0,
+              // C7 — DJ persona id. chat.ts maps known ids ("default", "midnight",
+              // "hype", "curator") to a system prompt; unknown ids fall through
+              // to the default voice. "critic" and "historian" intentionally
+              // graceful-degrade until chat.ts adds them to PERSONA_VOICES
+              // (see CROSS_TEAM_NOTES.md Wave C7 → Wave B5).
+              persona: personaRef.current,
             },
           }),
           signal: controller.signal,
@@ -497,7 +528,8 @@ export default function DJRoute() {
         });
 
         if (useDJStore.getState().voiceOn && finalText) {
-          speakDJ(finalText);
+          const persona = getPersona(personaRef.current);
+          speakDJ(finalText, { rate: persona.tts.rate, pitch: persona.tts.pitch });
         }
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
@@ -571,45 +603,78 @@ export default function DJRoute() {
     <div className="flex-1 min-h-0 flex flex-col" style={{ background: 'var(--bg-primary)' }}>
       <DJHeader voiceOn={ttsSupported && voiceOn} onToggleVoice={handleToggleVoice} />
 
-      {/* Conversation scroll area — wraps the messages list with the centered
-          Linear/Raycast column. */}
-      <div className="relative flex-1 min-h-0">
-        <div
-          ref={scrollRef}
-          className="absolute inset-0 overflow-y-auto"
-          role="log"
-          aria-live="polite"
-          aria-label="DJ conversation"
-        >
-          <div className="max-w-[760px] mx-auto px-6">
-            {!hasMessages ? (
-              <DJHero
-                onChip={handleChip}
-                onPlayTrack={handlePlayTrack}
-                onQueueTrack={handleQueueTrack}
-              />
-            ) : (
-              <div className="py-8 space-y-8">
-                <AnimatePresence initial={false}>
-                  {messages.map((message) => (
-                    <DJMessage
-                      key={message.id}
-                      message={message}
-                      onChip={handleChip}
-                      onUndo={handleUndo}
-                      onPlayTrack={handlePlayTrack}
-                      onQueueTrack={handleQueueTrack}
-                    />
-                  ))}
-                </AnimatePresence>
-                {error && <DJErrorState message={error} onRetry={handleRetry} />}
-                <div ref={bottomRef} aria-hidden="true" />
+      {/* Persona picker — compact chip strip under the header (C7). */}
+      <div
+        className="px-6 pt-4 pb-3"
+        style={{ borderBottom: '1px solid var(--border)' }}
+      >
+        <div className="max-w-[1200px] mx-auto">
+          <DJPersonas active={personaId} onChange={handlePersonaChange} compact />
+        </div>
+      </div>
+
+      {/* Main + aside layout. The aside is the C8 listening companion sidebar,
+          only visible at >=1024px (lg). On narrow screens the chat takes the
+          full column and the companion lives at the bottom of the scroll. */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+        {/* Conversation scroll area — Linear/Raycast centered column. */}
+        <div className="relative flex-1 min-h-0">
+          <div
+            ref={scrollRef}
+            className="absolute inset-0 overflow-y-auto"
+            role="log"
+            aria-live="polite"
+            aria-label="DJ conversation"
+          >
+            <div className="max-w-[760px] mx-auto px-6">
+              {!hasMessages ? (
+                <DJHero
+                  onChip={handleChip}
+                  onPlayTrack={handlePlayTrack}
+                  onQueueTrack={handleQueueTrack}
+                />
+              ) : (
+                <div className="py-8 space-y-8">
+                  <AnimatePresence initial={false}>
+                    {messages.map((message) => (
+                      <DJMessage
+                        key={message.id}
+                        message={message}
+                        onChip={handleChip}
+                        onUndo={handleUndo}
+                        onPlayTrack={handlePlayTrack}
+                        onQueueTrack={handleQueueTrack}
+                      />
+                    ))}
+                  </AnimatePresence>
+                  {error && <DJErrorState message={error} onRetry={handleRetry} />}
+                  <div ref={bottomRef} aria-hidden="true" />
+                </div>
+              )}
+              {/* Inline companion on narrow screens — shown below the conversation. */}
+              <div className="lg:hidden py-6">
+                <ListeningCompanion />
               </div>
-            )}
+            </div>
           </div>
+
+          <DJScrollToLatest visible={showScrollLatest} onClick={handleScrollToLatest} />
         </div>
 
-        <DJScrollToLatest visible={showScrollLatest} onClick={handleScrollToLatest} />
+        {/* Companion sidebar (>=lg). Sticky-ish width, scrollable independently. */}
+        <aside
+          className="hidden lg:flex flex-col flex-shrink-0"
+          style={{
+            width: 340,
+            borderLeft: '1px solid var(--border)',
+            background: 'var(--bg-primary)',
+          }}
+          aria-label="Listening companion sidebar"
+        >
+          <div className="overflow-y-auto p-5">
+            <ListeningCompanion />
+          </div>
+        </aside>
       </div>
 
       {/* Composer — bordered top, sits flush with the player bar above it. */}
