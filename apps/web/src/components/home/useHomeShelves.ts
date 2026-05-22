@@ -64,6 +64,29 @@ function uniqueBy<T>(items: T[], keyFn: (item: T) => string): T[] {
   return out;
 }
 
+/**
+ * diversifyByAlbum — take up to `limit` tracks, biasing toward unique
+ * (album|artworkUrl) so a shelf never reads as "the same 5 covers in a row".
+ * Falls back to duplicates only if we run out of unique items.
+ */
+function diversifyByAlbum(items: CatalogTrack[], limit: number): CatalogTrack[] {
+  const seen = new Set<string>();
+  const primary: CatalogTrack[] = [];
+  const overflow: CatalogTrack[] = [];
+  for (const t of items) {
+    const key = (t.album ?? t.artworkUrl ?? t.id).toLowerCase();
+    if (seen.has(key)) {
+      overflow.push(t);
+    } else {
+      seen.add(key);
+      primary.push(t);
+    }
+    if (primary.length >= limit) break;
+  }
+  if (primary.length >= limit) return primary.slice(0, limit);
+  return primary.concat(overflow).slice(0, limit);
+}
+
 function pickTracksForShelf(
   shelfName: string,
   shelves: Record<string, string[]>,
@@ -78,7 +101,7 @@ function pickTracksForShelf(
     .filter((t): t is CatalogTrack => t !== undefined);
   // rotate by offset to vary cards day-over-day
   const rotated = resolved.slice(offset).concat(resolved.slice(0, offset));
-  return rotated.slice(0, limit);
+  return diversifyByAlbum(rotated, limit);
 }
 
 /** Pick the deck label for a given hour. */
@@ -226,22 +249,22 @@ export function useHomeShelves(): HomeShelvesResult {
         kicker: 'FRESH OFF THE PRESS',
         title: 'New from artists you follow',
         meta: 'PULLED FROM LIKED ARTISTS',
-        tracks: recentByArtist.slice(0, 12),
+        tracks: diversifyByAlbum(recentByArtist, 12),
         featureIndex: null,
       };
     } else {
       // Fallback: newest pressings across the catalog (latest year).
       const newest = [...tracks]
         .filter((t) => typeof t.year === 'number')
-        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
-        .slice(0, 12);
-      if (newest.length > 0) {
+        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+      const newestDiverse = diversifyByAlbum(newest, 12);
+      if (newestDiverse.length > 0) {
         newReleases = {
           id: 'new-releases',
           kicker: 'FRESH OFF THE PRESS',
           title: 'Just in',
           meta: 'NEWEST PRESSINGS IN THE CATALOG',
-          tracks: newest,
+          tracks: newestDiverse,
           featureIndex: null,
         };
       }
@@ -266,10 +289,10 @@ export function useHomeShelves(): HomeShelvesResult {
     // Surfaces liked tracks not in the recent history. Falls back to a
     // "Cratedigger" shelf of varied genres so the surface never goes blank.
     const recentIdSet = new Set(recentlyPlayed.map((entry) => entry.stationId));
-    const longLostLiked = Array.from(likedIds)
+    const longLostLikedRaw = Array.from(likedIds)
       .map((id) => trackMap.get(id))
-      .filter((t): t is CatalogTrack => t !== undefined && !recentIdSet.has(t.id))
-      .slice(0, 12);
+      .filter((t): t is CatalogTrack => t !== undefined && !recentIdSet.has(t.id));
+    const longLostLiked = diversifyByAlbum(longLostLikedRaw, 12);
 
     let longLost: HomeShelf | null = null;
     if (longLostLiked.length >= 3) {

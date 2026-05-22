@@ -232,16 +232,21 @@ function ChipKnob<T extends string>({
                 textTransform: 'uppercase',
                 background: selected ? 'var(--ht-risograph-orange)' : 'transparent',
                 color: selected ? 'var(--ht-paper)' : 'var(--ht-text)',
-                border: '1px solid var(--ht-ink)',
+                border: selected
+                  ? '1px solid var(--ht-risograph-orange)'
+                  : '1px solid var(--ht-ink)',
+                fontWeight: selected ? 600 : 400,
               }}
             >
               {opt.label}
               {selected && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-2 right-2 bottom-1 block"
+                  className="absolute top-1 right-1 block"
                   style={{
-                    height: 2,
+                    width: 5,
+                    height: 5,
+                    borderRadius: '50%',
                     background: 'var(--ht-paper)',
                   }}
                 />
